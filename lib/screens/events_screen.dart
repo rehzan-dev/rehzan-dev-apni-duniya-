@@ -1,0 +1,239 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
+import '../state/app_state.dart';
+import '../models/models.dart';
+import '../widgets/common.dart';
+
+/// Events & Community page with Events / Moments / Broadcast tabs
+/// (Structure Modules H & I).
+class EventsScreen extends StatefulWidget {
+  const EventsScreen({super.key});
+  @override
+  State<EventsScreen> createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderStateMixin {
+  late TabController _tabs;
+  final _postCtrl = TextEditingController();
+  final _broadcastCtrl = TextEditingController();
+  String _feedTab = 'Recommend';
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 3, vsync: this);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+      child: SafeArea(
+        child: Column(children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Align(alignment: Alignment.centerLeft, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('🌸 Apni Duniya', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+              Text('Events & Community', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+            ])),
+          ),
+          TabBar(
+            controller: _tabs,
+            labelColor: AppColors.gold,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: AppColors.gold,
+            tabs: const [Tab(text: 'Events'), Tab(text: 'Moments'), Tab(text: 'Broadcast')],
+          ),
+          Expanded(
+            child: Container(
+              decoration: const BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+              child: TabBarView(controller: _tabs, children: [_eventsTab(context), _momentsTab(context), _broadcastTab(context)]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _eventsTab(BuildContext context) {
+    final state = context.watch<AppState>();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('Featured Events · Celebrate · Compete · Win', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      const SizedBox(height: 10),
+      ...state.events.map((e) => Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              leading: Icon(_eventIcon(e.kind), color: AppColors.purple),
+              title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(e.subtitle),
+              trailing: GoldButton(label: 'Join', onPressed: () => _eventDetails(context, e)),
+            ),
+          )),
+      const SizedBox(height: 8),
+      const Text('🌍 Festival Calendar', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, children: ['🎉 Eid Celebration', '🎄 Christmas', '🪔 Diwali', '🌙 Ramadan Special', '🎆 New Year', 'More Festivals']
+          .map((f) => Chip(avatar: const Icon(Icons.event, size: 16), label: Text(f))).toList()),
+      const SizedBox(height: 14),
+      const Text('🎁 Event Rewards', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      const SizedBox(height: 8),
+      const Card(child: ListTile(leading: Icon(Icons.card_giftcard, color: AppColors.goldDark), title: Text('Top winners receive coins, profile frames and special badges'), subtitle: Text('Rewards are set per event by admin'))),
+      const Card(child: ListTile(leading: Icon(Icons.monetization_on, color: AppColors.goldDark), title: Text('💰 My Monthly Recharge'), subtitle: Text('Recharge this month to unlock Recharge Rewards tiers'))),
+    ]);
+  }
+
+  IconData _eventIcon(String kind) => switch (kind) {
+        'festival' => Icons.celebration,
+        'cp' => Icons.favorite,
+        'lucky' => Icons.star,
+        'recharge' => Icons.monetization_on,
+        _ => Icons.emoji_events,
+      };
+
+  void _eventDetails(BuildContext context, AppEvent e) {
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: Text(e.title),
+      content: Text('${e.subtitle}\n\nEnds: ${e.endsAt.day}/${e.endsAt.month}/${e.endsAt.year}\n\nJoin the event and take part from voice rooms. Winners are announced on the leaderboard.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        TextButton(onPressed: () { Navigator.pop(ctx); showToast(context, 'You joined ${e.title}'); }, child: const Text('Join Event')),
+      ],
+    ));
+  }
+
+  Widget _momentsTab(BuildContext context) {
+    final state = context.watch<AppState>();
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Row(children: [
+          ChoiceChip(label: const Text('Follow'), selected: _feedTab == 'Follow', onSelected: (_) => setState(() => _feedTab = 'Follow')),
+          const SizedBox(width: 8),
+          ChoiceChip(label: const Text('Recommend'), selected: _feedTab == 'Recommend', onSelected: (_) => setState(() => _feedTab = 'Recommend')),
+          const Spacer(),
+          GoldButton(label: 'Post', icon: Icons.add, onPressed: () => _createPost(context, state)),
+        ]),
+      ),
+      Expanded(
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: state.moments.length,
+          itemBuilder: (_, i) => _momentCard(context, state, state.moments[i]),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _momentCard(BuildContext context, AppState state, MomentPost post) {
+    final commentCtrl = TextEditingController();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            UserAvatar(user: post.author, size: 42),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [Text(post.author.name, style: const TextStyle(fontWeight: FontWeight.w700)), if (post.author.verified) const Icon(Icons.verified, color: AppColors.gold, size: 15)]),
+              Text('${post.time.day}/${post.time.month} · ${post.time.hour}:${post.time.minute.toString().padLeft(2, '0')}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+            ])),
+            PopupMenuButton<String>(
+              itemBuilder: (_) => [const PopupMenuItem(value: 'report', child: Text('Report Post'))],
+              onSelected: (_) => showToast(context, 'Report submitted to moderation'),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Text(post.text, style: const TextStyle(fontSize: 14.5)),
+          if (post.comments.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: post.comments.map((c) => Text('💬 $c', style: const TextStyle(fontSize: 12.5))).toList()),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Row(children: [
+            IconButton(icon: Icon(post.likedByMe ? Icons.favorite : Icons.favorite_border, color: post.likedByMe ? Colors.red : AppColors.textMuted), onPressed: () => state.toggleMomentLike(post)),
+            Text(formatCount(post.likes)),
+            IconButton(icon: const Icon(Icons.chat_bubble_outline, color: AppColors.textMuted), onPressed: () {
+              showDialog(context: context, builder: (ctx) => AlertDialog(
+                title: const Text('Add a comment'),
+                content: TextField(controller: commentCtrl, decoration: const InputDecoration(hintText: 'Write a comment...')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                  TextButton(onPressed: () { state.commentOnMoment(post, commentCtrl.text); Navigator.pop(ctx); }, child: const Text('Post')),
+                ],
+              ));
+            }),
+            Text('${post.comments.length}'),
+            IconButton(icon: const Icon(Icons.card_giftcard, color: AppColors.goldDark), onPressed: () => showToast(context, 'Gift panel opens for ${post.author.name} — send gifts from the voice room or profile')),
+            Text('${post.gifts}'),
+            const Spacer(),
+            IconButton(icon: const Icon(Icons.share, color: AppColors.textMuted), onPressed: () => showToast(context, 'Post link copied')),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  void _createPost(BuildContext context, AppState state) {
+    _postCtrl.clear();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Create Post', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          TextField(controller: _postCtrl, maxLines: 4, decoration: const InputDecoration(hintText: 'Share a moment with your friends...')),
+          const SizedBox(height: 10),
+          Row(children: [
+            OutlinedButton.icon(icon: const Icon(Icons.photo, size: 18), label: const Text('Photo / Video'), onPressed: () => showToast(context, 'Media upload connects to storage in production build')),
+            const Spacer(),
+            GoldButton(label: 'Post', onPressed: () {
+              state.createMoment(_postCtrl.text);
+              Navigator.pop(ctx);
+            }),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  Widget _broadcastTab(BuildContext context) {
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Card(child: ListTile(
+        leading: Icon(Icons.campaign, color: AppColors.purple),
+        title: Text('📢 Official — Global Broadcast', style: TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('Broadcasts from the Apni Duniya Official Team appear here for all users.'),
+      )),
+      const SizedBox(height: 12),
+      const Text('Send Broadcast (Official accounts only)', style: TextStyle(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _broadcastCtrl,
+        maxLength: 240,
+        maxLines: 3,
+        decoration: const InputDecoration(hintText: 'Write a global broadcast message...'),
+        onChanged: (_) => setState(() {}),
+      ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: GoldButton(label: 'Send Broadcast', onPressed: () {
+          if (_broadcastCtrl.text.trim().isEmpty) return;
+          context.read<AppState>().notifications.insert(0, AppNotification(
+              'n${DateTime.now().millisecondsSinceEpoch}', '📢 Global Broadcast', _broadcastCtrl.text.trim(), DateTime.now()));
+          _broadcastCtrl.clear();
+          showToast(context, 'Broadcast sent to all users');
+          setState(() {});
+        }),
+      ),
+    ]);
+  }
+}

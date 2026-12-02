@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
+import '../state/app_state.dart';
+import '../widgets/common.dart';
+import 'chat_screen.dart';
+
+/// Message Center (Structure Module J).
+class MessagesScreen extends StatelessWidget {
+  const MessagesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    return Container(
+      decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+      child: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+            child: Row(children: [
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Messages', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                Text('Your messages and notifications', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              ])),
+              TextButton(onPressed: () => state.markAllMessagesRead(), child: const Text('Mark all read', style: TextStyle(color: AppColors.gold))),
+            ]),
+          ),
+          Expanded(
+            child: Container(
+              decoration: const BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+              child: state.conversations.isEmpty
+                  ? const Center(child: Text('No messages yet', style: TextStyle(color: AppColors.textMuted)))
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: state.conversations.length,
+                      itemBuilder: (_, i) {
+                        final c = state.conversations[i];
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            leading: UserAvatar(user: c.peer, size: 48),
+                            title: Row(children: [
+                              Expanded(child: Text(c.peer.name, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+                              if (c.peer.verified) const Icon(Icons.verified, color: AppColors.gold, size: 15),
+                            ]),
+                            subtitle: Text(c.lastMessage, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: c.unread > 0 ? FontWeight.w700 : FontWeight.normal)),
+                            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Text('${c.lastTime.hour}:${c.lastTime.minute.toString().padLeft(2, '0')}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                              if (c.unread > 0)
+                                Container(margin: const EdgeInsets.only(top: 4), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                                    decoration: const BoxDecoration(color: Colors.red, borderRadius: BorderRadius.all(Radius.circular(10))),
+                                    child: Text('${c.unread}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
+                            ]),
+                            onTap: () {
+                              state.openConversation(c);
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peer: c.peer)));
+                            },
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}

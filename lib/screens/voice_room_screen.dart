@@ -1,0 +1,326 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
+import '../state/app_state.dart';
+import '../models/models.dart';
+import '../data/seed.dart';
+import '../widgets/common.dart';
+import 'chat_screen.dart';
+import 'wallet_screen.dart';
+
+/// Voice Room — the core module (Structure Module D).
+/// Seat rules enforced by AppState: take/leave seat, host lock, host/self
+/// mute, kick, block (removed + cannot re-enter), room chat, gifts to a
+/// selected user with animation, background (minimise) mode.
+class VoiceRoomScreen extends StatefulWidget {
+  const VoiceRoomScreen({super.key});
+  @override
+  State<VoiceRoomScreen> createState() => _VoiceRoomScreenState();
+}
+
+class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
+  final _chatCtrl = TextEditingController();
+  AppUser? _giftTarget;
+  String? _animGift;
+  bool _showAnim = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final room = state.activeRoom;
+    if (room == null) {
+      return const Scaffold(body: Center(child: Text('No active room')));
+    }
+    final me = state.currentUser!;
+    final mySeat = state.seats.where((s) => s.user?.id == me.id).firstOrNull;
+
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+        child: SafeArea(
+          child: Stack(children: [
+            Column(children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
+                child: Row(children: [
+                  IconButton(icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white), tooltip: 'Minimise (room stays live)', onPressed: () {
+                    state.minimiseRoom();
+                    Navigator.pop(context);
+                  }),
+                  UserAvatar(user: room.owner, size: 38, showFrame: true),
+                  const SizedBox(width: 8),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(room.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15), overflow: TextOverflow.ellipsis),
+                    Text('ID: ${room.id} · ${room.online} online · ${room.seatCount} mics', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                  ])),
+                  IconButton(icon: const Icon(Icons.share, color: Colors.white), onPressed: () => showToast(context, 'Room link copied')),
+                  IconButton(icon: const Icon(Icons.call_end, color: Colors.redAccent), tooltip: 'Leave room', onPressed: () async {
+                    await state.leaveRoom();
+                    if (context.mounted) Navigator.pop(context);
+                  }),
+                ]),
+              ),
+              // Announcement
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(12)),
+                child: Row(children: [
+                  const Icon(Icons.campaign, color: AppColors.gold, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(room.announcement, style: const TextStyle(color: Colors.white, fontSize: 11.5), overflow: TextOverflow.ellipsis)),
+                ]),
+              ),
+              // Seats grid
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 5, mainAxisSpacing: 8, crossAxisSpacing: 6, childAspectRatio: 0.78),
+                  itemCount: state.seats.length,
+                  itemBuilder: (_, i) => _seatWidget(context, state, state.seats[i]),
+                ),
+              ),
+              // Chat
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.08), borderRadius: BorderRadius.circular(16)),
+                  child: ListView.builder(
+                    reverse: false,
+                    padding: const EdgeInsets.all(10),
+                    itemCount: state.roomChat.length,
+                    itemBuilder: (_, i) {
+                      final m = state.roomChat[i];
+                      if (m.isSystem) {
+                        return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('📢 ${m.text}', style: const TextStyle(color: AppColors.goldLight, fontSize: 12)));
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: RichText(text: TextSpan(children: [
+                          TextSpan(text: '${m.sender.name}: ', style: const TextStyle(color: AppColors.lightViolet, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                          TextSpan(text: m.text, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+                        ])),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              // Bottom bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Row(children: [
+                  if (mySeat != null)
+                    IconButton(
+                      icon: Icon(mySeat.muted ? Icons.mic_off : Icons.mic, color: mySeat.muted ? Colors.redAccent : AppColors.gold),
+                      onPressed: () => state.toggleSeatMute(mySeat.index),
+                    )
+                  else
+                    IconButton(icon: const Icon(Icons.mic_none, color: Colors.white54), onPressed: () => showToast(context, 'Tap an empty seat to take the mic')),
+                  Expanded(
+                    child: TextField(
+                      controller: _chatCtrl,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: 'Say something...',
+                        hintStyle: const TextStyle(color: Colors.white54),
+                        filled: true, fillColor: Colors.white12,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      ),
+                      onSubmitted: (_) => _sendChat(state),
+                    ),
+                  ),
+                  IconButton(icon: const Icon(Icons.send, color: AppColors.gold), onPressed: () => _sendChat(state)),
+                  IconButton(icon: const Icon(Icons.sports_esports, color: Colors.white), onPressed: () => showToast(context, 'Games — names to be confirmed by client')),
+                  InkWell(
+                    onTap: () => _giftPanel(context, state),
+                    child: Container(
+                      padding: const EdgeInsets.all(9),
+                      decoration: const BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle),
+                      child: const Icon(Icons.card_giftcard, color: AppColors.deepPurple, size: 22),
+                    ),
+                  ),
+                ]),
+              ),
+            ]),
+            if (_showAnim && _animGift != null)
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black54,
+                  child: Center(child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.4, end: 1.4),
+                    duration: const Duration(milliseconds: 900),
+                    builder: (_, scale, __) => Transform.scale(scale: scale, child: Text(_animGift!, style: const TextStyle(fontSize: 110))),
+                  )),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  void _sendChat(AppState state) {
+    if (_chatCtrl.text.trim().isEmpty) return;
+    state.sendRoomMessage(_chatCtrl.text);
+    _chatCtrl.clear();
+  }
+
+  Widget _seatWidget(BuildContext context, AppState state, MicSeat seat) {
+    Widget inner;
+    if (seat.state == SeatState.locked) {
+      inner = Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 44, height: 44, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white24), child: const Icon(Icons.lock, color: Colors.white70, size: 20)),
+        const SizedBox(height: 3),
+        const Text('Locked', style: TextStyle(color: Colors.white54, fontSize: 9.5)),
+      ]);
+    } else if (seat.state == SeatState.occupied && seat.user != null) {
+      final u = seat.user!;
+      inner = Column(mainAxisSize: MainAxisSize.min, children: [
+        Stack(children: [
+          Container(
+            decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: seat.speaking ? [const BoxShadow(color: AppColors.gold, blurRadius: 10, spreadRadius: 2)] : []),
+            child: UserAvatar(user: u, size: 44, showFrame: u.id == state.activeRoom!.owner.id),
+          ),
+          Positioned(right: 0, bottom: 0, child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(color: seat.muted ? Colors.red : AppColors.success, shape: BoxShape.circle),
+            child: Icon(seat.muted ? Icons.mic_off : Icons.mic, size: 10, color: Colors.white),
+          )),
+        ]),
+        const SizedBox(height: 3),
+        Text(u.name.split(' ').first, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+      ]);
+    } else {
+      inner = Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white38)), child: const Icon(Icons.mic_none, color: Colors.white70, size: 20)),
+        const SizedBox(height: 3),
+        Text('Mic ${seat.index + 1}', style: const TextStyle(color: Colors.white54, fontSize: 9.5)),
+      ]);
+    }
+    return InkWell(
+      onTap: () => _seatTap(context, state, seat),
+      onLongPress: state.iAmHost ? () => state.toggleSeatLock(seat.index) : null,
+      child: inner,
+    );
+  }
+
+  void _seatTap(BuildContext context, AppState state, MicSeat seat) {
+    final me = state.currentUser!;
+    if (seat.state == SeatState.empty) {
+      showModalBottomSheet(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(leading: const Icon(Icons.mic, color: AppColors.purple), title: Text('Take Mic ${seat.index + 1}'), onTap: () { state.takeSeat(seat.index); Navigator.pop(ctx); }),
+        if (state.iAmHost)
+          ListTile(leading: const Icon(Icons.lock, color: AppColors.purple), title: const Text('Lock this seat'), onTap: () { state.toggleSeatLock(seat.index); Navigator.pop(ctx); }),
+      ])));
+      return;
+    }
+    if (seat.state == SeatState.locked) {
+      if (state.iAmHost) {
+        showModalBottomSheet(context: context, builder: (ctx) => SafeArea(child: ListTile(
+          leading: const Icon(Icons.lock_open, color: AppColors.purple), title: const Text('Unlock this seat'),
+          onTap: () { state.toggleSeatLock(seat.index); Navigator.pop(ctx); },
+        )));
+      } else {
+        showToast(context, 'This seat is locked by the host');
+      }
+      return;
+    }
+    // occupied
+    final u = seat.user!;
+    final mine = u.id == me.id;
+    showModalBottomSheet(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(leading: UserAvatar(user: u, size: 40), title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('ID: ${u.id} · Lv.${u.level}')),
+      if (!mine) ...[
+        ListTile(leading: const Icon(Icons.card_giftcard, color: AppColors.purple), title: const Text('Send Gift'), onTap: () { Navigator.pop(ctx); _giftPanel(context, state, target: u); }),
+        ListTile(leading: const Icon(Icons.chat, color: AppColors.purple), title: const Text('Message'), onTap: () { Navigator.pop(ctx); Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peer: u))); }),
+        ListTile(leading: const Icon(Icons.person_add, color: AppColors.purple), title: const Text('Follow'), onTap: () { Navigator.pop(ctx); showToast(context, 'You are now following ${u.name}'); }),
+      ],
+      if (mine)
+        ListTile(leading: const Icon(Icons.mic_off, color: AppColors.purple), title: const Text('Leave Mic'), onTap: () { state.leaveSeat(); Navigator.pop(ctx); }),
+      if (state.iAmHost && !mine) ...[
+        ListTile(leading: Icon(seat.muted ? Icons.mic : Icons.mic_off, color: AppColors.purple), title: Text(seat.muted ? 'Unmute Seat' : 'Mute Seat'), onTap: () { state.toggleSeatMute(seat.index); Navigator.pop(ctx); }),
+        ListTile(leading: const Icon(Icons.remove_circle_outline, color: Colors.orange), title: const Text('Kick from Mic'), onTap: () { state.kickFromSeat(seat.index); Navigator.pop(ctx); }),
+        ListTile(leading: const Icon(Icons.block, color: Colors.red), title: const Text('Block from Room'), onTap: () { state.blockUserFromRoom(u); Navigator.pop(ctx); showToast(context, '${u.name} blocked — removed from the room'); }),
+      ],
+      if (!mine)
+        ListTile(leading: const Icon(Icons.flag, color: AppColors.textMuted), title: const Text('Report User'), onTap: () { Navigator.pop(ctx); showToast(context, 'Report submitted to moderation'); }),
+    ])));
+  }
+
+  void _giftPanel(BuildContext context, AppState state, {AppUser? target}) {
+    _giftTarget = target ?? state.activeRoom!.owner;
+    int qty = 1;
+    Gift selected = Seed.gifts.first;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Text('Send Gift to ', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            Text(_giftTarget!.name, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.purple, fontSize: 16)),
+            const Spacer(),
+            InkWell(
+              onTap: () { Navigator.pop(ctx); Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())); },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: AppColors.gold.withOpacity(0.25), borderRadius: BorderRadius.circular(12)),
+                child: Row(children: [const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 16), Text(' ${state.coins}', style: const TextStyle(fontWeight: FontWeight.w700))]),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 5, mainAxisSpacing: 10, crossAxisSpacing: 8, childAspectRatio: 0.72),
+            itemCount: Seed.gifts.length,
+            itemBuilder: (_, i) {
+              final g = Seed.gifts[i];
+              final sel = selected.id == g.id;
+              return InkWell(
+                onTap: () => setSheet(() => selected = g),
+                child: Container(
+                  decoration: BoxDecoration(color: sel ? AppColors.purple.withOpacity(0.1) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? AppColors.purple : Colors.black12, width: sel ? 2 : 1)),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text(g.emoji, style: const TextStyle(fontSize: 26)),
+                    Text(g.name, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                    Text('🪙 ${g.coinPrice}', style: const TextStyle(fontSize: 10, color: AppColors.goldDark, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            const Text('Qty:', style: TextStyle(fontWeight: FontWeight.w600)),
+            IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: qty > 1 ? () => setSheet(() => qty--) : null),
+            Text('$qty', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => setSheet(() => qty++)),
+            const Spacer(),
+            GoldButton(label: 'Send · ${selected.coinPrice * qty} coins', onPressed: () {
+              final err = state.sendGift(gift: selected, receiver: _giftTarget!, quantity: qty);
+              Navigator.pop(ctx);
+              if (err != null) {
+                showToast(context, err);
+              } else {
+                state.roomChat.add(RoomChatMessage(state.currentUser!, 'sent ${selected.emoji} ${selected.name} x$qty to ${_giftTarget!.name}', isSystem: true));
+                if (selected.hasFullAnimation) {
+                  setState(() { _animGift = selected.emoji; _showAnim = true; });
+                  Future.delayed(const Duration(milliseconds: 1600), () { if (mounted) setState(() => _showAnim = false); });
+                }
+                showToast(context, 'Gift sent to ${_giftTarget!.name}');
+              }
+            }),
+          ]),
+        ]),
+      )),
+    );
+  }
+}

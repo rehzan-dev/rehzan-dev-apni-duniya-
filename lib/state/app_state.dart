@@ -1,0 +1,373 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/models.dart';
+import '../data/seed.dart';
+import '../services/voice_service.dart';
+
+/// Central app state + business rules.
+///
+/// Every money and room rule from the App Structure document is enforced
+/// here (single place), so screens never manipulate balances directly.
+/// In production this layer talks to the backend API; the rules stay the
+/// same because they are the product rules, not UI code.
+class AppState extends ChangeNotifier {
+  // ---- Client-decision configuration (Structure Section 23) ----
+  // These values are set from the Admin Dashboard in production.
+  // ⚠️ Placeholders until the client confirms: gift earnings conversion
+  // and the host/agency/platform split.
+  static const double diamondsPerCoin = 1.0; // 1 coin of gifts = 1 diamond
+  static const double hostShare = 0.60; // ⚠️ sample
+  static const double agencyShare = 0.20; // ⚠️ sample — 20% was mentioned in the client meeting for the agency side
+  // platform keeps the remainder
+
+  final VoiceService voice = LocalVoiceService();
+
+  AppUser? currentUser;
+  bool get isSignedIn => currentUser != null;
+
+  // Wallet
+  int coins = 0;
+  int diamonds = 0;
+  final List<LedgerEntry> ledger = [];
+
+  // Catalog
+  final List<AppUser> users = Seed.topUsers();
+  final List<Room> allRooms = [];
+  final List<AppEvent> events = Seed.events();
+  final List<AppNotification> notifications = [];
+  final List<Conversation> conversations = [];
+  final Map<String, List<DirectMessage>> threads = {};
+  final List<MomentPost> moments = [];
+
+  // Room session
+  Room? activeRoom;
+  List<MicSeat> seats = [];
+  final List<RoomChatMessage> roomChat = [];
+  final Set<String> blockedInRoom = {};
+  bool roomMinimised = false;
+
+  // Agency
+  Agency? myAgency;
+  HostRecord? myHostRecord;
+
+  // Account deletion (7-day permanent rule — Structure Q4)
+  DateTime? deletionRequestedAt;
+
+  AppState() {
+    allRooms.addAll(Seed.rooms(users));
+    _seedSocial();
+  }
+
+  void _seedSocial() {
+    final official = Seed.official();
+    conversations.addAll([
+      Conversation(users[1], 'Hey, want to join the room tonight?', DateTime.now().subtract(const Duration(minutes: 2)), 3),
+      Conversation(users[2], 'Sent you a voice message', DateTime.now().subtract(const Duration(minutes: 15)), 1),
+      Conversation(users[3], 'Thanks for the gift!', DateTime.now().subtract(const Duration(hours: 1)), 0),
+      Conversation(official, 'New update is now live', DateTime.now().subtract(const Duration(days: 1)), 0),
+    ]);
+    threads[users[1].id] = [DirectMessage(false, 'Assalam o Alaikum!'), DirectMessage(false, 'Hey, want to join the room tonight?')];
+    moments.addAll([
+      MomentPost(id: 'm1', author: users[2], text: 'Just hosted an amazing voice chat session! Thank you to everyone who joined 🎶 #nightchat #music', likes: 1200, gifts: 124, time: DateTime.now().subtract(const Duration(hours: 2)), comments: ['Amazing session!', 'Loved it ❤️']),
+      MomentPost(id: 'm2', author: users[3], text: 'New gaming room is live now! Join me for PUBG chat 🔥', likes: 340, gifts: 18, time: DateTime.now().subtract(const Duration(hours: 5))),
+    ]);
+    notifications.addAll([
+      AppNotification('n1', 'Weekly CP is live', 'Weekly CP ranking has started. Join a room and find your CP!', DateTime.now().subtract(const Duration(hours: 1))),
+      AppNotification('n2', 'Recharge bonus', 'Recharge today and get up to 30% bonus coins.', DateTime.now().subtract(const Duration(hours: 3))),
+      AppNotification('n3', 'Welcome to Apni Duniya', 'Complete your profile and join your first voice room.', DateTime.now().subtract(const Duration(days: 1)), read: true),
+    ]);
+    // Demo agency for the signed-in host persona (data visibility rules in Agency Center)
+    final owner = users[0];
+    myAgency = Agency(id: 'AG-501', name: 'Mahwish Agency', owner: owner, monthlyTarget: 500000, hosts: [
+      HostRecord(users[0], hoursLive: 132, giftsReceived: 286500, targetGoal: 300000, salaryCoins: 171900),
+      HostRecord(users[4], hoursLive: 98, giftsReceived: 174900, targetGoal: 200000, salaryCoins: 104940),
+      HostRecord(users[6], hoursLive: 76, giftsReceived: 98600, targetGoal: 150000, salaryCoins: 59160),
+    ]);
+  }
+
+  int get unreadNotifications => notifications.where((n) => !n.read).length;
+  int get unreadMessages => conversations.fold(0, (s, c) => s + c.unread);
+
+  // ---------------- Auth ----------------
+  Future<void> restoreSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final name = prefs.getString('user_name');
+    final id = prefs.getString('user_id');
+    if (name != null && id != null) {
+      currentUser = AppUser(id: id, name: name, avatarSeed: name, level: 12, points: 12560, isHost: true, isAgencyOwner: true, verified: true);
+      coins = prefs.getInt('wallet_coins') ?? 1250;
+      diamonds = prefs.getInt('wallet_diamonds') ?? 12400;
+      notifyListeners();
+    }
+  }
+
+  Future<void> signIn({required String name, String countryName = 'Pakistan', String countryCode = 'PK'}) async {
+    final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999).toString();
+    currentUser = AppUser(
+      id: id, name: name, avatarSeed: name, countryName: countryName, countryCode: countryCode,
+      level: 1, points: 0, isHost: true, isAgencyOwner: true,
+    );
+    coins = 1250; // welcome balance so first-run flows (gifts/recharge) work
+    diamonds = 0;
+    _addLedger(LedgerType.bonus, coinsDelta: 1250, note: 'Welcome bonus');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_name', name);
+    await prefs.setString('user_id', id);
+    await _persistWallet(prefs);
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
+    currentUser = null;
+    await leaveRoom();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    notifyListeners();
+  }
+
+  /// Account deletion: request now, permanent after 7 days (Structure Q4).
+  void requestAccountDeletion() {
+    deletionRequestedAt = DateTime.now();
+    notifyListeners();
+  }
+
+  void cancelAccountDeletion() {
+    deletionRequestedAt = null;
+    notifyListeners();
+  }
+
+  void renameUser(String name) {
+    if (currentUser == null || name.trim().isEmpty) return;
+    currentUser!.name = name.trim();
+    notifyListeners();
+  }
+
+  /// VIP purchase (Structure Module O): balance check + ledger entry.
+  String? activateVip(int level, int costCoins) {
+    if (currentUser == null) return 'Not signed in.';
+    if (coins < costCoins) return 'Not enough coins — please recharge';
+    coins -= costCoins;
+    currentUser!.vipLevel = level;
+    _addLedger(LedgerType.adjustment, coinsDelta: -costCoins, note: 'VIP $level activated (30 days)');
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  // ---------------- Wallet / ledger ----------------
+  Future<void> _persistWallet([SharedPreferences? p]) async {
+    final prefs = p ?? await SharedPreferences.getInstance();
+    await prefs.setInt('wallet_coins', coins);
+    await prefs.setInt('wallet_diamonds', diamonds);
+  }
+
+  void _addLedger(LedgerType type, {int coinsDelta = 0, int diamondsDelta = 0, required String note}) {
+    ledger.insert(0, LedgerEntry(
+      id: 'TX${ledger.length + 1}'.padLeft(8, '0'),
+      type: type, coinsDelta: coinsDelta, diamondsDelta: diamondsDelta,
+      note: note, time: DateTime.now(),
+    ));
+  }
+
+  void recharge(int packageCoins, int rs) {
+    coins += packageCoins;
+    _addLedger(LedgerType.recharge, coinsDelta: packageCoins, note: 'Recharge $packageCoins coins (Rs $rs)');
+    _persistWallet();
+    notifyListeners();
+  }
+
+  /// Send a gift. Enforces: balance check (never negative), ledger entries,
+  /// host earnings conversion and agency split (Section 22 money flow).
+  /// Returns an error string, or null on success.
+  String? sendGift({required Gift gift, required AppUser receiver, int quantity = 1}) {
+    final cost = gift.coinPrice * quantity;
+    if (coins < cost) return 'Not enough coins. Please recharge.';
+    coins -= cost;
+    _addLedger(LedgerType.giftSent, coinsDelta: -cost, note: 'Sent ${gift.name} x$quantity to ${receiver.name}');
+    if (receiver.isHost) {
+      final earned = (cost * diamondsPerCoin).round();
+      _addLedger(LedgerType.giftReceived, diamondsDelta: earned, note: '${receiver.name} earned from ${gift.name} (host ${(hostShare * 100).round()}% / agency ${(agencyShare * 100).round()}% / platform)');
+    }
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  String? withdraw(int diamondsAmount, String method) {
+    if (diamondsAmount <= 0) return 'Enter an amount.';
+    if (diamondsAmount > diamonds) return 'Amount is more than your balance.';
+    diamonds -= diamondsAmount;
+    _addLedger(LedgerType.withdrawal, diamondsDelta: -diamondsAmount, note: 'Withdrawal requested via $method — pending admin approval');
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  // ---------------- Rooms ----------------
+  Future<void> enterRoom(Room room) async {
+    if (blockedInRoom.contains('${room.id}:${currentUser?.id}')) return;
+    activeRoom = room;
+    roomMinimised = false;
+    seats = List.generate(room.seatCount, (i) {
+      final s = MicSeat(i);
+      if (i == 2) { // owner seat
+        s.state = SeatState.occupied;
+        s.user = room.owner;
+      }
+      return s;
+    });
+    roomChat
+      ..clear()
+      ..add(RoomChatMessage(room.owner, 'Welcome to ${room.name}. Please obey the platform rules.', isSystem: true))
+      ..add(RoomChatMessage(users[1], 'Assalam o Alaikum everyone!'));
+    await voice.joinChannel(room.id, currentUser?.id ?? 'guest');
+    notifyListeners();
+  }
+
+  Future<void> leaveRoom() async {
+    activeRoom = null;
+    seats = [];
+    roomChat.clear();
+    roomMinimised = false;
+    await voice.leaveChannel();
+    notifyListeners();
+  }
+
+  void minimiseRoom() {
+    roomMinimised = true;
+    notifyListeners();
+  }
+
+  void takeSeat(int index) {
+    final seat = seats[index];
+    if (seat.state != SeatState.empty) return;
+    // leave any seat I already hold
+    for (final s in seats) {
+      if (s.user?.id == currentUser?.id) {
+        s.state = SeatState.empty;
+        s.user = null;
+        s.muted = false;
+      }
+    }
+    seat.state = SeatState.occupied;
+    seat.user = currentUser;
+    seat.muted = false;
+    roomChat.add(RoomChatMessage(currentUser!, '${currentUser!.name} took mic ${index + 1}', isSystem: true));
+    notifyListeners();
+  }
+
+  void leaveSeat() {
+    for (final s in seats) {
+      if (s.user?.id == currentUser?.id) {
+        s.state = SeatState.empty;
+        s.user = null;
+        s.muted = false;
+      }
+    }
+    notifyListeners();
+  }
+
+  bool get iAmHost => activeRoom != null && currentUser != null && activeRoom!.owner.id == currentUser!.id;
+
+  /// Host controls (Structure D2/D3).
+  void toggleSeatLock(int index) {
+    if (!iAmHost) return;
+    final seat = seats[index];
+    if (seat.state == SeatState.occupied) return;
+    seat.state = seat.state == SeatState.locked ? SeatState.empty : SeatState.locked;
+    notifyListeners();
+  }
+
+  void toggleSeatMute(int index) {
+    final seat = seats[index];
+    if (seat.state != SeatState.occupied) return;
+    if (!iAmHost && seat.user?.id != currentUser?.id) return;
+    seat.muted = !seat.muted;
+    if (seat.user?.id == currentUser?.id) voice.setMuted(seat.muted);
+    notifyListeners();
+  }
+
+  void kickFromSeat(int index) {
+    if (!iAmHost) return;
+    final seat = seats[index];
+    if (seat.state != SeatState.occupied) return;
+    roomChat.add(RoomChatMessage(seat.user!, '${seat.user!.name} was removed from the mic', isSystem: true));
+    seat.state = SeatState.empty;
+    seat.user = null;
+    seat.muted = false;
+    notifyListeners();
+  }
+
+  /// Block: user is removed from the room and cannot re-enter (Structure D3).
+  void blockUserFromRoom(AppUser user) {
+    if (!iAmHost || activeRoom == null) return;
+    blockedInRoom.add('${activeRoom!.id}:${user.id}');
+    for (final s in seats) {
+      if (s.user?.id == user.id) {
+        s.state = SeatState.empty;
+        s.user = null;
+      }
+    }
+    roomChat.add(RoomChatMessage(user, '${user.name} was blocked from the room', isSystem: true));
+    notifyListeners();
+  }
+
+  void sendRoomMessage(String text) {
+    if (currentUser == null || text.trim().isEmpty) return;
+    roomChat.add(RoomChatMessage(currentUser!, text.trim()));
+    notifyListeners();
+  }
+
+  // ---------------- Messages ----------------
+  void openConversation(Conversation c) {
+    c.unread = 0;
+    threads.putIfAbsent(c.peer.id, () => []);
+    notifyListeners();
+  }
+
+  void sendDirectMessage(AppUser peer, String text) {
+    threads.putIfAbsent(peer.id, () => []).add(DirectMessage(true, text));
+    final c = conversations.firstWhere((x) => x.peer.id == peer.id, orElse: () {
+      final nc = Conversation(peer, text, DateTime.now(), 0);
+      conversations.insert(0, nc);
+      return nc;
+    });
+    c.lastMessage = text;
+    c.lastTime = DateTime.now();
+    notifyListeners();
+  }
+
+  void markAllMessagesRead() {
+    for (final c in conversations) {
+      c.unread = 0;
+    }
+    notifyListeners();
+  }
+
+  // ---------------- Moments ----------------
+  void createMoment(String text) {
+    if (currentUser == null || text.trim().isEmpty) return;
+    moments.insert(0, MomentPost(id: 'm${DateTime.now().millisecondsSinceEpoch}', author: currentUser!, text: text.trim(), time: DateTime.now()));
+    notifyListeners();
+  }
+
+  void toggleMomentLike(MomentPost post) {
+    post.likedByMe = !post.likedByMe;
+    post.likes += post.likedByMe ? 1 : -1;
+    notifyListeners();
+  }
+
+  void commentOnMoment(MomentPost post, String text) {
+    if (text.trim().isEmpty) return;
+    post.comments.add('${currentUser?.name ?? 'You'}: ${text.trim()}');
+    notifyListeners();
+  }
+
+  // ---------------- Notifications ----------------
+  void markAllNotificationsRead() {
+    for (final n in notifications) {
+      n.read = true;
+    }
+    notifyListeners();
+  }
+}

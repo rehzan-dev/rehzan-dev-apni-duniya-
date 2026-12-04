@@ -59,8 +59,8 @@ class UserAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = [
-      const Color(0xFF7B1FA2), const Color(0xFF00897B), const Color(0xFF3949AB),
-      const Color(0xFFC2185B), const Color(0xFF6D4C41), const Color(0xFF00838F),
+      const Color(0xFFFF2E93), const Color(0xFF2456E6), const Color(0xFF6C1BD8),
+      const Color(0xFFB5179E), const Color(0xFF0277BD), const Color(0xFFE0218A),
     ];
     final c = colors[user.name.hashCode.abs() % colors.length];
     final initials = user.name.trim().isEmpty ? '?' : user.name.trim().split(' ').map((w) => w[0]).take(2).join();
@@ -127,4 +127,84 @@ String formatCount(int n) {
 
 void showToast(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+}
+
+/// Glossy 3D-style icon chip — the client's rule is NO emojis anywhere,
+/// so every visual symbol in the app is a rendered icon like this one.
+class GlossyIcon extends StatelessWidget {
+  final IconData icon;
+  final double size;
+  final Gradient? gradient;
+  final Color? color;
+  const GlossyIcon({super.key, required this.icon, this.size = 48, this.gradient, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size, height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: gradient ?? AppColors.pinkGradient,
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 6, offset: const Offset(0, 3))],
+      ),
+      child: Stack(alignment: Alignment.center, children: [
+        Positioned(
+          top: size * 0.08,
+          child: Container(
+            width: size * 0.55, height: size * 0.26,
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.35), borderRadius: BorderRadius.circular(size)),
+          ),
+        ),
+        Icon(icon, color: color ?? Colors.white, size: size * 0.52),
+      ]),
+    );
+  }
+}
+
+/// Icon for a gift (by catalog id) — replaces the old emoji artwork.
+IconData giftIcon(Gift g) => switch (g.id) {
+      'rose' => Icons.local_florist,
+      'heart' => Icons.favorite,
+      'teddy' => Icons.toys,
+      'ring' => Icons.diamond,
+      'perfume' => Icons.spa,
+      'car' => Icons.directions_car,
+      'crown' => Icons.workspace_premium,
+      'castle' => Icons.castle,
+      'rocket' => Icons.rocket_launch,
+      'yacht' => Icons.sailing,
+      _ => Icons.card_giftcard,
+    };
+
+Gradient giftGradient(Gift g) => switch (g.id) {
+      'rose' => AppColors.pinkGradient,
+      'heart' => AppColors.pinkGradient,
+      'ring' => AppColors.blueGradient,
+      'car' => AppColors.blueGradient,
+      'yacht' => AppColors.blueGradient,
+      'crown' => AppColors.goldGradient,
+      'castle' => AppColors.goldGradient,
+      _ => AppColors.purpleGradient,
+    };
+
+/// Circular country badge with the ISO code (flag emojis are not used —
+/// client rule: no emojis anywhere in the app).
+class CountryBadge extends StatelessWidget {
+  final String code;
+  final double size;
+  const CountryBadge({super.key, required this.code, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size, height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: AppColors.blueGradient,
+        border: Border.all(color: AppColors.gold, width: 1.6),
+      ),
+      alignment: Alignment.center,
+      child: Text(code, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.32)),
+    );
+  }
 }

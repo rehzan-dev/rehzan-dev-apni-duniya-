@@ -5,40 +5,35 @@ import '../models/models.dart';
 /// functional before the client's server accounts are connected.
 class Seed {
   static const countries = <Country>[
-    Country('Pakistan', 'PK', '+92', '🇵🇰'),
-    Country('India', 'IN', '+91', '🇮🇳'),
-    Country('Bangladesh', 'BD', '+880', '🇧🇩'),
-    Country('United Arab Emirates', 'AE', '+971', '🇦🇪'),
-    Country('Saudi Arabia', 'SA', '+966', '🇸🇦'),
-    Country('United Kingdom', 'GB', '+44', '🇬🇧'),
-    Country('United States', 'US', '+1', '🇺🇸'),
-    Country('Canada', 'CA', '+1', '🇨🇦'),
-    Country('Nepal', 'NP', '+977', '🇳🇵'),
-    Country('Sri Lanka', 'LK', '+94', '🇱🇰'),
+    Country('Pakistan', 'PK', '+92'),
+    Country('India', 'IN', '+91'),
+    Country('Bangladesh', 'BD', '+880'),
+    Country('United Arab Emirates', 'AE', '+971'),
+    Country('Saudi Arabia', 'SA', '+966'),
+    Country('United Kingdom', 'GB', '+44'),
+    Country('United States', 'US', '+1'),
+    Country('Canada', 'CA', '+1'),
+    Country('Nepal', 'NP', '+977'),
+    Country('Sri Lanka', 'LK', '+94'),
   ];
 
   static const gifts = <Gift>[
-    Gift('rose', 'Rose', '🌹', 10, false),
-    Gift('heart', 'Heart', '❤️', 25, false),
-    Gift('teddy', 'Teddy', '🧸', 120, false),
-    Gift('ring', 'Ring', '💍', 388, false),
-    Gift('perfume', 'Perfume', '🌸', 499, false),
-    Gift('car', 'Sports Car', '🚗', 999, true),
-    Gift('crown', 'Crown', '👑', 1888, true),
-    Gift('castle', 'Castle', '🏰', 3999, true),
-    Gift('rocket', 'Rocket', '🚀', 5200, true),
-    Gift('yacht', 'Yacht', '🛥️', 9999, true),
+    Gift('rose', 'Rose', 10, false),
+    Gift('heart', 'Heart', 25, false),
+    Gift('teddy', 'Teddy', 120, false),
+    Gift('ring', 'Diamond Ring', 388, false),
+    Gift('perfume', 'Perfume', 499, false),
+    Gift('car', 'Sports Car', 999, true),
+    Gift('crown', 'Crown', 1888, true),
+    Gift('castle', 'Castle', 3999, true),
+    Gift('rocket', 'Rocket', 5200, true),
+    Gift('yacht', 'Yacht', 9999, true),
   ];
 
-  /// Coin packages — ⚠️ SAMPLE rates. Final rates are a client decision
-  /// (Structure Section 23) and are set from the Admin Dashboard.
-  static const rechargePackages = <Map<String, int>>[
-    {'coins': 100, 'rs': 20},
-    {'coins': 500, 'rs': 100},
-    {'coins': 1000, 'rs': 200},
-    {'coins': 5000, 'rs': 1000},
-    {'coins': 12000, 'rs': 2300},
-    {'coins': 30000, 'rs': 5500},
+  /// Coin packages — CLIENT-CONFIRMED rates (Coin Sheet, 2026-12-04):
+  /// 100 coins per PKR; 1 USD = 280 PKR. All 20 official packages.
+  static final rechargePackages = <Map<String, int>>[
+    for (var pkr = 1000; pkr <= 20000; pkr += 1000) {'coins': pkr * 100, 'rs': pkr},
   ];
 
   static AppUser user(String id, String name, {int points = 0, int level = 1, bool host = false, bool verified = false, String country = 'Pakistan'}) {

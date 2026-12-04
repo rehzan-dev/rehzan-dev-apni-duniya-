@@ -11,14 +11,12 @@ import '../services/voice_service.dart';
 /// In production this layer talks to the backend API; the rules stay the
 /// same because they are the product rules, not UI code.
 class AppState extends ChangeNotifier {
-  // ---- Client-decision configuration (Structure Section 23) ----
-  // These values are set from the Admin Dashboard in production.
-  // ⚠️ Placeholders until the client confirms: gift earnings conversion
-  // and the host/agency/platform split.
-  static const double diamondsPerCoin = 1.0; // 1 coin of gifts = 1 diamond
-  static const double hostShare = 0.60; // ⚠️ sample
-  static const double agencyShare = 0.20; // ⚠️ sample — 20% was mentioned in the client meeting for the agency side
-  // platform keeps the remainder
+  // ---- Client-confirmed configuration (Coin Sheet + Salary Sheet, 2026-12-04) ----
+  static const int usdRatePkr = 280; // 1 USD = 280 PKR
+  static const double exchangeRate = 0.20; // gift value -> host points ("Exchange" on the Salary Sheet)
+  static const double salaryPoolRate = 0.005; // monthly salary pool = 0.5% of target value
+  static const double hostSalaryShare = 0.90; // Host 90%
+  static const double agentSalaryShare = 0.10; // Agent (agency) 10%
 
   final VoiceService voice = LocalVoiceService();
 
@@ -68,8 +66,8 @@ class AppState extends ChangeNotifier {
     ]);
     threads[users[1].id] = [DirectMessage(false, 'Assalam o Alaikum!'), DirectMessage(false, 'Hey, want to join the room tonight?')];
     moments.addAll([
-      MomentPost(id: 'm1', author: users[2], text: 'Just hosted an amazing voice chat session! Thank you to everyone who joined 🎶 #nightchat #music', likes: 1200, gifts: 124, time: DateTime.now().subtract(const Duration(hours: 2)), comments: ['Amazing session!', 'Loved it ❤️']),
-      MomentPost(id: 'm2', author: users[3], text: 'New gaming room is live now! Join me for PUBG chat 🔥', likes: 340, gifts: 18, time: DateTime.now().subtract(const Duration(hours: 5))),
+      MomentPost(id: 'm1', author: users[2], text: 'Just hosted an amazing voice chat session! Thank you to everyone who joined #nightchat #music', likes: 1200, gifts: 124, time: DateTime.now().subtract(const Duration(hours: 2)), comments: ['Amazing session!', 'Loved it']),
+      MomentPost(id: 'm2', author: users[3], text: 'New gaming room is live now! Join me for PUBG chat', likes: 340, gifts: 18, time: DateTime.now().subtract(const Duration(hours: 5))),
     ]);
     notifications.addAll([
       AppNotification('n1', 'Weekly CP is live', 'Weekly CP ranking has started. Join a room and find your CP!', DateTime.now().subtract(const Duration(hours: 1))),
@@ -78,10 +76,10 @@ class AppState extends ChangeNotifier {
     ]);
     // Demo agency for the signed-in host persona (data visibility rules in Agency Center)
     final owner = users[0];
-    myAgency = Agency(id: 'AG-501', name: 'Mahwish Agency', owner: owner, monthlyTarget: 500000, hosts: [
-      HostRecord(users[0], hoursLive: 132, giftsReceived: 286500, targetGoal: 300000, salaryCoins: 171900),
-      HostRecord(users[4], hoursLive: 98, giftsReceived: 174900, targetGoal: 200000, salaryCoins: 104940),
-      HostRecord(users[6], hoursLive: 76, giftsReceived: 98600, targetGoal: 150000, salaryCoins: 59160),
+    myAgency = Agency(id: 'AG-501', name: 'Mahwish Agency', owner: owner, monthlyTarget: 60000000, hosts: [
+      HostRecord(users[0], hoursLive: 132, giftsReceived: 24000000, targetGoal: 20000000, salaryCoins: 4800000),
+      HostRecord(users[4], hoursLive: 98, giftsReceived: 15000000, targetGoal: 20000000, salaryCoins: 3000000),
+      HostRecord(users[6], hoursLive: 76, giftsReceived: 8600000, targetGoal: 20000000, salaryCoins: 1720000),
     ]);
   }
 
@@ -185,8 +183,8 @@ class AppState extends ChangeNotifier {
     coins -= cost;
     _addLedger(LedgerType.giftSent, coinsDelta: -cost, note: 'Sent ${gift.name} x$quantity to ${receiver.name}');
     if (receiver.isHost) {
-      final earned = (cost * diamondsPerCoin).round();
-      _addLedger(LedgerType.giftReceived, diamondsDelta: earned, note: '${receiver.name} earned from ${gift.name} (host ${(hostShare * 100).round()}% / agency ${(agencyShare * 100).round()}% / platform)');
+      final earned = (cost * exchangeRate).round();
+      _addLedger(LedgerType.giftReceived, diamondsDelta: earned, note: '${receiver.name} earned points from ${gift.name} (20% exchange)');
     }
     _persistWallet();
     notifyListeners();

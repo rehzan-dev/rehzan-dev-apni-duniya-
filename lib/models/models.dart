@@ -83,10 +83,9 @@ class Room {
 class Gift {
   final String id;
   final String name;
-  final String emoji;
   final int coinPrice;
   final bool hasFullAnimation;
-  const Gift(this.id, this.name, this.emoji, this.coinPrice, this.hasFullAnimation);
+  const Gift(this.id, this.name, this.coinPrice, this.hasFullAnimation);
 }
 
 enum LedgerType { recharge, giftSent, giftReceived, withdrawal, bonus, adjustment }
@@ -189,8 +188,7 @@ class Country {
   final String name;
   final String code; // ISO
   final String dial;
-  final String flag;
-  const Country(this.name, this.code, this.dial, this.flag);
+  const Country(this.name, this.code, this.dial);
 }
 
 class AppEvent {

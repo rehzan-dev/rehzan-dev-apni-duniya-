@@ -168,10 +168,12 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     ),
                   )),
             ),
-            // Floating side cards (demo §3.1): Weekly Event + Coins chest
+            // Floating side cards (demo §3.1): Weekly Event + Coins chest.
+            // Anchored above the bottom bar (over the chat panel) so they
+            // never cover mic seats, whatever the screen height.
             Positioned(
               right: 8,
-              top: MediaQuery.of(context).size.height * 0.34,
+              bottom: 108,
               child: Column(children: [
                 InkWell(
                   onTap: () {

@@ -100,14 +100,20 @@ class _MallScreenState extends State<MallScreen> {
             padding: const EdgeInsets.all(12),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.82),
             itemCount: category.items.length,
-            itemBuilder: (_, i) => _itemCard(context, state, category, category.items[i]),
+            itemBuilder: (_, i) => _itemCard(context, state, category, category.items[i], i),
           ),
         ),
       ]),
     );
   }
 
-  Widget _itemCard(BuildContext context, AppState state, MallCategory category, MallItem item) {
+  static const _previewGradients = <LinearGradient>[
+    AppColors.pinkGradient, AppColors.purpleGradient, AppColors.blueGradient,
+    AppColors.goldGradient, AppColors.blueGradient, AppColors.pinkGradient,
+  ];
+
+  Widget _itemCard(BuildContext context, AppState state, MallCategory category, MallItem item, int index) {
+    final gradient = _previewGradients[index % _previewGradients.length];
     return Container(
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
       child: Column(children: [
@@ -115,8 +121,14 @@ class _MallScreenState extends State<MallScreen> {
           child: Stack(children: [
             Container(
               width: double.infinity,
-              decoration: const BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-              child: Icon(item.icon, color: Colors.white, size: 52),
+              decoration: BoxDecoration(gradient: gradient, borderRadius: const BorderRadius.vertical(top: Radius.circular(18))),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.22), shape: BoxShape.circle, border: Border.all(color: Colors.white.withOpacity(0.5), width: 1.5)),
+                  child: Icon(item.icon, color: Colors.white, size: 44),
+                ),
+              ),
             ),
             Positioned(
               top: 8, right: 8,

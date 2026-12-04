@@ -1,7 +1,7 @@
 name: apni_duniya
 description: Apni Duniya — Social Voice Chat & Entertainment Application
 publish_to: 'none'
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -12,6 +12,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
   shared_preferences: ^2.3.2
+  file_picker: ^8.1.2
+  just_audio: ^0.9.40
 
 dev_dependencies:
   flutter_test:

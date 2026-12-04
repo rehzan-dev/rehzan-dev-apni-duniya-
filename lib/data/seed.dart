@@ -60,12 +60,12 @@ class Seed {
       );
 
   static List<Room> rooms(List<AppUser> u) => [
-        Room(id: '2001001', name: "Mahwish's Room", owner: u[0], category: 'Music', online: 128, seatCount: 15),
-        Room(id: '2001002', name: 'Evening Hangout — Urdu Chit Chat', owner: u[1], category: 'Chat', online: 86, seatCount: 15),
-        Room(id: '2001003', name: 'Gaming Lounge — PUBG Squad', owner: u[5], category: 'Games', online: 64, seatCount: 15),
+        Room(id: '2001001', name: "Mahwish's Room", owner: u[0], category: 'Music', online: 128, seatCount: 20),
+        Room(id: '2001002', name: 'Evening Hangout — Urdu Chit Chat', owner: u[1], category: 'Chat', online: 86, seatCount: 20),
+        Room(id: '2001003', name: 'Gaming Lounge — PUBG Squad', owner: u[5], category: 'Games', online: 64, seatCount: 20),
         Room(id: '2001004', name: 'Music & Fun', owner: u[6], category: 'Music', online: 210, seatCount: 20),
-        Room(id: '2001005', name: 'Love & Poetry', owner: u[4], category: 'Love', online: 45, seatCount: 10),
-        Room(id: '2001006', name: 'Late Night Talks', owner: u[7], category: 'Chat', online: 33, seatCount: 15),
+        Room(id: '2001005', name: 'Love & Poetry', owner: u[4], category: 'Love', online: 45, seatCount: 20),
+        Room(id: '2001006', name: 'Late Night Talks', owner: u[7], category: 'Chat', online: 33, seatCount: 20),
       ];
 
   static List<AppEvent> events() {

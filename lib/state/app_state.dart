@@ -134,6 +134,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Profile settings (demo §6.1)
+  String profileGender = 'Male';
+  String profileBio = '';
+  String profileBirthday = '01/01/2000';
+
+  void updateProfile({required String name, required String countryName, required String countryCode, required String gender, required String bio, required String birthday}) {
+    final me = currentUser;
+    if (me == null) return;
+    if (name.trim().isNotEmpty) me.name = name.trim();
+    me.countryName = countryName;
+    me.countryCode = countryCode;
+    profileGender = gender;
+    profileBio = bio;
+    profileBirthday = birthday;
+    notifyListeners();
+  }
+
   void renameUser(String name) {
     if (currentUser == null || name.trim().isEmpty) return;
     currentUser!.name = name.trim();
@@ -198,6 +215,112 @@ class AppState extends ChangeNotifier {
     _addLedger(LedgerType.withdrawal, diamondsDelta: -diamondsAmount, note: 'Withdrawal requested via $method — pending admin approval');
     _persistWallet();
     notifyListeners();
+    return null;
+  }
+
+  /// VIP items the user owns (demo §6.4 "My Pocket").
+  final List<String> myPocket = [];
+
+  String? buyVipItem(String label, int price) {
+    final err = spendCoins(price, 'VIP purchase: $label');
+    if (err != null) return err;
+    myPocket.insert(0, label);
+    notifyListeners();
+    return null;
+  }
+
+  /// Generic coin spend (Mall purchases, CP Expansion Card, Lucky Bag,
+  /// broadcast). Balance never goes negative; every spend is ledgered.
+  String? spendCoins(int amount, String note) {
+    if (amount <= 0) return 'Invalid amount.';
+    if (coins < amount) return 'Not enough coins. You need ${amount - coins} more coins.';
+    coins -= amount;
+    _addLedger(LedgerType.adjustment, coinsDelta: -amount, note: note);
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  // Exchange (demo §6.2.1): 130 Diamonds (points) = 100 Coins, floored both ways.
+  String? exchangeDiamondsToCoins(int diamondAmount) {
+    if (diamondAmount <= 0) return 'Please enter an amount to exchange.';
+    if (diamondAmount > diamonds) return 'Insufficient balance.';
+    final get = (diamondAmount * 100 / 130).floor();
+    if (get <= 0) return 'Amount is too small to exchange.';
+    diamonds -= diamondAmount;
+    coins += get;
+    _addLedger(LedgerType.adjustment, coinsDelta: get, diamondsDelta: -diamondAmount, note: 'Exchange $diamondAmount points to $get coins');
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  String? exchangeCoinsToDiamonds(int coinAmount) {
+    if (coinAmount <= 0) return 'Please enter an amount to exchange.';
+    if (coinAmount > coins) return 'Insufficient balance.';
+    final get = (coinAmount * 130 / 100).floor();
+    if (get <= 0) return 'Amount is too small to exchange.';
+    coins -= coinAmount;
+    diamonds += get;
+    _addLedger(LedgerType.adjustment, coinsDelta: -coinAmount, diamondsDelta: get, note: 'Exchange $coinAmount coins to $get points');
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  // ---------------- Room tools / settings ----------------
+  /// Room effect toggles (demo §3.7.3), all default ON.
+  final Map<String, bool> roomEffects = {
+    'Entry Effect': true, 'Gift Effect': true, 'Sound Effect': true, 'Gift Message': true,
+    'Noise Reduction': true, 'Lucky Bag Effects': true, 'PK Effects': true, 'Lucky Play Effects': true,
+  };
+  bool roomSoundOn = true;
+
+  /// Per-room owner settings (demo §3.5), keyed by room id.
+  final Map<String, String> roomPasswords = {};
+  final Map<String, List<String>> roomAdmins = {};
+  final Map<String, List<String>> roomBlockedNames = {};
+  final Map<String, bool> roomRewardEnabled = {};
+  final Map<String, int> roomBgIndex = {};
+  final Map<String, Map<String, String>> roomPerms = {};
+
+  void touchRoom() => notifyListeners();
+
+  /// Change the mic count (demo options 5/10/15/20/25/30); seats rebuild,
+  /// the owner keeps seat 3.
+  void setSeatCount(int n) {
+    final room = activeRoom;
+    if (room == null) return;
+    room.seatCount = n;
+    seats = List.generate(n, (i) {
+      final s = MicSeat(i);
+      if (i == 2) {
+        s.state = SeatState.occupied;
+        s.user = room.owner;
+      }
+      return s;
+    });
+    notifyListeners();
+  }
+
+  void setRoomEffect(String name, bool on) {
+    roomEffects[name] = on;
+    notifyListeners();
+  }
+
+  void clearRoomChat() {
+    roomChat.clear();
+    notifyListeners();
+  }
+
+  /// Lucky Bag (demo §3.7.1): host drops a coin bag split among receivers.
+  String? sendLuckyBag(int amount, int receivers) {
+    final err = spendCoins(amount, 'Lucky Bag $amount coins for $receivers receivers');
+    if (err != null) return err;
+    if (activeRoom != null && currentUser != null) {
+      roomChat.add(RoomChatMessage(currentUser!, 'sent a Lucky Bag of $amount coins for $receivers people!', isSystem: true));
+      notifyListeners();
+    }
     return null;
   }
 

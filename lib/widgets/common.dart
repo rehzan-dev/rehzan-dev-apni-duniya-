@@ -81,7 +81,8 @@ class GoldButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
-  const GoldButton({super.key, required this.label, this.onPressed, this.icon});
+  final bool compact;
+  const GoldButton({super.key, required this.label, this.onPressed, this.icon, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -94,10 +95,10 @@ class GoldButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(28),
           onTap: onPressed,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
+            padding: compact ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8) : const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, color: AppColors.deepPurple, size: 19), const SizedBox(width: 8)],
-              Text(label, style: const TextStyle(color: AppColors.deepPurple, fontWeight: FontWeight.w800, fontSize: 15)),
+              if (icon != null) ...[Icon(icon, color: AppColors.deepPurple, size: compact ? 15 : 19), const SizedBox(width: 6)],
+              Text(label, style: TextStyle(color: AppColors.deepPurple, fontWeight: FontWeight.w800, fontSize: compact ? 12.5 : 15)),
             ]),
           ),
         ),
@@ -123,6 +124,17 @@ String formatCount(int n) {
   if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
   if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
   return '$n';
+}
+
+/// Full money formatting with thousands separators — Rs 1,000 not "Rs 1.0K".
+String fmtMoney(int n) {
+  final s = n.abs().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
+    buf.write(s[i]);
+  }
+  return (n < 0 ? '-' : '') + buf.toString();
 }
 
 void showToast(BuildContext context, String message) {

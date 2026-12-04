@@ -74,7 +74,7 @@ class Room {
     this.category = 'Chat',
     this.countryName = 'Pakistan',
     this.online = 0,
-    this.seatCount = 15,
+    this.seatCount = 20,
     this.isPrivate = false,
     this.announcement = 'Welcome to Apni Duniya. Please obey the platform rules.',
   });

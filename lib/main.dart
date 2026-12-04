@@ -27,6 +27,18 @@ class ApniDuniyaApp extends StatelessWidget {
       title: 'Apni Duniya',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      // Phone-width column on wide screens (web/tablet): the app is
+      // designed for phones; without this the layouts stretch and look
+      // empty on desktop-width viewports. No effect on phones.
+      builder: (context, child) => ColoredBox(
+        color: AppColors.deepPurple,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: child ?? const SizedBox(),
+          ),
+        ),
+      ),
       home: const SplashScreen(),
     );
   }

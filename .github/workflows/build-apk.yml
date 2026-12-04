@@ -31,6 +31,14 @@ jobs:
       - name: Set app label
         run: sed -i 's/android:label="apni_duniya"/android:label="Apni Duniya"/' android/app/src/main/AndroidManifest.xml
 
+      - name: Set client app icon
+        run: |
+          base64 -d assets/icons/ic_launcher_mdpi.png.b64 > android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          base64 -d assets/icons/ic_launcher_hdpi.png.b64 > android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          base64 -d assets/icons/ic_launcher_xhdpi.png.b64 > android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          base64 -d assets/icons/ic_launcher_xxhdpi.png.b64 > android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          base64 -d assets/icons/ic_launcher_xxxhdpi.png.b64 > android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
       - name: Install dependencies
         run: flutter pub get
 

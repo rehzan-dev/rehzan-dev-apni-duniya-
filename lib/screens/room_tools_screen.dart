@@ -57,7 +57,7 @@ class RoomToolsScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+          decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _status('Charm value', '1,250'),
             _status('Sound', state.roomSoundOn ? 'ON' : 'OFF'),
@@ -85,7 +85,7 @@ class RoomToolsScreen extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+        decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
         child: Column(children: [
           GlossyIcon(icon: icon, size: 46, color: Colors.white, gradient: LinearGradient(colors: [color, color.withOpacity(0.65)])),
           const SizedBox(height: 7),
@@ -177,7 +177,7 @@ class _LuckyBagScreenState extends State<LuckyBagScreen> {
         ),
         const SizedBox(height: 12),
         Card(child: ListTile(
-          leading: const Icon(Icons.account_balance_wallet, color: AppColors.goldDark),
+          leading: const Icon(Icons.account_balance_wallet, color: AppColors.goldLight),
           title: Text('My Coins — ${fmtMoney(state.coins)} Coins', style: const TextStyle(fontWeight: FontWeight.w700)),
           trailing: TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())), child: const Text('Recharge')),
         )),

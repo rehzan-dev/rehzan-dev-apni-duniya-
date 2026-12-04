@@ -27,7 +27,7 @@ class SalarySheetScreen extends StatelessWidget {
             textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
         const SizedBox(height: 14),
         Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+          decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(

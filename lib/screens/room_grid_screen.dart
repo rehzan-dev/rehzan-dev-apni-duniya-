@@ -75,7 +75,7 @@ class _RoomGridScreenState extends State<RoomGridScreen> {
       onTap: () => _enter(context, r),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          gradient: AppColors.cardGlassGradient,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: frameColor, width: isTop ? 2.5 : 1),
           boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 5, offset: Offset(0, 2))],
@@ -111,7 +111,7 @@ class _RoomGridScreenState extends State<RoomGridScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(color: frameColor, borderRadius: BorderRadius.circular(9)),
-                    child: Text('TOP $rank', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.black87)),
+                    child: Text('TOP $rank', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: AppColors.textOnGold)),
                   ),
                 ),
               Positioned(

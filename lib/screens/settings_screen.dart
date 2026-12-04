@@ -3,10 +3,11 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/royal_ui.dart';
 import 'auth_screens.dart';
 
-/// Settings & safety (Structure Module Q), including message permissions,
-/// blocked list, and account deletion with the 7-day permanent rule.
+/// Settings matched to 25-settings.webp: gold "Settings" header, ornate framed AD crest,
+/// dark-glass gold-bordered setting cards with glossy icons & chevrons, and big gold Logout button.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
   @override
@@ -20,113 +21,147 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    return GradientScaffold(
-      title: 'Settings',
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Account', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 8),
-        Card(child: ListTile(
-          leading: const Icon(Icons.person, color: AppColors.purple),
-          title: const Text('Account'),
-          subtitle: Text(state.currentUser == null ? '' : '${state.currentUser!.name} · ID: ${state.currentUser!.id}'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => showToast(context, 'Signed in with mobile number — Google sign-in connects with the client account'),
-        )),
-        const SizedBox(height: 14),
-        const Text('Privacy', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 8),
-        Card(child: Column(children: [
-          ListTile(
-            leading: const Icon(Icons.message, color: AppColors.purple),
-            title: const Text('Who can message me'),
-            subtitle: Text(_msgPermission),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              final v = await showModalBottomSheet<String>(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const ListTile(title: Text('Message Permissions', style: TextStyle(fontWeight: FontWeight.w800))),
-                for (final o in ['Everyone', 'Friends only', 'Followers only', 'Nobody'])
-                  ListTile(title: Text(o), trailing: _msgPermission == o ? const Icon(Icons.check, color: AppColors.purple) : null, onTap: () => Navigator.pop(ctx, o)),
-              ])));
-              if (v != null) setState(() => _msgPermission = v);
-            },
+    return Scaffold(
+      body: RoyalBackground(
+        showGoldFrame: true,
+        child: SafeArea(
+          child: Column(
+            children: [
+              const RoyalBrandHeader(customTitle: 'Settings', subtitle: 'Account • Privacy • Security'),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+                  children: [
+                    // Ornate AD Crest Card matching 25-settings.webp
+                    RoyalCard(
+                      gradient: AppColors.cardMagentaGradient,
+                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                      child: Column(children: [
+                        const AdCrownLogo(size: 56),
+                        const SizedBox(height: 6),
+                        const Text('Apni Duniya', style: TextStyle(color: AppColors.goldLight, fontSize: 20, fontWeight: FontWeight.w900)),
+                        Text(
+                          state.currentUser == null ? 'Voice-Chat • Earn • Connect' : '${state.currentUser!.name} • ID: ${state.currentUser!.id}',
+                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: 12),
+                    _settingTile(Icons.message_rounded, AppColors.pinkGradient, 'Message Permissions', _msgPermission, () async {
+                      final v = await showModalBottomSheet<String>(
+                        context: context,
+                        builder: (ctx) => SafeArea(
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            const ListTile(title: Text('Message Permissions', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900))),
+                            for (final o in ['Everyone', 'Friends only', 'Followers only', 'Nobody'])
+                              ListTile(
+                                title: Text(o, style: const TextStyle(color: Colors.white)),
+                                trailing: _msgPermission == o ? const Icon(Icons.check, color: AppColors.goldBright) : null,
+                                onTap: () => Navigator.pop(ctx, o),
+                              ),
+                          ]),
+                        ),
+                      );
+                      if (v != null) setState(() => _msgPermission = v);
+                    }),
+                    _settingTile(Icons.shield_rounded, AppColors.blueGradient, 'Blocked Users', 'Manage blocked accounts & BlackList', () => showToast(context, 'Blocked users cannot message you or enter your room')),
+                    _settingTile(Icons.lock_rounded, AppColors.purpleGradient, 'Privacy', 'Profile visibility: Public & moment privacy', () => showToast(context, 'Profile Visibility: Public')),
+                    RoyalCard(
+                      margin: const EdgeInsets.only(bottom: 9),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      child: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: const GlossyIcon(icon: Icons.notifications_rounded, size: 38, gradient: AppColors.goldGradient, color: AppColors.textOnGold),
+                        title: const Text('Message Notification', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                        subtitle: const Text('Room invites, gifts and announcements', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                        value: _pushEnabled,
+                        onChanged: (v) => setState(() => _pushEnabled = v),
+                      ),
+                    ),
+                    _settingTile(Icons.language_rounded, AppColors.blueGradient, 'Language', 'English • Urdu', () => showToast(context, 'English is active; Urdu available at launch')),
+                    _settingTile(Icons.info_rounded, AppColors.cardBlueGradient, 'About', 'App version 1.2.0 • Terms & Privacy Policy', () => showToast(context, 'Apni Duniya v1.2.0')),
+                    _settingTile(Icons.cleaning_services_rounded, AppColors.purpleGradient, 'Clear Cache', 'Clear temporary session data on this device', () => showToast(context, 'Temporary session data cleared on this device')),
+                    if (state.deletionRequestedAt == null)
+                      _settingTile(Icons.delete_forever_rounded, AppColors.cardMagentaGradient, 'Delete Account', 'Permanently delete your account (7-day grace)', () => _confirmDelete(context, state))
+                    else
+                      RoyalCard(
+                        margin: const EdgeInsets.only(bottom: 9),
+                        gradient: AppColors.cardMagentaGradient,
+                        child: Row(children: [
+                          const GlossyIcon(icon: Icons.warning_rounded, size: 38, gradient: AppColors.pinkGradient),
+                          const SizedBox(width: 12),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Text('Deletion Scheduled', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                            Text('Requested ${state.deletionRequestedAt!.day}/${state.deletionRequestedAt!.month}/${state.deletionRequestedAt!.year} — permanent after 7 days', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+                          ])),
+                          TextButton(
+                            onPressed: () { state.cancelAccountDeletion(); showToast(context, 'Deletion cancelled'); },
+                            child: const Text('Cancel', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w800)),
+                          ),
+                        ]),
+                      ),
+                    const SizedBox(height: 12),
+                    // Big gold Logout button matching 25-settings.webp
+                    SizedBox(
+                      width: double.infinity,
+                      child: GoldButton(
+                        label: 'Logout',
+                        icon: Icons.logout_rounded,
+                        onPressed: () async {
+                          await state.signOut();
+                          if (context.mounted) Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const SignInScreen()), (_) => false);
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (state.currentUser != null)
+                      Center(
+                        child: Text(
+                          'Logged in as ${state.currentUser!.name} • ${state.currentUser!.countryCode}',
+                          style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const Divider(height: 1),
-          const ListTile(leading: Icon(Icons.block, color: AppColors.purple), title: Text('BlackList'), subtitle: Text('Users you have blocked cannot message you or enter your room'), trailing: Icon(Icons.chevron_right)),
-          const Divider(height: 1),
-          const ListTile(leading: Icon(Icons.visibility_off, color: AppColors.purple), title: Text('Block moment list'), subtitle: Text('People whose moments you have blocked'), trailing: Icon(Icons.chevron_right)),
-          const Divider(height: 1),
-          const ListTile(leading: Icon(Icons.visibility, color: AppColors.purple), title: Text('Profile Visibility'), subtitle: Text('Public'), trailing: Icon(Icons.chevron_right)),
+        ),
+      ),
+    );
+  }
+
+  Widget _settingTile(IconData icon, Gradient grad, String title, String sub, VoidCallback onTap) {
+    return RoyalCard(
+      margin: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: onTap,
+      child: Row(children: [
+        GlossyIcon(icon: icon, size: 38, gradient: grad),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
         ])),
-        const SizedBox(height: 14),
-        const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 8),
-        Card(child: SwitchListTile(
-          secondary: const Icon(Icons.notifications, color: AppColors.purple),
-          title: const Text('Message notification'),
-          subtitle: const Text('Room invites, gifts and official announcements'),
-          value: _pushEnabled,
-          onChanged: (v) => setState(() => _pushEnabled = v),
-        )),
-        const SizedBox(height: 14),
-        const Text('General', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 8),
-        Card(child: Column(children: [
-          const ListTile(leading: Icon(Icons.language, color: AppColors.purple), title: Text('Language'), subtitle: Text('English'), trailing: Icon(Icons.chevron_right)),
-          const Divider(height: 1),
-          const ListTile(leading: Icon(Icons.description, color: AppColors.purple), title: Text('Terms of Use'), trailing: Icon(Icons.chevron_right)),
-          const Divider(height: 1),
-          const ListTile(leading: Icon(Icons.privacy_tip, color: AppColors.purple), title: Text('Privacy Policy'), trailing: Icon(Icons.chevron_right)),
-          const Divider(height: 1),
-          const ListTile(leading: Icon(Icons.info, color: AppColors.purple), title: Text('Version'), subtitle: Text('Apni Duniya 1.2.0'), trailing: Icon(Icons.chevron_right)),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.cleaning_services, color: AppColors.purple),
-            title: const Text('Clear cache'),
-            subtitle: const Text('Temporary session data on this device'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showToast(context, 'Temporary session data cleared on this device'),
-          ),
-        ])),
-        const SizedBox(height: 14),
-        const Text('Danger Zone', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.danger)),
-        const SizedBox(height: 8),
-        Card(child: Column(children: [
-          if (state.deletionRequestedAt == null)
-            ListTile(
-              leading: const Icon(Icons.delete_forever, color: AppColors.danger),
-              title: const Text('Delete My Account', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
-              subtitle: const Text('Your account will be permanently deleted after 7 days. You can cancel within 7 days.'),
-              onTap: () => _confirmDelete(context, state),
-            )
-          else
-            ListTile(
-              leading: const Icon(Icons.warning, color: AppColors.danger),
-              title: const Text('Deletion scheduled', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Requested on ${state.deletionRequestedAt!.day}/${state.deletionRequestedAt!.month}/${state.deletionRequestedAt!.year} — permanent after 7 days'),
-              trailing: TextButton(child: const Text('Cancel'), onPressed: () { state.cancelAccountDeletion(); showToast(context, 'Deletion cancelled'); }),
-            ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.logout, color: AppColors.danger),
-            title: const Text('Logout'),
-            onTap: () async {
-              await state.signOut();
-              if (context.mounted) Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const SignInScreen()), (_) => false);
-            },
-          ),
-        ])),
+        const Icon(Icons.chevron_right_rounded, color: AppColors.goldLight),
       ]),
     );
   }
 
   void _confirmDelete(BuildContext context, AppState state) {
-    showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Delete account?'),
-      content: const Text('Your account, coins, points and data will be permanently deleted after 7 days. If you log in again within 7 days you can cancel the deletion.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Keep my account')),
-        TextButton(onPressed: () { state.requestAccountDeletion(); Navigator.pop(ctx); showToast(context, 'Deletion requested — permanent after 7 days'); }, child: const Text('Delete', style: TextStyle(color: AppColors.danger))),
-      ],
-    ));
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: const Text('Your account, coins, points and data will be permanently deleted after 7 days. If you log in again within 7 days you can cancel the deletion.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Keep my account', style: TextStyle(color: AppColors.goldLight))),
+          TextButton(
+            onPressed: () { state.requestAccountDeletion(); Navigator.pop(ctx); showToast(context, 'Deletion requested — permanent after 7 days'); },
+            child: const Text('Delete', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
   }
 }

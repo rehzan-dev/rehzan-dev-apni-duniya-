@@ -67,7 +67,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               onTap: () => showToast(context, 'Photo upload connects to storage in the production build'),
               child: Container(
                 padding: const EdgeInsets.all(7),
-                decoration: const BoxDecoration(color: AppColors.purple, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: AppColors.goldBright, shape: BoxShape.circle),
                 child: const Icon(Icons.photo_camera, color: Colors.white, size: 16),
               ),
             ),
@@ -78,14 +78,14 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         TextField(
           controller: _nameCtrl,
           maxLength: 30,
-          decoration: const InputDecoration(filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
+          decoration: const InputDecoration(filled: true, fillColor: AppColors.cardDeep, border: OutlineInputBorder()),
         ),
         const SizedBox(height: 12),
         _label('Gender'),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.black26)),
-          child: DropdownButton<String>(
+          decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
+          child: DropdownButton<String>(dropdownColor: AppColors.royalIndigo, style: const TextStyle(color: Colors.white), 
             value: _gender,
             isExpanded: true,
             underline: const SizedBox(),
@@ -107,7 +107,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.black26)),
+            decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
             child: Row(children: [
               Text(_birthday, style: const TextStyle(fontSize: 15)),
               const Spacer(),
@@ -119,7 +119,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         _label('Country'),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.black26)),
+          decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
           child: DropdownButton<Country>(
             value: _country,
             isExpanded: true,
@@ -133,7 +133,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         TextField(
           controller: _bioCtrl,
           maxLines: 2,
-          decoration: const InputDecoration(hintText: 'Write something about yourself', filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
+          decoration: const InputDecoration(hintText: 'Write something about yourself', filled: true, fillColor: AppColors.cardDeep, border: OutlineInputBorder()),
         ),
         const SizedBox(height: 20),
         SizedBox(

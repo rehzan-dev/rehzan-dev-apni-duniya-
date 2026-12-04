@@ -31,7 +31,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
         // Tabs
         Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26), border: Border.all(color: AppColors.pink.withOpacity(0.4))),
+          decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(26), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
           child: Row(children: [
             Expanded(child: _tab('Wealth', true)),
             Expanded(child: _tab('Charm', false)),
@@ -41,7 +41,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
         // User card
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+          decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
           child: Column(children: [
             Row(children: [
               UserAvatar(user: me, size: 56, showFrame: true),
@@ -72,7 +72,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
         const SizedBox(height: 10),
         // Privileges table
         Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
+          decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
           child: Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(vertical: 11),
@@ -84,7 +84,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
             ),
             ...levelBands.map((b) => Container(
                   padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF3E5F5)))),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x33F5C542)))),
                   child: Row(children: [
                     Expanded(child: Text(b.$1, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
                     Expanded(child: Center(child: _medal(b.$2))),
@@ -93,7 +93,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
           ]),
         ),
         const SizedBox(height: 12),
-        const Center(child: Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 26)),
+        const Center(child: Icon(Icons.workspace_premium, color: AppColors.goldLight, size: 26)),
       ]),
     );
   }

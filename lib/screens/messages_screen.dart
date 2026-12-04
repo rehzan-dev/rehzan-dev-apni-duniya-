@@ -3,82 +3,110 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/royal_ui.dart';
 import 'chat_screen.dart';
 import 'message_center_screen.dart';
 
-/// Message Center (Structure Module J).
+/// Messages matched to 19-messages.webp: AD header, Messages gold ribbon,
+/// pinned Apni Duniya Official / Message Center royal-blue gold-trimmed card,
+/// and dark-purple gold-bordered conversation rows with pink unread badges.
 class MessagesScreen extends StatelessWidget {
   const MessagesScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    return Container(
-      decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+    return RoyalBackground(
       child: SafeArea(
         child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-            child: Row(children: [
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Messages', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-                Text('Your messages and notifications', style: TextStyle(color: Colors.white70, fontSize: 12)),
-              ])),
-              TextButton(onPressed: () => state.markAllMessagesRead(), child: const Text('Mark all read', style: TextStyle(color: AppColors.gold))),
-            ]),
-          ),
-          Expanded(
-            child: Container(
-              decoration: const BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-              child: state.conversations.isEmpty
-                  ? const Center(child: Text('No messages yet', style: TextStyle(color: AppColors.textMuted)))
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(12),
-                      itemCount: state.conversations.length + 1,
-                      itemBuilder: (_, i) {
-                        if (i == 0) {
-                          // Message Center entry (demo §5)
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            child: ListTile(
-                              leading: const CircleAvatar(backgroundColor: AppColors.purple, child: Icon(Icons.mail, color: Colors.white, size: 21)),
-                              title: const Text('Message Center', style: TextStyle(fontWeight: FontWeight.w800)),
-                              subtitle: const Text('System, coins, target, events & level messages'),
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(11)),
-                                child: const Text('15', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
-                              ),
-                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MessageCenterScreen())),
-                            ),
-                          );
-                        }
-                        final c = state.conversations[i - 1];
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: UserAvatar(user: c.peer, size: 48),
-                            title: Row(children: [
-                              Expanded(child: Text(c.peer.name, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
-                              if (c.peer.verified) const Icon(Icons.verified, color: AppColors.gold, size: 15),
-                            ]),
-                            subtitle: Text(c.lastMessage, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: c.unread > 0 ? FontWeight.w700 : FontWeight.normal)),
-                            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Text('${c.lastTime.hour}:${c.lastTime.minute.toString().padLeft(2, '0')}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
-                              if (c.unread > 0)
-                                Container(margin: const EdgeInsets.only(top: 4), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                                    decoration: const BoxDecoration(color: Colors.red, borderRadius: BorderRadius.all(Radius.circular(10))),
-                                    child: Text('${c.unread}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
-                            ]),
-                            onTap: () {
-                              state.openConversation(c);
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peer: c.peer)));
-                            },
-                          ),
-                        );
-                      },
-                    ),
+          RoyalBrandHeader(
+            showBack: false,
+            subtitle: 'Inbox & Official Broadcasts',
+            trailing: TextButton(
+              onPressed: () => state.markAllMessagesRead(),
+              child: const Text('Read All', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w800, fontSize: 12.5)),
             ),
+          ),
+          const Center(child: RoyalRibbon(text: 'MESSAGES', leadingIcon: Icons.chat_bubble_rounded)),
+          const SizedBox(height: 10),
+          Expanded(
+            child: state.conversations.isEmpty
+                ? const Center(child: Text('No messages yet', style: TextStyle(color: AppColors.textMuted)))
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 18),
+                    itemCount: state.conversations.length + 1,
+                    itemBuilder: (_, i) {
+                      if (i == 0) {
+                        // Pinned Official Broadcast / Message Center card matching 19-messages.webp
+                        return RoyalCard(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          gradient: AppColors.cardBlueGradient,
+                          borderWidth: 2,
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MessageCenterScreen())),
+                          child: Row(children: [
+                            const GlossyIcon(icon: Icons.verified_rounded, size: 48, gradient: AppColors.goldGradient, color: AppColors.textOnGold),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text('Apni Duniya Official', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 15.5)),
+                                Text('Official Broadcast • Message Center', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                              ]),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(gradient: AppColors.pinkGradient, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.goldLight)),
+                              child: const Text('15', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900)),
+                            ),
+                          ]),
+                        );
+                      }
+                      final c = state.conversations[i - 1];
+                      return RoyalCard(
+                        margin: const EdgeInsets.only(bottom: 9),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        onTap: () {
+                          state.openConversation(c);
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peer: c.peer)));
+                        },
+                        child: Row(children: [
+                          UserAvatar(user: c.peer, size: 48, showFrame: true),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Row(children: [
+                                Expanded(child: Text(c.peer.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14.5))),
+                                if (c.peer.verified) const Icon(Icons.verified, color: AppColors.goldBright, size: 15),
+                              ]),
+                              const SizedBox(height: 3),
+                              Text(
+                                c.lastMessage,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: c.unread > 0 ? Colors.white : AppColors.textMuted, fontSize: 12.5, fontWeight: c.unread > 0 ? FontWeight.w700 : FontWeight.normal),
+                              ),
+                            ]),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                            Text('${c.lastTime.hour}:${c.lastTime.minute.toString().padLeft(2, '0')}', style: const TextStyle(color: AppColors.goldLight, fontSize: 11)),
+                            const SizedBox(height: 4),
+                            if (c.unread > 0)
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  gradient: AppColors.pinkGradient,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: AppColors.goldLight, width: 1.2),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text('${c.unread}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                              ),
+                          ]),
+                        ]),
+                      );
+                    },
+                  ),
           ),
         ]),
       ),

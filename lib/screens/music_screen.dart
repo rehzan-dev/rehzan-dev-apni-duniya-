@@ -102,7 +102,7 @@ class _MusicScreenState extends State<MusicScreen> {
       title: 'My Music',
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Row(children: [
-          Icon(Icons.music_note, color: AppColors.purple, size: 22),
+          Icon(Icons.music_note, color: AppColors.goldBright, size: 22),
           SizedBox(width: 8),
           Text('My Music — Apni Duniya Music Center', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         ]),
@@ -123,7 +123,7 @@ class _MusicScreenState extends State<MusicScreen> {
         )),
         const SizedBox(height: 12),
         Row(children: [
-          const Icon(Icons.library_music, color: AppColors.purple, size: 20),
+          const Icon(Icons.library_music, color: AppColors.goldBright, size: 20),
           const SizedBox(width: 8),
           Text('My Music — ${_songs.length} Songs', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         ]),

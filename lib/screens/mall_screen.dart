@@ -90,7 +90,7 @@ class _MallScreenState extends State<MallScreen> {
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.purple.withOpacity(0.2))),
+              decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
               child: Text('Total ${mallCatalog.fold(0, (s, c) => s + c.items.length)} Items', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
             ),
           ]),
@@ -115,7 +115,7 @@ class _MallScreenState extends State<MallScreen> {
   Widget _itemCard(BuildContext context, AppState state, MallCategory category, MallItem item, int index) {
     final gradient = _previewGradients[index % _previewGradients.length];
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+      decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
       child: Column(children: [
         Expanded(
           child: Stack(children: [
@@ -146,9 +146,9 @@ class _MallScreenState extends State<MallScreen> {
             Text(item.name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
             const SizedBox(height: 4),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 16),
+              const Icon(Icons.monetization_on, color: AppColors.goldLight, size: 16),
               const SizedBox(width: 4),
-              Text(fmtMoney(item.price), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark)),
+              Text(fmtMoney(item.price), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldLight)),
             ]),
             const SizedBox(height: 8),
             Row(children: [

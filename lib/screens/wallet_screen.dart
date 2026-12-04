@@ -26,7 +26,7 @@ class WalletScreen extends StatelessWidget {
               Row(children: [const Icon(Icons.monetization_on, color: AppColors.gold, size: 22), Text(' ${formatCount(state.coins)}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))]),
             ])),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Diamonds (earnings)', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              const Text('Points (earnings)', style: TextStyle(color: Colors.white70, fontSize: 12)),
               Row(children: [const Icon(Icons.diamond, color: AppColors.lightViolet, size: 20), Text(' ${formatCount(state.diamonds)}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))]),
             ])),
           ]),
@@ -34,7 +34,7 @@ class WalletScreen extends StatelessWidget {
         const SizedBox(height: 18),
         const Text('Recharge Coins', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         const SizedBox(height: 4),
-        const Text('Sample packages — final coin rates are set by admin (client decision). Payment: Google Play / JazzCash / EasyPaisa / Coin Seller.',
+        const Text('Official Coin Sheet packages — 100 coins per PKR · 1 USD = 280 PKR. Payment: Google Play / JazzCash / EasyPaisa / Coin Seller.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
         const SizedBox(height: 10),
         GridView.builder(
@@ -50,11 +50,11 @@ class WalletScreen extends StatelessWidget {
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 28),
-                  Text('${p['coins']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(formatCount(p['coins']!), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const Text('coins', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                   const SizedBox(height: 4),
                   Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(10)),
-                      child: Text('Rs ${p['rs']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.deepPurple))),
+                      child: Text('Rs ${formatCount(p['rs']!)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.deepPurple))),
                 ]),
               ),
             );
@@ -68,7 +68,7 @@ class WalletScreen extends StatelessWidget {
         const SizedBox(height: 6),
         Card(child: ListTile(
           leading: const Icon(Icons.diamond, color: AppColors.violet),
-          title: Text('${formatCount(state.diamonds)} diamonds available'),
+          title: Text('${formatCount(state.diamonds)} points available'),
           subtitle: const Text('Withdrawals go to JazzCash / EasyPaisa / bank after admin approval. Minimum limit is set by admin.'),
         )),
         const SizedBox(height: 18),
@@ -84,7 +84,7 @@ class WalletScreen extends StatelessWidget {
                   title: Text(e.note, style: const TextStyle(fontSize: 13.5)),
                   subtitle: Text('${e.time.day}/${e.time.month}/${e.time.year} · ${e.id}'),
                   trailing: Text(
-                    e.coinsDelta != 0 ? '${e.coinsDelta > 0 ? '+' : ''}${e.coinsDelta} 🪙' : '${e.diamondsDelta > 0 ? '+' : ''}${e.diamondsDelta} 💎',
+                    e.coinsDelta != 0 ? '${e.coinsDelta > 0 ? '+' : ''}${e.coinsDelta} coins' : '${e.diamondsDelta > 0 ? '+' : ''}${e.diamondsDelta} points',
                     style: TextStyle(fontWeight: FontWeight.w800, color: (e.coinsDelta + e.diamondsDelta) >= 0 ? AppColors.success : AppColors.danger),
                   ),
                 ),
@@ -132,7 +132,7 @@ class WalletScreen extends StatelessWidget {
     showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
       title: const Text('Withdraw Earnings'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'Diamonds amount')),
+        TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'Points amount')),
         const SizedBox(height: 10),
         DropdownButton<String>(
           value: method, isExpanded: true,

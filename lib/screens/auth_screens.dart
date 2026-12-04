@@ -122,7 +122,7 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
               child: Row(children: [
-                Text(_country.flag, style: const TextStyle(fontSize: 22)),
+                CountryBadge(code: _country.code, size: 36),
                 const SizedBox(width: 10),
                 Expanded(child: Text(_country.name, style: const TextStyle(fontWeight: FontWeight.w600))),
                 Text(_country.dial, style: const TextStyle(color: AppColors.textMuted)),
@@ -170,7 +170,7 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
             itemBuilder: (_, i) {
               final c = Seed.countries[i];
               return ListTile(
-                leading: Text(c.flag, style: const TextStyle(fontSize: 24)),
+                leading: CountryBadge(code: c.code),
                 title: Text(c.name),
                 trailing: Text(c.dial),
                 onTap: () => Navigator.pop(ctx, c),
@@ -316,7 +316,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           ]),
           const SizedBox(height: 8),
           ListTile(
-            leading: Text(widget.country.flag, style: const TextStyle(fontSize: 22)),
+            leading: CountryBadge(code: widget.country.code, size: 36),
             title: Text(widget.country.name),
             subtitle: const Text('Country'),
           ),

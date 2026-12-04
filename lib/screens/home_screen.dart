@@ -72,6 +72,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ]),
             ),
+            // Balance pills (approved design: coin + points pills)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              child: Row(children: [
+                _balancePill(context, Icons.monetization_on, AppColors.gold, '${formatCount(state.coins)} Coins'),
+                const SizedBox(width: 10),
+                _balancePill(context, Icons.diamond, AppColors.skyBlue, '${formatCount(state.diamonds)} Points'),
+                const Spacer(),
+                GoldButton(label: 'Recharge', icon: Icons.add, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),
+              ]),
+            ),
             // Search bar
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -98,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Welcome to Apni Duniya!', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
                         SizedBox(height: 4),
-                        Text('💗 A beautiful world of friendship and happiness', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+                        Text('A beautiful world of friendship and happiness', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
                       ]),
                     ),
                     const SizedBox(height: 12),
@@ -152,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     }).toList()),
                     const SizedBox(height: 8),
                     // Top users
-                    const Text('🏆 Top Users', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    const Text('Top Users', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                     const SizedBox(height: 8),
                     SizedBox(
                       height: 92,
@@ -166,7 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             UserAvatar(user: u, size: 50, showFrame: i < 3),
                             const SizedBox(height: 4),
                             SizedBox(width: 64, child: Text(u.name, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))),
-                            Text('⭐ ${formatCount(u.points)}', style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                            Text('${formatCount(u.points)} points', style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
                           ]);
                         },
                       ),
@@ -177,15 +188,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 14),
                     // Event banners
                     Row(children: [
-                      Expanded(child: _bannerCard(context, '⚔️ PK Battle', 'Compete live', AppColors.danger, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PkScreen())))),
+                      Expanded(child: _bannerCard(context, Icons.flash_on, 'PK Battle', 'Compete live', AppColors.danger, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PkScreen())))),
                       const SizedBox(width: 10),
-                      Expanded(child: _bannerCard(context, '⭐ Weekly Star', 'Top of the week', AppColors.violet, () => showToast(context, 'Weekly Star ranking — see Events tab'))),
+                      Expanded(child: _bannerCard(context, Icons.star, 'Weekly Star', 'Top of the week', AppColors.violet, () => showToast(context, 'Weekly Star ranking — see Events tab'))),
                     ]),
                     const SizedBox(height: 10),
                     Row(children: [
-                      Expanded(child: _bannerCard(context, '🍀 Lucky Star', 'Play & collect points', AppColors.success, () => showToast(context, 'Lucky Star event — see Events tab'))),
+                      Expanded(child: _bannerCard(context, Icons.auto_awesome, 'Lucky Star', 'Play & collect points', AppColors.success, () => showToast(context, 'Lucky Star event — see Events tab'))),
                       const SizedBox(width: 10),
-                      Expanded(child: _bannerCard(context, '🎮 Games', 'Play now', AppColors.purple, () => showToast(context, 'Games module — game names to be confirmed by client'))),
+                      Expanded(child: _bannerCard(context, Icons.sports_esports, 'Games', 'Play now', AppColors.purple, () => showToast(context, 'Games module — game names to be confirmed by client'))),
                     ]),
                     const SizedBox(height: 16),
                     // Rooms list
@@ -230,14 +241,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _bannerCard(BuildContext context, String title, String sub, Color color, VoidCallback onTap) {
+  Widget _balancePill(BuildContext context, IconData icon, Color color, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white38)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, color: color, size: 16),
+        const SizedBox(width: 5),
+        Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+      ]),
+    );
+  }
+
+  Widget _bannerCard(BuildContext context, IconData icon, String title, String sub, Color color, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(18), border: Border.all(color: color.withOpacity(0.35))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 14.5)),
+          Row(children: [Icon(icon, color: color, size: 17), const SizedBox(width: 5), Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 14.5))]),
           const SizedBox(height: 3),
           Text(sub, style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
         ]),
@@ -263,8 +286,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _dailyMessage(BuildContext context) {
     showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text("🌟 Today's Message"),
-      content: const Text('Welcome to Apni Duniya!\n\n💗 Share love, friendship and happiness.\n🌸 Make new friends and enjoy every moment.\n✨ Stay connected and spread smiles!'),
+      title: const Text("Today's Message"),
+      content: const Text('Welcome to Apni Duniya!\n\nShare love, friendship and happiness.\nMake new friends and enjoy every moment.\nStay connected and spread smiles!'),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
     ));
   }

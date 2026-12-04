@@ -34,7 +34,7 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Align(alignment: Alignment.centerLeft, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('🌸 Apni Duniya', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+              Text('Apni Duniya', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
               Text('Events & Community', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
             ])),
           ),
@@ -71,15 +71,15 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
             ),
           )),
       const SizedBox(height: 8),
-      const Text('🌍 Festival Calendar', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      const Text('Festival Calendar', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
       const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: ['🎉 Eid Celebration', '🎄 Christmas', '🪔 Diwali', '🌙 Ramadan Special', '🎆 New Year', 'More Festivals']
+      Wrap(spacing: 8, runSpacing: 8, children: ['Eid Celebration', 'Christmas', 'Diwali', 'Ramadan Special', 'New Year', 'More Festivals']
           .map((f) => Chip(avatar: const Icon(Icons.event, size: 16), label: Text(f))).toList()),
       const SizedBox(height: 14),
-      const Text('🎁 Event Rewards', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      const Text('Event Rewards', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
       const SizedBox(height: 8),
       const Card(child: ListTile(leading: Icon(Icons.card_giftcard, color: AppColors.goldDark), title: Text('Top winners receive coins, profile frames and special badges'), subtitle: Text('Rewards are set per event by admin'))),
-      const Card(child: ListTile(leading: Icon(Icons.monetization_on, color: AppColors.goldDark), title: Text('💰 My Monthly Recharge'), subtitle: Text('Recharge this month to unlock Recharge Rewards tiers'))),
+      const Card(child: ListTile(leading: Icon(Icons.monetization_on, color: AppColors.goldDark), title: Text('My Monthly Recharge'), subtitle: Text('Recharge this month to unlock Recharge Rewards tiers'))),
     ]);
   }
 
@@ -152,7 +152,7 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.circular(12)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: post.comments.map((c) => Text('💬 $c', style: const TextStyle(fontSize: 12.5))).toList()),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: post.comments.map((c) => Text(c, style: const TextStyle(fontSize: 12.5))).toList()),
             ),
           ],
           const SizedBox(height: 8),
@@ -210,7 +210,7 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Card(child: ListTile(
         leading: Icon(Icons.campaign, color: AppColors.purple),
-        title: Text('📢 Official — Global Broadcast', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text('Official — Global Broadcast', style: TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text('Broadcasts from the Apni Duniya Official Team appear here for all users.'),
       )),
       const SizedBox(height: 12),
@@ -228,7 +228,7 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
         child: GoldButton(label: 'Send Broadcast', onPressed: () {
           if (_broadcastCtrl.text.trim().isEmpty) return;
           context.read<AppState>().notifications.insert(0, AppNotification(
-              'n${DateTime.now().millisecondsSinceEpoch}', '📢 Global Broadcast', _broadcastCtrl.text.trim(), DateTime.now()));
+              'n${DateTime.now().millisecondsSinceEpoch}', 'Global Broadcast', _broadcastCtrl.text.trim(), DateTime.now()));
           _broadcastCtrl.clear();
           showToast(context, 'Broadcast sent to all users');
           setState(() {});

@@ -21,7 +21,7 @@ class VoiceRoomScreen extends StatefulWidget {
 class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   final _chatCtrl = TextEditingController();
   AppUser? _giftTarget;
-  String? _animGift;
+  Gift? _animGift;
   bool _showAnim = false;
 
   @override
@@ -95,7 +95,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     itemBuilder: (_, i) {
                       final m = state.roomChat[i];
                       if (m.isSystem) {
-                        return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('📢 ${m.text}', style: const TextStyle(color: AppColors.goldLight, fontSize: 12)));
+                        return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(m.text, style: const TextStyle(color: AppColors.goldLight, fontSize: 12)));
                       }
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
@@ -153,7 +153,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   child: Center(child: TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0.4, end: 1.4),
                     duration: const Duration(milliseconds: 900),
-                    builder: (_, scale, __) => Transform.scale(scale: scale, child: Text(_animGift!, style: const TextStyle(fontSize: 110))),
+                    builder: (_, scale, __) => Transform.scale(scale: scale, child: GlossyIcon(icon: giftIcon(_animGift!), size: 130, gradient: giftGradient(_animGift!))),
                   )),
                 ),
               ),
@@ -289,9 +289,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                 child: Container(
                   decoration: BoxDecoration(color: sel ? AppColors.purple.withOpacity(0.1) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? AppColors.purple : Colors.black12, width: sel ? 2 : 1)),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text(g.emoji, style: const TextStyle(fontSize: 26)),
+                    GlossyIcon(icon: giftIcon(g), size: 44, gradient: giftGradient(g)),
                     Text(g.name, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-                    Text('🪙 ${g.coinPrice}', style: const TextStyle(fontSize: 10, color: AppColors.goldDark, fontWeight: FontWeight.w700)),
+                    Text('${g.coinPrice} coins', style: const TextStyle(fontSize: 10, color: AppColors.goldDark, fontWeight: FontWeight.w700)),
                   ]),
                 ),
               );
@@ -310,9 +310,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               if (err != null) {
                 showToast(context, err);
               } else {
-                state.roomChat.add(RoomChatMessage(state.currentUser!, 'sent ${selected.emoji} ${selected.name} x$qty to ${_giftTarget!.name}', isSystem: true));
+                state.roomChat.add(RoomChatMessage(state.currentUser!, 'sent ${selected.name} x$qty to ${_giftTarget!.name}', isSystem: true));
                 if (selected.hasFullAnimation) {
-                  setState(() { _animGift = selected.emoji; _showAnim = true; });
+                  setState(() { _animGift = selected; _showAnim = true; });
                   Future.delayed(const Duration(milliseconds: 1600), () { if (mounted) setState(() => _showAnim = false); });
                 }
                 showToast(context, 'Gift sent to ${_giftTarget!.name}');

@@ -116,9 +116,9 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
     final featured = eventCatalog.take(8).toList();
     final festivals = eventCatalog.skip(8).take(4).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 18), children: [
-      Row(children: [
-        const Expanded(child: RoyalSectionHeader(title: 'EVENTS', icon: Icons.celebration_rounded)),
-        const LiveBadge(text: 'LIVE NOW'),
+      const Row(children: [
+        Expanded(child: RoyalSectionHeader(title: 'EVENTS', icon: Icons.celebration_rounded)),
+        LiveBadge(text: 'LIVE NOW'),
       ]),
       const SizedBox(height: 10),
       Row(children: [

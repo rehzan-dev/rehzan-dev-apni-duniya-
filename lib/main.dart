@@ -191,9 +191,9 @@ class _MainShellState extends State<MainShell> {
         children: [
           if (state.activeRoom != null && state.roomMinimised)
             Container(
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: AppColors.cardMagentaGradient,
-                border: const Border(top: BorderSide(color: AppColors.gold, width: 1.5)),
+                border: Border(top: BorderSide(color: AppColors.gold, width: 1.5)),
               ),
               child: ListTile(
                 dense: true,

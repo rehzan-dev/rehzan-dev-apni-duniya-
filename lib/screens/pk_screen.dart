@@ -136,9 +136,9 @@ class PkScreen extends StatelessWidget {
                             ),
                           ),
                           const Divider(height: 16),
-                          Row(
+                          const Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: const [
+                            children: [
                               _PkStat(icon: Icons.emoji_events_rounded, label: 'Trophy +500'),
                               _PkStat(icon: Icons.local_fire_department_rounded, label: 'Streak • 12'),
                               _PkStat(icon: Icons.monetization_on_rounded, label: 'Pool: 21,300'),

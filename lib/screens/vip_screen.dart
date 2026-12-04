@@ -199,9 +199,9 @@ class _VipScreenState extends State<VipScreen> {
       ),
       const SizedBox(height: 14),
       // VIP Privileges Card matching 16-vip.webp
-      RoyalCard(
+      const RoyalCard(
         gradient: AppColors.cardGlassGradient,
-        child: Column(children: const [
+        child: Column(children: [
           Text('VIP Privileges', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 15.5)),
           SizedBox(height: 10),
           _PrivRow(icon: Icons.verified_rounded, title: 'Special Badge', sub: 'Exclusive VIP badge shown in rooms'),

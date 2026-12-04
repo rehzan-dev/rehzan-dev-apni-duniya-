@@ -340,7 +340,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
         ].map((p) => RoyalCard(
               margin: const EdgeInsets.only(bottom: 8),
               child: Row(children: [
-                GlossyIcon(icon: Icons.person_rounded, size: 42, gradient: AppColors.pinkGradient),
+                const GlossyIcon(icon: Icons.person_rounded, size: 42, gradient: AppColors.pinkGradient),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -359,7 +359,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
         ].map((p) => RoyalCard(
               margin: const EdgeInsets.only(bottom: 8),
               child: Row(children: [
-                GlossyIcon(icon: Icons.person_rounded, size: 42, gradient: AppColors.blueGradient),
+                const GlossyIcon(icon: Icons.person_rounded, size: 42, gradient: AppColors.blueGradient),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -66,10 +66,10 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
 
   Widget _hub(BuildContext context, AppState state) {
     return ListView(padding: const EdgeInsets.all(16), children: [
-      RoyalCard(
+      const RoyalCard(
         gradient: AppColors.purpleGradient,
-        padding: const EdgeInsets.all(18),
-        child: const Column(children: [
+        padding: EdgeInsets.all(18),
+        child: Column(children: [
           AdCrownLogo(size: 58),
           SizedBox(height: 8),
           Text('Apni Duniya', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),

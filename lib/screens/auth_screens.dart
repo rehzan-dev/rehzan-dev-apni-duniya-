@@ -467,9 +467,9 @@ class _OtpScreenState extends State<OtpScreen> {
                   ),
                 ),
                 const Spacer(),
-                Row(
+                const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
+                  children: [
                     Icon(Icons.lock_rounded, color: AppColors.goldLight, size: 14),
                     SizedBox(width: 6),
                     Text('Your earnings are secured  •  Encrypted & Safe', style: TextStyle(color: Colors.white70, fontSize: 11.5)),

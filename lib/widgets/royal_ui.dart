@@ -52,14 +52,14 @@ class _SparkleFieldPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     // Soft ambient radial glows
     final pinkGlow = Paint()
-      ..shader = RadialGradient(
-        colors: [const Color(0x55FF3EA5), const Color(0x00FF3EA5)],
+      ..shader = const RadialGradient(
+        colors: [Color(0x55FF3EA5), Color(0x00FF3EA5)],
       ).createShader(Rect.fromCircle(center: Offset(size.width * 0.5, size.height * 0.12), radius: size.width * 0.65));
     canvas.drawCircle(Offset(size.width * 0.5, size.height * 0.12), size.width * 0.65, pinkGlow);
 
     final blueGlow = Paint()
-      ..shader = RadialGradient(
-        colors: [const Color(0x442979FF), const Color(0x002979FF)],
+      ..shader = const RadialGradient(
+        colors: [Color(0x442979FF), Color(0x002979FF)],
       ).createShader(Rect.fromCircle(center: Offset(size.width * 0.85, size.height * 0.78), radius: size.width * 0.55));
     canvas.drawCircle(Offset(size.width * 0.85, size.height * 0.78), size.width * 0.55, blueGlow);
 

@@ -27,8 +27,8 @@ class AdminState extends ChangeNotifier {
   ]);
 
   // App settings (Structure T15) — ⚠️ client decisions, editable here.
-  double hostSharePct = 60;
-  double agencySharePct = 20;
+  double hostSharePct = 90; // client Salary Sheet: Host 90%
+  double agencySharePct = 10; // client Salary Sheet: Agent 10%
   int defaultSeats = 15;
   int minWithdrawal = 1000;
 

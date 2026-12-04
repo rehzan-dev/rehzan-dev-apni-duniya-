@@ -211,7 +211,7 @@ class _GiftsPage extends StatelessWidget {
       Card(child: DataTable(
         columns: const [DataColumn(label: Text('Gift')), DataColumn(label: Text('Price (coins)')), DataColumn(label: Text('Animation')), DataColumn(label: Text('Action'))],
         rows: st.gifts.map((g) => DataRow(cells: [
-          DataCell(Text('${g.emoji}  ${g.name}', style: const TextStyle(fontWeight: FontWeight.w600))),
+          DataCell(Row(children: [Icon(giftIcon(g), size: 18, color: AppColors.purple), const SizedBox(width: 6), Text(g.name, style: const TextStyle(fontWeight: FontWeight.w600))])),
           DataCell(Text('${g.coinPrice}')),
           DataCell(Text(g.hasFullAnimation ? 'Full-screen' : 'Small')),
           DataCell(IconButton(icon: const Icon(Icons.delete, color: AppColors.danger, size: 19), onPressed: () => st.removeGift(g))),
@@ -233,7 +233,7 @@ class _GiftsPage extends StatelessWidget {
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
         TextButton(onPressed: () {
           final p = int.tryParse(price.text) ?? 0;
-          if (name.text.trim().isNotEmpty && p > 0) st.addGift(Gift('g${DateTime.now().millisecondsSinceEpoch}', name.text.trim(), '🎁', p, p >= 999));
+          if (name.text.trim().isNotEmpty && p > 0) st.addGift(Gift('g${DateTime.now().millisecondsSinceEpoch}', name.text.trim(), p, p >= 999));
           Navigator.pop(ctx);
         }, child: const Text('Add')),
       ],

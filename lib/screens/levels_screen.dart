@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
+import '../state/app_state.dart';
+import '../widgets/common.dart';
+import '../data/demo_data.dart';
+
+/// Level (demo §6.6): Wealth / Charm tabs, user Exp card and the
+/// Privileges table (level band -> medal label 10..100).
+class LevelsScreen extends StatefulWidget {
+  const LevelsScreen({super.key});
+  @override
+  State<LevelsScreen> createState() => _LevelsScreenState();
+}
+
+class _LevelsScreenState extends State<LevelsScreen> {
+  bool _wealth = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final me = state.currentUser;
+    if (me == null) return const SizedBox();
+    final level = _wealth ? me.wealthLevel : me.charmLevel;
+    // Demo: Lv.1 needs 53,990 Exp (Wealth) / 53,988 Exp (Charm) from Lv.0.
+    final need = _wealth ? 53990 : 53988;
+    final progress = (level / 100).clamp(0, 1).toDouble();
+    return GradientScaffold(
+      title: 'Apni Duniya',
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        // Tabs
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26), border: Border.all(color: AppColors.pink.withOpacity(0.4))),
+          child: Row(children: [
+            Expanded(child: _tab('Wealth', true)),
+            Expanded(child: _tab('Charm', false)),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        // User card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+          child: Column(children: [
+            Row(children: [
+              UserAvatar(user: me, size: 56, showFrame: true),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(me.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AppColors.pink)),
+                const SizedBox(height: 3),
+                Text('Need $need Exp to Lv.1', style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+              ])),
+              LevelChip(level: level),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: [
+              Text('Lv$level', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              const Spacer(),
+              Text('${(progress * 100).toStringAsFixed(3)}%', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            ]),
+            const SizedBox(height: 4),
+            LinearProgressIndicator(value: progress == 0 ? 0.0002 : progress, backgroundColor: AppColors.pink.withOpacity(0.15), color: AppColors.pink, minHeight: 7, borderRadius: BorderRadius.circular(5)),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        const Row(children: [
+          Expanded(child: Divider()),
+          Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text('Privileges', style: TextStyle(color: AppColors.pink, fontWeight: FontWeight.w800, fontSize: 16))),
+          Expanded(child: Divider()),
+        ]),
+        const SizedBox(height: 10),
+        // Privileges table
+        Container(
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
+          child: Column(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              decoration: const BoxDecoration(gradient: AppColors.pinkGradient, borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+              child: const Row(children: [
+                Expanded(child: Text('Level', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                Expanded(child: Text('Label', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+              ]),
+            ),
+            ...levelBands.map((b) => Container(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF3E5F5)))),
+                  child: Row(children: [
+                    Expanded(child: Text(b.$1, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
+                    Expanded(child: Center(child: _medal(b.$2))),
+                  ]),
+                )),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        const Center(child: Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 26)),
+      ]),
+    );
+  }
+
+  Widget _tab(String label, bool wealth) {
+    final selected = _wealth == wealth;
+    return InkWell(
+      onTap: () => setState(() => _wealth = wealth),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(gradient: selected ? AppColors.pinkGradient : null, borderRadius: BorderRadius.circular(22)),
+        child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.textMuted)),
+      ),
+    );
+  }
+
+  Widget _medal(int value) {
+    final colors = switch (value) {
+      10 => const [Color(0xFF4DB6AC), Color(0xFF00897B)],
+      20 => const [Color(0xFF4FC3F7), Color(0xFF0288D1)],
+      30 => const [Color(0xFFBA68C8), Color(0xFF8E24AA)],
+      40 => const [Color(0xFFF06292), Color(0xFFD81B60)],
+      50 => const [Color(0xFFFFB74D), Color(0xFFF57C00)],
+      60 => const [Color(0xFF9575CD), Color(0xFF5E35B1)],
+      70 => const [Color(0xFFF48FB1), Color(0xFFC2185B)],
+      80 => const [Color(0xFFFF8A65), Color(0xFFE64A19)],
+      90 => const [Color(0xFF64B5F6), Color(0xFF1976D2)],
+      _ => const [Color(0xFFFFD54F), Color(0xFFFF8F00)],
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(gradient: LinearGradient(colors: colors), borderRadius: BorderRadius.circular(14)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.military_tech, color: Colors.white, size: 15),
+        const SizedBox(width: 4),
+        Text('$value', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+      ]),
+    );
+  }
+}

@@ -1,0 +1,280 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
+import '../state/app_state.dart';
+import '../widgets/common.dart';
+import '../data/demo_data.dart';
+
+/// Room Settings (demo §3.5) — the owner's 12-row manage panel.
+/// Every editor writes to AppState / the Room object, so changes apply
+/// to the live room immediately.
+class RoomSettingsScreen extends StatelessWidget {
+  const RoomSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final room = state.activeRoom;
+    if (room == null) return const GradientScaffold(title: 'Room Settings', body: Center(child: Text('No active room')));
+    final perms = state.roomPerms.putIfAbsent(room.id, () => {'chat': 'Everyone', 'mic': 'Everyone', 'picture': 'Everyone'});
+    return GradientScaffold(
+      title: 'Room Settings',
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        const Text('Manage Your Room', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+        const SizedBox(height: 10),
+        Card(child: Column(children: [
+          _row(context, Icons.person, 'Profile', room.name, () => _profileEditor(context, state)),
+          _row(context, Icons.home, 'Room Name', room.name, () => _textEditor(context, 'Room Name', 'Enter New Room Name', room.name, (v) {
+                room.name = v;
+                state.touchRoom();
+              })),
+          _row(context, Icons.campaign, 'Announcement', room.announcement, () => _textEditor(context, 'Announcement', 'Write Room Announcement', room.announcement, (v) {
+                room.announcement = v;
+                state.touchRoom();
+              }, multi: true)),
+          _row(context, Icons.lock, 'Room Password', state.roomPasswords[room.id] == null ? 'Not set' : 'Password set', () => _passwordEditor(context, state)),
+          _row(context, Icons.workspace_premium, 'Room Admin', '${state.roomAdmins[room.id]?.length ?? 0} admins', () => _adminEditor(context, state)),
+          _row(context, Icons.card_giftcard, 'Room Reward', (state.roomRewardEnabled[room.id] ?? true) ? 'Enabled' : 'Disabled', () => _rewardEditor(context, state)),
+          _row(context, Icons.headset_mic, 'Room Support', 'Support contact & info', () => _supportEditor(context)),
+          _row(context, Icons.image, 'Room Background', roomBackgrounds[state.roomBgIndex[room.id] ?? 0].$1, () => _backgroundEditor(context, state)),
+          _row(context, Icons.mic, 'Number of Mic', '${room.seatCount} Microphones', () => _micEditor(context, state)),
+          _row(context, Icons.block, 'Blocked List', '${state.roomBlockedNames[room.id]?.length ?? 0} blocked', () => _blockedEditor(context, state)),
+        ])),
+        const SizedBox(height: 12),
+        Card(child: Column(children: [
+          _permRow(context, state, perms, 'chat', 'Who Can Send Room Chat'),
+          _permRow(context, state, perms, 'mic', 'Who Can Take The Mic'),
+          _permRow(context, state, perms, 'picture', 'Who Can Send A Picture'),
+        ])),
+        const SizedBox(height: 14),
+        const Center(child: Text('Apni Duniya © Room Settings', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5))),
+      ]),
+    );
+  }
+
+  Widget _row(BuildContext context, IconData icon, String title, String value, VoidCallback onTap) {
+    return ListTile(
+      leading: Icon(icon, color: AppColors.purple),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+      subtitle: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+      trailing: const Icon(Icons.chevron_right, size: 19, color: AppColors.textMuted),
+      onTap: onTap,
+    );
+  }
+
+  Widget _permRow(BuildContext context, AppState state, Map<String, String> perms, String key, String label) {
+    return ListTile(
+      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+      trailing: DropdownButton<String>(
+        value: perms[key],
+        underline: const SizedBox(),
+        items: const ['Everyone', 'Admins Only', 'Friends Only', 'Nobody'].map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13)))).toList(),
+        onChanged: (v) {
+          if (v == null) return;
+          perms[key] = v;
+          state.touchRoom();
+        },
+      ),
+    );
+  }
+
+  void _textEditor(BuildContext context, String title, String hint, String current, void Function(String) onSave, {bool multi = false}) {
+    final ctrl = TextEditingController(text: current);
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: TextField(controller: ctrl, maxLines: multi ? 3 : 1, decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder())),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')),
+        TextButton(onPressed: () {
+          if (ctrl.text.trim().isNotEmpty) onSave(ctrl.text.trim());
+          Navigator.pop(ctx);
+          showToast(context, '$title saved');
+        }, child: const Text('Save')),
+      ],
+    ));
+  }
+
+  void _profileEditor(BuildContext context, AppState state) {
+    final room = state.activeRoom!;
+    _textEditor(context, 'Profile', 'Profile Name', room.name, (v) {
+      room.name = v;
+      state.touchRoom();
+    });
+  }
+
+  void _passwordEditor(BuildContext context, AppState state) {
+    final room = state.activeRoom!;
+    final ctrl = TextEditingController(text: state.roomPasswords[room.id] ?? '');
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Room Password'),
+      content: TextField(controller: ctrl, obscureText: true, decoration: const InputDecoration(hintText: 'Set room password (empty = no password)', border: OutlineInputBorder())),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')),
+        TextButton(onPressed: () {
+          if (ctrl.text.trim().isEmpty) {
+            state.roomPasswords.remove(room.id);
+          } else {
+            state.roomPasswords[room.id] = ctrl.text.trim();
+          }
+          state.touchRoom();
+          Navigator.pop(ctx);
+          showToast(context, 'Room password updated');
+        }, child: const Text('Save')),
+      ],
+    ));
+  }
+
+  void _adminEditor(BuildContext context, AppState state) {
+    final room = state.activeRoom!;
+    final admins = state.roomAdmins.putIfAbsent(room.id, () => []);
+    final ctrl = TextEditingController();
+    showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+      title: const Text('Room Admin'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Expanded(child: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'Enter Admin Name or ID', border: OutlineInputBorder()))),
+          const SizedBox(width: 8),
+          GoldButton(label: 'Add Admin', compact: true, onPressed: () {
+            if (ctrl.text.trim().isEmpty) return;
+            setD(() => admins.add(ctrl.text.trim()));
+            ctrl.clear();
+            state.touchRoom();
+          }),
+        ]),
+        const SizedBox(height: 10),
+        if (admins.isEmpty)
+          const Text('No Admin Added Yet.', style: TextStyle(color: AppColors.textMuted))
+        else
+          ...admins.map((a) => ListTile(
+                dense: true,
+                leading: const Icon(Icons.shield, color: AppColors.purple, size: 19),
+                title: Text(a),
+                trailing: IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () {
+                  setD(() => admins.remove(a));
+                  state.touchRoom();
+                }),
+              )),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back'))],
+    )));
+  }
+
+  void _rewardEditor(BuildContext context, AppState state) {
+    final room = state.activeRoom!;
+    showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+      title: const Text('Room Reward'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Expanded(child: Text('Room reward chest in the room')),
+          Switch(
+            value: state.roomRewardEnabled[room.id] ?? true,
+            onChanged: (v) {
+              state.roomRewardEnabled[room.id] = v;
+              state.touchRoom();
+              setD(() {});
+            },
+          ),
+        ]),
+        const SizedBox(height: 8),
+        const Text('Coins Received — Official weekend reward only.', style: TextStyle(fontSize: 12.5)),
+        const SizedBox(height: 4),
+        const Text('Only coins officially sent by Apni Duniya can be received here. Manual coin entry or editing is not allowed.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back'))],
+    )));
+  }
+
+  void _supportEditor(BuildContext context) {
+    final c1 = TextEditingController();
+    final c2 = TextEditingController();
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Room Support'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: c1, decoration: const InputDecoration(labelText: 'Support Contact', border: OutlineInputBorder())),
+        const SizedBox(height: 10),
+        TextField(controller: c2, maxLines: 3, decoration: const InputDecoration(labelText: 'Support Information', border: OutlineInputBorder())),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')),
+        TextButton(onPressed: () {
+          Navigator.pop(ctx);
+          showToast(context, 'Room support information saved');
+        }, child: const Text('Save')),
+      ],
+    ));
+  }
+
+  void _backgroundEditor(BuildContext context, AppState state) {
+    final room = state.activeRoom!;
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Room Background'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: roomBackgrounds.asMap().entries.map((en) {
+        final selected = (state.roomBgIndex[room.id] ?? 0) == en.key;
+        return ListTile(
+          leading: Container(width: 40, height: 40, decoration: BoxDecoration(gradient: LinearGradient(colors: en.value.$2), borderRadius: BorderRadius.circular(10))),
+          title: Text(en.value.$1),
+          trailing: selected ? const Icon(Icons.check, color: AppColors.purple) : null,
+          onTap: () {
+            state.roomBgIndex[room.id] = en.key;
+            state.touchRoom();
+            Navigator.pop(ctx);
+            showToast(context, 'Room background applied');
+          },
+        );
+      }).toList()),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back'))],
+    ));
+  }
+
+  void _micEditor(BuildContext context, AppState state) {
+    final room = state.activeRoom!;
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Number of Mic'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [5, 10, 15, 20, 25, 30].map((n) => ListTile(
+            title: Text('$n Microphones'),
+            trailing: room.seatCount == n ? const Icon(Icons.check, color: AppColors.purple) : null,
+            onTap: () {
+              state.setSeatCount(n);
+              Navigator.pop(ctx);
+              showToast(context, 'Room now has $n microphones');
+            },
+          )).toList()),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back'))],
+    ));
+  }
+
+  void _blockedEditor(BuildContext context, AppState state) {
+    final room = state.activeRoom!;
+    final blocked = state.roomBlockedNames.putIfAbsent(room.id, () => []);
+    final ctrl = TextEditingController();
+    showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+      title: const Text('Blocked List'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Expanded(child: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'Enter User Name or ID', border: OutlineInputBorder()))),
+          const SizedBox(width: 8),
+          GoldButton(label: 'Block User', compact: true, onPressed: () {
+            if (ctrl.text.trim().isEmpty) return;
+            setD(() => blocked.add(ctrl.text.trim()));
+            ctrl.clear();
+            state.touchRoom();
+          }),
+        ]),
+        const SizedBox(height: 10),
+        if (blocked.isEmpty)
+          const Text('No blocked users.', style: TextStyle(color: AppColors.textMuted))
+        else
+          ...blocked.map((b) => ListTile(
+                dense: true,
+                leading: const Icon(Icons.block, color: Colors.red, size: 19),
+                title: Text(b),
+                trailing: IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () {
+                  setD(() => blocked.remove(b));
+                  state.touchRoom();
+                }),
+              )),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back'))],
+    )));
+  }
+}

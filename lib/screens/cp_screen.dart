@@ -1,0 +1,255 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
+import '../state/app_state.dart';
+import '../models/models.dart';
+import '../widgets/common.dart';
+import '../data/seed.dart';
+import 'wallet_screen.dart';
+
+/// Relationship / CP — Couple Partner (demo §6.8): partner cards,
+/// Search ID, Send CP Gift, Invite CP Partner, Expand CP Slots (60,000).
+class CpScreen extends StatefulWidget {
+  const CpScreen({super.key});
+  @override
+  State<CpScreen> createState() => _CpScreenState();
+}
+
+class _CpScreenState extends State<CpScreen> {
+  AppUser? _partner;
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final me = state.currentUser;
+    if (me == null) return const SizedBox();
+    _partner ??= state.users.length > 1 ? state.users[1] : null;
+    final partner = _partner;
+    return GradientScaffold(
+      title: 'Couple Partner',
+      actions: [
+        InkWell(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
+          child: Container(
+            margin: const EdgeInsets.only(right: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(16)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.monetization_on, size: 16, color: AppColors.deepPurple),
+              const SizedBox(width: 4),
+              Text(fmtMoney(state.coins), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.deepPurple)),
+              const Icon(Icons.add, size: 15, color: AppColors.deepPurple),
+            ]),
+          ),
+        ),
+      ],
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        // Centre art
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
+          child: Column(children: [
+            Container(
+              width: 74, height: 74,
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.pinkGradient),
+              child: const Icon(Icons.favorite, color: Colors.white, size: 40),
+            ),
+            const SizedBox(height: 8),
+            const Text('CP', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.pink)),
+            const Text('Couple Partner', style: TextStyle(color: AppColors.textMuted)),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        // Partner cards
+        Row(children: [
+          Expanded(child: _partnerCard(me, true)),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6),
+            child: Icon(Icons.favorite, color: AppColors.pink, size: 26),
+          ),
+          Expanded(child: partner == null ? _emptyCard() : _partnerCard(partner, false)),
+        ]),
+        const SizedBox(height: 14),
+        // Search
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: _searchCtrl,
+              decoration: const InputDecoration(hintText: 'Search by User ID', prefixIcon: Icon(Icons.search), filled: true, fillColor: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 10),
+          GoldButton(label: 'Search', compact: true, onPressed: () {
+            final q = _searchCtrl.text.trim();
+            final found = state.users.where((u) => u.id == q).firstOrNull;
+            if (found == null) {
+              showToast(context, 'No user found with ID $q');
+            } else {
+              setState(() => _partner = found);
+              showToast(context, '${found.name} selected as your CP partner');
+            }
+          }),
+        ]),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(gradient: AppColors.pinkGradient, borderRadius: BorderRadius.circular(16)),
+          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.favorite, color: Colors.white, size: 18),
+            SizedBox(width: 7),
+            Text('Increase Your CP Count Together', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+            SizedBox(width: 7),
+            Icon(Icons.favorite, color: Colors.white, size: 18),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: _actionButton(Icons.card_giftcard, 'Send CP Gift', () => _sendGiftSheet(context, state, partner))),
+          const SizedBox(width: 10),
+          Expanded(child: _actionButton(Icons.group_add, 'Invite CP Partner', () => _inviteDialog(context))),
+        ]),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: _actionButton(Icons.diamond, 'Expand CP Slots', () => _expandDialog(context, state)),
+        ),
+        const SizedBox(height: 14),
+        const Center(child: Text('Apni Duniya · Connect • Chat • Enjoy', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5))),
+      ]),
+    );
+  }
+
+  Widget _partnerCard(AppUser u, bool mine) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.pink.withOpacity(0.3))),
+      child: Column(children: [
+        UserAvatar(user: u, size: 58, showFrame: true),
+        const SizedBox(height: 7),
+        Text(u.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          decoration: BoxDecoration(gradient: AppColors.pinkGradient, borderRadius: BorderRadius.circular(11)),
+          child: const Text('CP Lv.1', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+        ),
+        const SizedBox(height: 5),
+        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.favorite, color: AppColors.pink, size: 14),
+          SizedBox(width: 4),
+          Text('365 Days', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _emptyCard() {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withOpacity(0.2))),
+      child: const Column(children: [
+        CircleAvatar(radius: 29, backgroundColor: Color(0xFFF3E5F5), child: Icon(Icons.person_add, color: AppColors.purple)),
+        SizedBox(height: 7),
+        Text('No Partner', style: TextStyle(fontWeight: FontWeight.w800)),
+        SizedBox(height: 4),
+        Text('Search an ID below', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+      ]),
+    );
+  }
+
+  Widget _actionButton(IconData icon, String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, color: AppColors.pink, size: 19),
+          const SizedBox(width: 7),
+          Flexible(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13), overflow: TextOverflow.ellipsis)),
+        ]),
+      ),
+    );
+  }
+
+  void _sendGiftSheet(BuildContext context, AppState state, AppUser? partner) {
+    showModalBottomSheet(context: context, builder: (ctx) => Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.card_giftcard, color: AppColors.pink),
+          SizedBox(width: 8),
+          Text('Send CP Gift', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 4),
+        const Text('Select a gift to send to your partner.', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+        const SizedBox(height: 12),
+        ...Seed.gifts.map((g) => ListTile(
+              leading: GlossyIcon(icon: giftIcon(g), size: 40, gradient: giftGradient(g)),
+              title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${fmtMoney(g.coinPrice)} coins'),
+              trailing: GoldButton(label: 'Send', compact: true, onPressed: () {
+                Navigator.pop(ctx);
+                if (partner == null) {
+                  showToast(context, 'Select a CP partner first');
+                  return;
+                }
+                final err = state.sendGift(gift: g, receiver: partner);
+                showToast(context, err ?? 'CP gift sent to ${partner.name}');
+              }),
+            )),
+      ]),
+    ));
+  }
+
+  void _inviteDialog(BuildContext context) {
+    final ctrl = TextEditingController();
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Invite CP Partner'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text("Enter your partner's Apni Duniya ID."),
+        const SizedBox(height: 10),
+        TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Partner ID', border: OutlineInputBorder())),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        TextButton(onPressed: () {
+          Navigator.pop(ctx);
+          showToast(context, ctrl.text.trim().isEmpty ? 'Please enter a User ID first.' : 'CP invitation sent to User ID ${ctrl.text.trim()}');
+        }, child: const Text('Send Invite')),
+      ],
+    ));
+  }
+
+  void _expandDialog(BuildContext context, AppState state) {
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Confirm purchase?'),
+      content: const Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('You need to purchase a "CP Expansion Card" to increase your CP count.'),
+        SizedBox(height: 12),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.favorite, color: AppColors.pink),
+          SizedBox(width: 8),
+          Icon(Icons.monetization_on, color: AppColors.goldDark),
+          SizedBox(width: 4),
+          Text('60,000', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+        ]),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        TextButton(onPressed: () {
+          Navigator.pop(ctx);
+          final err = state.spendCoins(60000, 'CP Expansion Card');
+          showToast(context, err ?? 'CP Expansion Card purchased — your CP slots increased');
+        }, child: const Text('Confirm')),
+      ],
+    ));
+  }
+}

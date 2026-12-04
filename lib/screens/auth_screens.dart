@@ -6,59 +6,128 @@ import '../state/app_state.dart';
 import '../data/seed.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import '../widgets/royal_ui.dart';
 import '../main.dart';
 
-/// Sign-in screen: Google + Mobile number (Structure Module A).
-class SignInScreen extends StatelessWidget {
+/// Sign-in screen matched to 02-signin.webp: ornate gold frame, AD crown logo,
+/// white Google pill, gold Mobile Number pill, and Country/Region selector card.
+class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
+  @override
+  State<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends State<SignInScreen> {
+  Country _country = Seed.countries.first;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+      body: RoyalBackground(
+        showGoldFrame: true,
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             child: Column(
               children: [
                 const Spacer(),
-                Container(
-                  width: 96, height: 96,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.goldGradient),
-                  child: const Icon(Icons.public, size: 54, color: AppColors.deepPurple),
+                const AdCrownLogo(size: 86),
+                const SizedBox(height: 12),
+                ShaderMask(
+                  shaderCallback: (b) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, Color(0xFFFFE58F), Color(0xFFF5B82E)],
+                  ).createShader(b),
+                  child: const Text(
+                    'Apni Duniya',
+                    style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: 0.6),
+                  ),
                 ),
-                const SizedBox(height: 18),
-                const Text('Welcome to Apni Duniya!', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
-                const Text('Connect • Chat • Enjoy', style: TextStyle(color: AppColors.goldLight, fontSize: 14)),
+                const SizedBox(height: 4),
+                const Text('Voice Chat  •  Earn Rewards', style: TextStyle(color: AppColors.goldLight, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 22),
+                const Text(
+                  'Welcome to\nApni Duniya',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, height: 1.15),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Connect, chat, and earn rewards\nthrough live voice rooms',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                ),
                 const Spacer(),
-                // Google
+                // Sign in with Google (white glossy pill matching 02-signin.webp)
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.textDark),
-                    icon: const Icon(Icons.g_mobiledata, size: 28, color: Colors.red),
-                    label: const Text('Sign in with Google'),
-                    onPressed: () => _googleSheet(context),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: AppColors.goldLight, width: 1.5),
+                      boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 4))],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(28),
+                        onTap: () => _googleSheet(context),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.g_mobiledata, size: 30, color: Color(0xFFDB4437)),
+                              SizedBox(width: 8),
+                              Text('Sign in with Google', style: TextStyle(color: Color(0xFF1F1F1F), fontSize: 15.5, fontWeight: FontWeight.w800)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
+                // Sign in with Mobile Number (gold glossy pill matching 02-signin.webp)
                 SizedBox(
                   width: double.infinity,
                   child: GoldButton(
                     label: 'Sign in with Mobile Number',
-                    icon: Icons.phone_android,
+                    icon: Icons.phone_android_rounded,
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MobileSignInScreen())),
                   ),
                 ),
-                const SizedBox(height: 22),
-                const Text(
-                  'By continuing you agree to the Terms of Use and Privacy Policy. This app is for users aged 18+.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                const SizedBox(height: 14),
+                // Country / Region selector card matching 02-signin.webp
+                RoyalCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  onTap: _pickCountry,
+                  child: Column(
+                    children: [
+                      const Text('Country / Region', style: TextStyle(color: AppColors.goldLight, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CountryBadge(code: _country.code, size: 32),
+                          const SizedBox(width: 10),
+                          Text('${_country.name} (${_country.dial})', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.chevron_right_rounded, color: AppColors.goldLight, size: 22),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
+                const Text(
+                  'By continuing, you agree to our Terms of Service • Privacy Policy.\nThis app is for users aged 18+.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+                const SizedBox(height: 8),
               ],
             ),
           ),
@@ -67,20 +136,50 @@ class SignInScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _pickCountry() async {
+    final picked = await showModalBottomSheet<Country>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.65,
+        builder: (_, controller) => Column(children: [
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Select Country', style: TextStyle(color: AppColors.goldLight, fontSize: 18, fontWeight: FontWeight.w800)),
+          ),
+          Expanded(
+            child: ListView.builder(
+              controller: controller,
+              itemCount: Seed.countries.length,
+              itemBuilder: (_, i) {
+                final c = Seed.countries[i];
+                return ListTile(
+                  leading: CountryBadge(code: c.code, size: 34),
+                  title: Text(c.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                  trailing: Text(c.dial, style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w700)),
+                  onTap: () => Navigator.pop(ctx, c),
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
+    );
+    if (picked != null) setState(() => _country = picked);
+  }
+
   void _googleSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Choose an account', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const Text('Choose an account', style: TextStyle(color: AppColors.goldLight, fontSize: 18, fontWeight: FontWeight.w800)),
           const Text('to continue to Apni Duniya', style: TextStyle(color: AppColors.textMuted)),
-          const SizedBox(height: 12),
-          ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.person)),
-            title: const Text('Continue with Google account'),
-            subtitle: const Text('Opens Google sign-in in production build'),
+          const SizedBox(height: 14),
+          RoyalCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             onTap: () async {
               Navigator.pop(ctx);
               await context.read<AppState>().signIn(name: 'Google User');
@@ -88,14 +187,26 @@ class SignInScreen extends StatelessWidget {
                 Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
               }
             },
+            child: const Row(children: [
+              GlossyIcon(icon: Icons.person, size: 40, gradient: AppColors.pinkGradient),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Continue with Google account', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  Text('Opens Google sign-in in production build', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                ]),
+              ),
+              Icon(Icons.chevron_right, color: AppColors.goldLight),
+            ]),
           ),
+          const SizedBox(height: 8),
         ]),
       ),
     );
   }
 }
 
-/// Mobile number sign-in with country picker (Structure A4).
+/// Mobile number sign-in with country picker (Royal Luxury style).
 class MobileSignInScreen extends StatefulWidget {
   const MobileSignInScreen({super.key});
   @override
@@ -109,38 +220,47 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
-      title: 'Sign in with Mobile Number',
+      title: 'Mobile Sign In',
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Select your country and enter your mobile number. We will send an OTP code by SMS.',
-              style: TextStyle(color: AppColors.textMuted)),
+          const Center(child: AdCrownLogo(size: 70)),
+          const SizedBox(height: 16),
+          const Text(
+            'Select your country and enter your mobile number. We will send an OTP code by SMS.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+          ),
           const SizedBox(height: 18),
-          InkWell(
+          RoyalCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             onTap: _pickCountry,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                CountryBadge(code: _country.code, size: 36),
-                const SizedBox(width: 10),
-                Expanded(child: Text(_country.name, style: const TextStyle(fontWeight: FontWeight.w600))),
-                Text(_country.dial, style: const TextStyle(color: AppColors.textMuted)),
-                const Icon(Icons.keyboard_arrow_down, color: AppColors.textMuted),
-              ]),
-            ),
+            child: Row(children: [
+              CountryBadge(code: _country.code, size: 36),
+              const SizedBox(width: 12),
+              Expanded(child: Text(_country.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15))),
+              Text(_country.dial, style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 4),
+              const Icon(Icons.keyboard_arrow_down, color: AppColors.goldLight),
+            ]),
           ),
           const SizedBox(height: 14),
           TextField(
             controller: _number,
             keyboardType: TextInputType.phone,
-            decoration: InputDecoration(prefixText: '${_country.dial} ', hintText: '3XX XXXXXXX', prefixIcon: const Icon(Icons.phone)),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+            decoration: InputDecoration(
+              prefixText: '${_country.dial} ',
+              prefixStyle: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w800, fontSize: 16),
+              hintText: '3XX XXXXXXX',
+              prefixIcon: const Icon(Icons.phone_rounded),
+            ),
           ),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
             child: GoldButton(
               label: 'Send Code',
+              icon: Icons.sms_rounded,
               onPressed: () {
                 if (_number.text.replaceAll(RegExp(r'\D'), '').length < 7) {
                   showToast(context, 'Please enter a valid mobile number');
@@ -159,24 +279,26 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
     final picked = await showModalBottomSheet<Country>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => DraggableScrollableSheet(
-        expand: false, initialChildSize: 0.7,
+        expand: false,
+        initialChildSize: 0.7,
         builder: (_, controller) => Column(children: [
-          const Padding(padding: EdgeInsets.all(16), child: Text('Select Country', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-          Expanded(child: ListView.builder(
-            controller: controller,
-            itemCount: Seed.countries.length,
-            itemBuilder: (_, i) {
-              final c = Seed.countries[i];
-              return ListTile(
-                leading: CountryBadge(code: c.code),
-                title: Text(c.name),
-                trailing: Text(c.dial),
-                onTap: () => Navigator.pop(ctx, c),
-              );
-            },
-          )),
+          const Padding(padding: EdgeInsets.all(16), child: Text('Select Country', style: TextStyle(color: AppColors.goldLight, fontSize: 18, fontWeight: FontWeight.w800))),
+          Expanded(
+            child: ListView.builder(
+              controller: controller,
+              itemCount: Seed.countries.length,
+              itemBuilder: (_, i) {
+                final c = Seed.countries[i];
+                return ListTile(
+                  leading: CountryBadge(code: c.code, size: 34),
+                  title: Text(c.name, style: const TextStyle(color: Colors.white)),
+                  trailing: Text(c.dial, style: const TextStyle(color: AppColors.goldLight)),
+                  onTap: () => Navigator.pop(ctx, c),
+                );
+              },
+            ),
+          ),
         ]),
       ),
     );
@@ -184,8 +306,8 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
   }
 }
 
-/// OTP verification (Structure A5). In production the code is verified by
-/// the SMS provider on the backend; the flow, timer and rules are real.
+/// OTP verification matched to 03-otp.webp: golden shield emblem, "Enter OTP",
+/// 6 pink gold-rimmed digit boxes, resend timer, big gold Verify button, and security badge.
 class OtpScreen extends StatefulWidget {
   final Country country;
   final String number;
@@ -230,60 +352,141 @@ class _OtpScreenState extends State<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return GradientScaffold(
-      title: 'Verification Code',
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Enter the 6-digit code sent to ${widget.country.dial} ${widget.number}',
-              style: const TextStyle(color: AppColors.textMuted)),
-          const SizedBox(height: 20),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(6, (i) {
-            return SizedBox(
-              width: 48, height: 56,
-              child: TextField(
-                controller: _boxes[i],
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                maxLength: 1,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                decoration: const InputDecoration(counterText: ''),
-                onChanged: (v) {
-                  if (v.isNotEmpty && i < 5) FocusScope.of(context).nextFocus();
-                  if (v.isEmpty && i > 0) FocusScope.of(context).previousFocus();
-                },
-              ),
-            );
-          })),
-          const SizedBox(height: 18),
-          Row(children: [
-            const Text('Did not receive the code? ', style: TextStyle(color: AppColors.textMuted)),
-            TextButton(
-              onPressed: _seconds == 0 ? () { _startTimer(); showToast(context, 'A new code has been sent'); } : null,
-              child: Text(_seconds == 0 ? 'Resend Code' : 'Resend in ${_seconds}s'),
-            ),
-          ]),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: GoldButton(
-              label: 'Verify & Continue',
-              onPressed: () async {
-                if (_code.length < 6) {
-                  showToast(context, 'Please enter the complete 6-digit code');
-                  return;
-                }
-                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ProfileSetupScreen(country: widget.country)));
-              },
+    return Scaffold(
+      body: RoyalBackground(
+        showGoldFrame: true,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    InkWell(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: AppColors.cardGlassGradient,
+                          border: Border.all(color: AppColors.gold, width: 1.5),
+                        ),
+                        child: const Icon(Icons.arrow_back_ios_new, color: AppColors.goldLight, size: 16),
+                      ),
+                    ),
+                    const Spacer(),
+                    const AdCrownLogo(size: 56),
+                    const Spacer(),
+                    const SizedBox(width: 38),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Golden-bordered blue security shield matching 03-otp.webp
+                Container(
+                  width: 78,
+                  height: 78,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColors.blueGradient,
+                    border: Border.all(color: AppColors.goldLight, width: 2.5),
+                    boxShadow: [BoxShadow(color: AppColors.gold.withOpacity(0.45), blurRadius: 16)],
+                  ),
+                  child: const Icon(Icons.verified_user_rounded, color: AppColors.goldLight, size: 42),
+                ),
+                const SizedBox(height: 16),
+                const Text('Enter OTP', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 6),
+                Text(
+                  'Code sent to ${widget.country.dial} ${widget.number}',
+                  style: const TextStyle(color: AppColors.goldLight, fontSize: 13.5, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 22),
+                // 6 Pink Gold-Rimmed OTP Digit Boxes
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(6, (i) {
+                    return Container(
+                      width: 46,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.cardMagentaGradient,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.goldLight, width: 1.8),
+                        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 3))],
+                      ),
+                      alignment: Alignment.center,
+                      child: TextField(
+                        controller: _boxes[i],
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        maxLength: 1,
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
+                        decoration: const InputDecoration(
+                          counterText: '',
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        onChanged: (v) {
+                          if (v.isNotEmpty && i < 5) FocusScope.of(context).nextFocus();
+                          if (v.isEmpty && i > 0) FocusScope.of(context).previousFocus();
+                        },
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 18),
+                TextButton.icon(
+                  onPressed: _seconds == 0
+                      ? () {
+                          _startTimer();
+                          showToast(context, 'A new code has been sent');
+                        }
+                      : null,
+                  icon: const Icon(Icons.timer_outlined, color: AppColors.goldBright, size: 18),
+                  label: Text(
+                    _seconds == 0 ? 'Resend Code' : 'Resend code in 0:${_seconds.toString().padLeft(2, '0')}',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: GoldButton(
+                    label: 'Verify',
+                    onPressed: () async {
+                      if (_code.length < 6) {
+                        showToast(context, 'Please enter the complete 6-digit code');
+                        return;
+                      }
+                      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ProfileSetupScreen(country: widget.country)));
+                    },
+                  ),
+                ),
+                const Spacer(),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: const [
+                    Icon(Icons.lock_rounded, color: AppColors.goldLight, size: 14),
+                    SizedBox(width: 6),
+                    Text('Your earnings are secured  •  Encrypted & Safe', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+              ],
             ),
           ),
-        ]),
+        ),
       ),
     );
   }
 }
 
-/// First-time profile setup (Structure A6).
+/// First-time profile setup matched to 04-profile-setup.webp: AD header,
+/// golden camera upload ring, Name input, Male/Female pills, Country, and Save & Continue.
 class ProfileSetupScreen extends StatefulWidget {
   final Country country;
   const ProfileSetupScreen({super.key, required this.country});
@@ -293,51 +496,160 @@ class ProfileSetupScreen extends StatefulWidget {
 
 class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _name = TextEditingController();
+  final _dob = TextEditingController();
   String _gender = 'Male';
 
   @override
+  void dispose() {
+    _name.dispose();
+    _dob.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return GradientScaffold(
-      title: 'Create Your Profile',
-      showBack: false,
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(children: [
-          const CircleAvatar(radius: 44, backgroundColor: AppColors.purple, child: Icon(Icons.add_a_photo, color: Colors.white, size: 30)),
-          const SizedBox(height: 8),
-          const Text('Add Profile Photo', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-          const SizedBox(height: 20),
-          TextField(controller: _name, decoration: const InputDecoration(hintText: 'Your name', prefixIcon: Icon(Icons.person))),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(child: ChoiceChip(label: const Text('Male'), selected: _gender == 'Male', onSelected: (_) => setState(() => _gender = 'Male'))),
-            const SizedBox(width: 10),
-            Expanded(child: ChoiceChip(label: const Text('Female'), selected: _gender == 'Female', onSelected: (_) => setState(() => _gender = 'Female'))),
-          ]),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: CountryBadge(code: widget.country.code, size: 36),
-            title: Text(widget.country.name),
-            subtitle: const Text('Country'),
-          ),
-          const Spacer(),
-          SizedBox(
-            width: double.infinity,
-            child: GoldButton(
-              label: 'Start Exploring',
-              onPressed: () async {
-                if (_name.text.trim().isEmpty) {
-                  showToast(context, 'Please enter your name');
-                  return;
-                }
-                await context.read<AppState>().signIn(name: _name.text.trim(), countryName: widget.country.name, countryCode: widget.country.code);
-                if (context.mounted) {
-                  Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
-                }
-              },
+    return Scaffold(
+      body: RoyalBackground(
+        showGoldFrame: true,
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+            child: Column(
+              children: [
+                const RoyalBrandHeader(showBack: false, subtitle: 'Voice · Chat · Earn · Connect'),
+                const SizedBox(height: 10),
+                const Text('Create Your Profile', style: TextStyle(color: AppColors.goldLight, fontSize: 23, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                const Text('Tell us about yourself to get started', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                const SizedBox(height: 18),
+                // Golden Camera Upload Ring matching 04-profile-setup.webp
+                Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    Container(
+                      width: 116,
+                      height: 116,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: AppColors.goldBorderGradient,
+                        boxShadow: [BoxShadow(color: AppColors.gold.withOpacity(0.45), blurRadius: 18)],
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      child: Container(
+                        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.cardGlassGradient),
+                        child: const Icon(Icons.photo_camera_rounded, color: AppColors.goldLight, size: 48),
+                      ),
+                    ),
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: AppColors.pinkGradient,
+                        border: Border.all(color: AppColors.goldLight, width: 1.5),
+                      ),
+                      child: const Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 17),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Your Name', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w700, fontSize: 13)),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _name,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                  decoration: const InputDecoration(hintText: 'Enter your name', prefixIcon: Icon(Icons.person_rounded)),
+                ),
+                const SizedBox(height: 14),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Gender', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w700, fontSize: 13)),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(child: _genderPill('Male', Icons.male_rounded)),
+                    const SizedBox(width: 12),
+                    Expanded(child: _genderPill('Female', Icons.female_rounded)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Date of Birth (Optional)', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w700, fontSize: 13)),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _dob,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(hintText: 'DD / MM / YYYY', prefixIcon: Icon(Icons.calendar_month_rounded)),
+                ),
+                const SizedBox(height: 14),
+                RoyalCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(children: [
+                    CountryBadge(code: widget.country.code, size: 34),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(widget.country.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                        const Text('Selected Country', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                      ]),
+                    ),
+                    Text(widget.country.dial, style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  child: GoldButton(
+                    label: 'Save & Continue',
+                    icon: Icons.arrow_forward_rounded,
+                    onPressed: () async {
+                      if (_name.text.trim().isEmpty) {
+                        showToast(context, 'Please enter your name');
+                        return;
+                      }
+                      await context.read<AppState>().signIn(name: _name.text.trim(), countryName: widget.country.name, countryCode: widget.country.code);
+                      if (context.mounted) {
+                        Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text('You can edit this later in your profile settings', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              ],
             ),
           ),
-        ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _genderPill(String label, IconData icon) {
+    final active = _gender == label;
+    return InkWell(
+      onTap: () => setState(() => _gender = label),
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+        decoration: BoxDecoration(
+          gradient: active ? AppColors.pinkGradient : AppColors.cardGlassGradient,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: active ? AppColors.goldLight : AppColors.gold.withOpacity(0.5), width: active ? 2 : 1.2),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 18),
+            const SizedBox(width: 6),
+            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+          ],
+        ),
       ),
     );
   }

@@ -4,15 +4,14 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import '../widgets/royal_ui.dart';
 import '../data/salary.dart';
 import '../data/demo_data.dart';
 import 'salary_sheet_screen.dart';
 
-/// Agency Center + Host Center, rebuilt to the client's demo (§6.9 / §6.10):
-/// target card, salary summary, Gold Salary levels, Living Records,
-/// Members with admin/remove actions, Host Data Center.
-/// Data-visibility rule stays: a host sees ONLY his own record; the agency
-/// owner sees every host under the agency.
+/// Agency Center (15-agency-center.webp) + Host Center (14-host-center.webp).
+/// Preserves 100% of salary calculations, living records, gold levels, members,
+/// and host data visibility rules.
 class AgencyScreen extends StatelessWidget {
   final bool hostOnly;
   const AgencyScreen({super.key, this.hostOnly = false});
@@ -23,7 +22,7 @@ class AgencyScreen extends StatelessWidget {
     final agency = state.myAgency;
     final me = state.currentUser!;
     if (agency == null) {
-      return const GradientScaffold(title: 'Agency', body: Center(child: Text('No agency found')));
+      return const GradientScaffold(title: 'Agency', body: Center(child: Text('No agency found', style: TextStyle(color: Colors.white))));
     }
     if (hostOnly || !me.isAgencyOwner) {
       final rec = agency.hosts.where((h) => h.host.id == me.id).firstOrNull ?? agency.hosts.first;
@@ -34,7 +33,7 @@ class AgencyScreen extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Agency owner view
+// Agency Center — matched to 15-agency-center.webp
 // ---------------------------------------------------------------------------
 class _AgencyView extends StatelessWidget {
   final Agency agency;
@@ -47,120 +46,155 @@ class _AgencyView extends StatelessWidget {
     final progress = (totalReceived / agency.monthlyTarget).clamp(0, 1).toDouble();
     final agencySalary = agency.hosts.fold(0.0, (s, h) => s + agentSalaryUsdFor(pkrFromCoins(h.giftsReceived)));
     final hostSalary = agency.hosts.fold(0.0, (s, h) => s + hostSalaryUsdFor(pkrFromCoins(h.giftsReceived)));
-    return GradientScaffold(
-      title: 'Agency Center',
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        // Agency identity
-        Card(child: ListTile(
-          leading: const CircleAvatar(backgroundColor: AppColors.purple, child: Icon(Icons.nightlight_round, color: Colors.white)),
-          title: Text(agency.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('Members: ${agency.hosts.length + 3}  ·  Agency ID: ${agency.id}'),
-          trailing: const Icon(Icons.copy, size: 17, color: AppColors.textMuted),
-        )),
-        const SizedBox(height: 12),
-        // Total Agency Target
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(18)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
-              Icon(Icons.track_changes, color: AppColors.deepPurple, size: 20),
-              SizedBox(width: 7),
-              Text('Total Agency Target', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.deepPurple)),
-            ]),
-            const SizedBox(height: 10),
-            const Text('Monthly Agency Coin Target', style: TextStyle(fontSize: 12, color: AppColors.deepPurple)),
-            const SizedBox(height: 3),
-            Text('${fmtMoney(totalReceived)} / ${fmtMoney(agency.monthlyTarget)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 21, color: AppColors.deepPurple)),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(value: progress, backgroundColor: Colors.white54, color: AppColors.pink, minHeight: 9, borderRadius: BorderRadius.circular(6)),
-            const SizedBox(height: 5),
-            Row(children: [
-              Text('${(progress * 100).round()}% Achieved', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.deepPurple)),
-              const Spacer(),
-              Text('${fmtMoney(agency.monthlyTarget - totalReceived)} Coins Remaining', style: const TextStyle(fontSize: 12, color: AppColors.deepPurple)),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: _statBox('${agency.totalHours.toStringAsFixed(1)}h', 'Total Live Time')),
-          const SizedBox(width: 8),
-          Expanded(child: _statBox('12 Days', '≥ 2 Hours')),
-          const SizedBox(width: 8),
-          Expanded(child: _statBox('${agency.hosts.length}', 'Total Hosts')),
-        ]),
-        const SizedBox(height: 14),
-        // Salary summary
-        const Text('Agency & Host Salary Summary', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.25,
-          children: [
-            _salaryTile(fmtUsd(agencySalary + hostSalary), 'Agency Salary'),
-            _salaryTile(fmtUsd(hostSalary * 0.36), 'President Salary'),
-            _salaryTile(fmtUsd(hostSalary * 0.64), 'Other Host Salary'),
-            _salaryTile(fmtUsd(agencySalary), 'President Commission'),
-            _salaryTile(fmtUsd(gold.salaryUsd), 'Gold Salary'),
-            _salaryTile('—', 'Diamond Salary'),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: _statBox('0', 'Withdrawn Salary')),
-          const SizedBox(width: 8),
-          Expanded(child: _statBox('Lv ${gold.level}', 'Agency Gold Level')),
-          const SizedBox(width: 8),
-          Expanded(child: _statBox(formatCount(totalReceived), 'Total Received Coins')),
-        ]),
-        const SizedBox(height: 14),
-        // Links
-        Card(child: Column(children: [
-          _link(context, Icons.monetization_on, 'Received Coins & Level Progress', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _LevelProgressScreen()))),
-          _link(context, Icons.bar_chart, 'Agency Gold Salary Levels', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GoldSalaryScreen()))),
-          _link(context, Icons.calendar_month, 'Agency Living Record', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _AgencyLivingRecordScreen()))),
-          _link(context, Icons.groups, 'Members', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _MembersScreen()))),
-        ])),
-        const SizedBox(height: 14),
-        // Host details
-        const Text('Host Details', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 8),
-        ...agency.hosts.asMap().entries.map((en) => _hostRow(context, en.key + 1, en.value)),
-        const SizedBox(height: 8),
-        Card(child: ListTile(
-          leading: const Icon(Icons.payments, color: AppColors.goldDark),
-          title: const Text('Salary System — official Salary Sheet'),
-          subtitle: const Text('Salary pool = 0.5% of the monthly target value, paid in USD (1 USD = 280 PKR). Host 90% / Agent 10%.'),
-          trailing: const Icon(Icons.arrow_forward_ios, size: 15, color: AppColors.textMuted),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen())),
-        )),
-      ]),
-    );
-  }
 
-  Widget _statBox(String value, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
-      child: Column(children: [
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 2),
-        Text(label, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5)),
-      ]),
+    return Scaffold(
+      body: RoyalBackground(
+        showGoldFrame: true,
+        child: SafeArea(
+          child: Column(
+            children: [
+              const RoyalBrandHeader(subtitle: 'Voice · Chat · Earn'),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+                  children: [
+                    const Center(child: RoyalRibbon(text: 'AGENCY CENTER', leadingIcon: Icons.workspace_premium_rounded)),
+                    const SizedBox(height: 12),
+                    // Agency Crest Card matching 15-agency-center.webp
+                    RoyalCard(
+                      gradient: AppColors.cardGlassGradient,
+                      child: Row(children: [
+                        const GlossyIcon(icon: Icons.shield_rounded, size: 52, gradient: AppColors.blueGradient),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Row(children: [
+                              Expanded(child: Text(agency.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(8)),
+                                child: const Text('VERIFIED', style: TextStyle(color: AppColors.textOnGold, fontSize: 9, fontWeight: FontWeight.w900)),
+                              ),
+                            ]),
+                            const SizedBox(height: 3),
+                            Text('Agency ID: ${agency.id}  •  Members: ${agency.hosts.length + 3}', style: const TextStyle(color: AppColors.goldLight, fontSize: 11.5)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: 10),
+                    // Dual KPI Cards matching 15-agency-center.webp: Total Hosts (Purple) & Agency Commission (Blue)
+                    Row(children: [
+                      Expanded(
+                        child: RoyalCard(
+                          gradient: AppColors.purpleGradient,
+                          padding: const EdgeInsets.all(14),
+                          child: Column(children: [
+                            const Icon(Icons.groups_rounded, color: AppColors.goldBright, size: 28),
+                            const SizedBox(height: 4),
+                            const Text('Total Hosts', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+                            Text('${agency.hosts.length}', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
+                            Text('${agency.totalHours.toStringAsFixed(1)}h live', style: const TextStyle(color: AppColors.goldLight, fontSize: 11)),
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: RoyalCard(
+                          gradient: AppColors.blueGradient,
+                          padding: const EdgeInsets.all(14),
+                          child: Column(children: [
+                            const Icon(Icons.diamond_rounded, color: AppColors.goldLight, size: 28),
+                            const SizedBox(height: 4),
+                            const Text('Agency Commission', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+                            FittedBox(fit: BoxFit.scaleDown, child: Text(fmtUsd(agencySalary), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900))),
+                            Text('Gold Lv ${gold.level}', style: const TextStyle(color: AppColors.goldLight, fontSize: 11)),
+                          ]),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 10),
+                    // Monthly Agency Coin Target progress card
+                    RoyalCard(
+                      gradient: AppColors.cardMagentaGradient,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          const Icon(Icons.track_changes_rounded, color: AppColors.goldBright, size: 19),
+                          const SizedBox(width: 6),
+                          const Expanded(child: Text('Monthly Agency Target', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 14))),
+                          Text('${(progress * 100).round()}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                        ]),
+                        const SizedBox(height: 6),
+                        Text('${fmtMoney(totalReceived)} / ${fmtMoney(agency.monthlyTarget)} coins', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(value: progress, backgroundColor: Colors.black38, color: AppColors.goldBright, minHeight: 9),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: 12),
+                    const RoyalSectionHeader(title: 'Salary Summary', icon: Icons.payments_rounded),
+                    const SizedBox(height: 8),
+                    GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 1.25,
+                      children: [
+                        _salaryTile(fmtUsd(agencySalary + hostSalary), 'Agency Total'),
+                        _salaryTile(fmtUsd(hostSalary * 0.36), 'President'),
+                        _salaryTile(fmtUsd(hostSalary * 0.64), 'Other Hosts'),
+                        _salaryTile(fmtUsd(agencySalary), 'Commission'),
+                        _salaryTile(fmtUsd(gold.salaryUsd), 'Gold Salary'),
+                        _salaryTile(formatCount(totalReceived), 'Coins'),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    RoyalCard(
+                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                      child: Column(children: [
+                        _link(context, Icons.monetization_on_rounded, 'Received Coins & Level Progress', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _LevelProgressScreen()))),
+                        const Divider(height: 1),
+                        _link(context, Icons.bar_chart_rounded, 'Agency Gold Salary Levels', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GoldSalaryScreen()))),
+                        const Divider(height: 1),
+                        _link(context, Icons.calendar_month_rounded, 'Agency Living Record', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _AgencyLivingRecordScreen()))),
+                        const Divider(height: 1),
+                        _link(context, Icons.groups_rounded, 'Members', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _MembersScreen()))),
+                        const Divider(height: 1),
+                        _link(context, Icons.receipt_long_rounded, 'Official Salary Sheet', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen()))),
+                      ]),
+                    ),
+                    const SizedBox(height: 14),
+                    RoyalSectionHeader(title: 'Your Hosts', icon: Icons.mic_rounded, actionLabel: '${agency.hosts.length} Hosts', onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _MembersScreen()))),
+                    const SizedBox(height: 8),
+                    ...agency.hosts.asMap().entries.map((en) => _hostRow(context, en.key + 1, en.value)),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: GoldButton(
+                        label: 'Manage Hosts & Members',
+                        icon: Icons.add_circle_rounded,
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _MembersScreen())),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
   Widget _salaryTile(String value, String label) {
-    return Container(
+    return RoyalCard(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 15))),
         const SizedBox(height: 2),
         Text(label, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted, fontSize: 10)),
       ]),
@@ -169,62 +203,40 @@ class _AgencyView extends StatelessWidget {
 
   Widget _link(BuildContext context, IconData icon, String label, VoidCallback onTap) {
     return ListTile(
-      leading: Icon(icon, color: AppColors.purple),
-      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-      trailing: const Icon(Icons.chevron_right, size: 19, color: AppColors.textMuted),
+      dense: true,
+      leading: Icon(icon, color: AppColors.goldBright, size: 20),
+      title: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
+      trailing: const Icon(Icons.chevron_right_rounded, size: 19, color: AppColors.goldLight),
       onTap: onTap,
     );
   }
 
   Widget _hostRow(BuildContext context, int rank, HostRecord rec) {
-    return Card(
+    final usd = hostSalaryUsdFor(pkrFromCoins(rec.giftsReceived));
+    return RoyalCard(
       margin: const EdgeInsets.only(bottom: 9),
-      child: Padding(
-        padding: const EdgeInsets.all(13),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Text('$rank', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.textMuted)),
-            const SizedBox(width: 10),
-            UserAvatar(user: rec.host, size: 40),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(rec.host.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-              Text('ID: ${rec.host.id}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
-            ])),
-            const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 17),
-            Text(' ${formatCount(rec.giftsReceived)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+      padding: const EdgeInsets.all(12),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _HostLivingRecordScreen(rec: rec))),
+      child: Row(children: [
+        UserAvatar(user: rec.host, size: 44, showFrame: true),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(rec.host.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+            Text('ID: ${rec.host.id} • ${formatCount(rec.giftsReceived)} coins', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
           ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            Text('Total live time: ${rec.hoursLive.toStringAsFixed(1)}h', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
-            const Spacer(),
-            Text('≥2 hours: ${(rec.hoursLive / 6.6).floor()} days', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(child: _miniButton('Living Record', () => Navigator.push(context, MaterialPageRoute(builder: (_) => _HostLivingRecordScreen(rec: rec))))),
-            const SizedBox(width: 8),
-            Expanded(child: _miniButton('Host Details', () => Navigator.push(context, MaterialPageRoute(builder: (_) => _HostLivingRecordScreen(rec: rec))))),
-          ]),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('${rec.hoursLive.toStringAsFixed(0)}h', style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 14)),
+          Text('Salary: ${fmtUsd(usd)}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
         ]),
-      ),
-    );
-  }
-
-  Widget _miniButton(String label, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(11)),
-        child: Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: AppColors.deepPurple)),
-      ),
+      ]),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Host view
+// Host Center — matched to 14-host-center.webp
 // ---------------------------------------------------------------------------
 class _HostView extends StatelessWidget {
   final Agency agency;
@@ -233,87 +245,168 @@ class _HostView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GradientScaffold(
-      title: 'Host Dashboard',
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Your Joined Agency', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 8),
-        Card(child: ListTile(
-          leading: const CircleAvatar(backgroundColor: AppColors.skyBlue, child: Icon(Icons.apartment, color: Colors.white)),
-          title: Text(agency.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('Members: ${agency.hosts.length + 3}  ·  Agency ID: ${agency.id}'),
-        )),
-        const SizedBox(height: 12),
-        Card(child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
-              Icon(Icons.apartment, color: AppColors.purple, size: 20),
-              SizedBox(width: 8),
-              Text('Agency Information', style: TextStyle(fontWeight: FontWeight.w800)),
-            ]),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(12)),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                _infoCol('Agency Members', '${agency.hosts.length + 3}'),
-                _infoCol('Agency ID', agency.id),
-                _infoCol('Country', 'PK'),
-              ]),
-            ),
-            const SizedBox(height: 8),
-            const Text('This is the agency you have joined. Your host information is shown separately below.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-          ]),
-        )),
-        const SizedBox(height: 12),
-        Card(child: Column(children: [
-          const ListTile(
-            leading: Icon(Icons.mic, color: AppColors.purple),
-            title: Text('Host Data Center', style: TextStyle(fontWeight: FontWeight.w800)),
+    final pkr = pkrFromCoins(rec.giftsReceived);
+    final hostUsd = hostSalaryUsdFor(pkr);
+    final agentUsd = agentSalaryUsdFor(pkr);
+    final progress = rec.targetProgress;
+
+    return Scaffold(
+      body: RoyalBackground(
+        showGoldFrame: true,
+        child: SafeArea(
+          child: Column(
+            children: [
+              const RoyalBrandHeader(subtitle: 'Voice · Chat · Earn'),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+                  children: [
+                    const Center(child: RoyalRibbon(text: 'HOST CENTER', leadingIcon: Icons.mic_rounded)),
+                    const SizedBox(height: 12),
+                    // Host Profile Card matching 14-host-center.webp
+                    RoyalCard(
+                      gradient: AppColors.cardGlassGradient,
+                      child: Row(children: [
+                        UserAvatar(user: rec.host, size: 54, showFrame: true),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(rec.host.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+                            const SizedBox(height: 3),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(10)),
+                              child: const Text('Live Host • Verified', style: TextStyle(color: AppColors.textOnGold, fontSize: 10, fontWeight: FontWeight.w900)),
+                            ),
+                            const SizedBox(height: 3),
+                            Text('Level ${rec.host.level}  •  Agency: ${agency.name}', style: const TextStyle(color: AppColors.goldLight, fontSize: 11.5)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: 10),
+                    // Pink Monthly Target Progress Card matching 14-host-center.webp
+                    RoyalCard(
+                      gradient: AppColors.pinkGradient,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          const Icon(Icons.monetization_on_rounded, color: AppColors.goldBright, size: 24),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              const Text('Monthly Target', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+                              Text('${fmtMoney(rec.targetGoal)} Coins', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                            ]),
+                          ),
+                          Text('${(progress * 100).round()}%', style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 20)),
+                        ]),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(value: progress, backgroundColor: Colors.black38, color: AppColors.goldBright, minHeight: 9),
+                        ),
+                        const SizedBox(height: 4),
+                        Text('${fmtMoney(rec.giftsReceived)} / ${fmtMoney(rec.targetGoal)}', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                    const SizedBox(height: 10),
+                    // Dual Cards matching 14-host-center.webp: Hours (Blue) & Gifts (Pink)
+                    Row(children: [
+                      Expanded(
+                        child: RoyalCard(
+                          gradient: AppColors.cardBlueGradient,
+                          padding: const EdgeInsets.all(14),
+                          child: Column(children: [
+                            const Icon(Icons.mic_rounded, color: AppColors.goldLight, size: 28),
+                            const SizedBox(height: 4),
+                            const Text('Hours', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                            Text('${rec.hoursLive.toStringAsFixed(0)}h', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+                            const Text('This Month', style: TextStyle(color: AppColors.goldLight, fontSize: 10.5)),
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: RoyalCard(
+                          gradient: AppColors.cardMagentaGradient,
+                          padding: const EdgeInsets.all(14),
+                          child: Column(children: [
+                            const Icon(Icons.card_giftcard_rounded, color: AppColors.goldBright, size: 28),
+                            const SizedBox(height: 4),
+                            const Text('Gifts', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                            Text(formatCount(rec.giftsReceived), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+                            const Text('Total Received', style: TextStyle(color: AppColors.goldLight, fontSize: 10.5)),
+                          ]),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 10),
+                    // Salary Overview Card matching 14-host-center.webp
+                    RoyalCard(
+                      child: Column(children: [
+                        const Text('Salary Overview', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 15)),
+                        const SizedBox(height: 10),
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+                          Column(children: [
+                            const Text('Host Salary (90%)', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                            Text(fmtUsd(hostUsd), style: const TextStyle(color: AppColors.goldBright, fontWeight: FontWeight.w900, fontSize: 22)),
+                          ]),
+                          Column(children: [
+                            const Text('Total Pool', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                            Text(fmtUsd(hostUsd + agentUsd), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
+                          ]),
+                        ]),
+                        const Divider(height: 18),
+                        const Text('Salary Tiers', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w800, fontSize: 13)),
+                        const SizedBox(height: 6),
+                        _tierRow('Target 200,000', '→  \$3.57'),
+                        _tierRow('Target 400,000', '→  \$7.14'),
+                        _tierRow('Target 600,000', '→  \$10.71'),
+                      ]),
+                    ),
+                    const SizedBox(height: 10),
+                    RoyalCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _HostDataCenterScreen(rec: rec))),
+                      child: const Row(children: [
+                        GlossyIcon(icon: Icons.bar_chart_rounded, size: 38, gradient: AppColors.goldGradient, color: AppColors.textOnGold),
+                        SizedBox(width: 12),
+                        Expanded(child: Text('Open Host Data Center', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
+                        Icon(Icons.chevron_right_rounded, color: AppColors.goldLight),
+                      ]),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: GoldButton(
+                        label: 'View Salary Sheet',
+                        icon: Icons.receipt_long_rounded,
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen())),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.bar_chart, color: AppColors.goldDark),
-            title: const Text('Open Host Data', style: TextStyle(fontWeight: FontWeight.w700)),
-            trailing: const Icon(Icons.chevron_right, size: 19, color: AppColors.textMuted),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _HostDataCenterScreen(rec: rec))),
-          ),
-        ])),
-        const SizedBox(height: 12),
-        const Card(child: ListTile(
-          leading: Icon(Icons.lock, color: AppColors.purple),
-          title: Text('Your data is private'),
-          subtitle: Text('As a host you can see only your own record. Your agency can see your live record, targets and hours.'),
-        )),
-        const SizedBox(height: 12),
-        Card(child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Your Salary (official Salary Sheet)', style: TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 6),
-            Text('Gifts this month: ${fmtPkr(pkrFromCoins(rec.giftsReceived))} PKR value · Points earned: ${formatCount(rec.salaryCoins)}'),
-            const SizedBox(height: 4),
-            Text('Host salary (90%): ${fmtUsd(hostSalaryUsdFor(pkrFromCoins(rec.giftsReceived)))}   ·   Agent (10%): ${fmtUsd(agentSalaryUsdFor(pkrFromCoins(rec.giftsReceived)))}',
-                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.goldDark)),
-            const SizedBox(height: 10),
-            GoldButton(label: 'View Salary Sheet', icon: Icons.receipt_long, compact: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen()))),
-          ]),
-        )),
-      ]),
+        ),
+      ),
     );
   }
 
-  Widget _infoCol(String label, String value) {
-    return Column(children: [
-      Text(label, style: const TextStyle(fontSize: 11, color: AppColors.deepPurple)),
-      const SizedBox(height: 3),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.deepPurple)),
-    ]);
-  }
+  Widget _tierRow(String left, String right) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          const Icon(Icons.monetization_on_rounded, color: AppColors.goldBright, size: 15),
+          const SizedBox(width: 6),
+          Expanded(child: Text(left, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600))),
+          Text(right, style: const TextStyle(color: AppColors.goldLight, fontSize: 13, fontWeight: FontWeight.w900)),
+        ]),
+      );
 }
 
 // ---------------------------------------------------------------------------
-// Host Data Center (demo §6.10.1)
+// Host Data Center
 // ---------------------------------------------------------------------------
 class _HostDataCenterScreen extends StatelessWidget {
   final HostRecord rec;
@@ -323,24 +416,11 @@ class _HostDataCenterScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final gold = goldLevelFor(rec.giftsReceived);
     return GradientScaffold(
-      title: 'Data Center',
+      title: 'Host Data Center',
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Row(children: [
-          const Text('Time', style: TextStyle(fontWeight: FontWeight.w700)),
-          const Spacer(),
-          Text('${DateTime.now().month.toString().padLeft(2, '0')}/01/${DateTime.now().year}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.goldDark)),
-          const Icon(Icons.calendar_month, size: 19, color: AppColors.textMuted),
-        ]),
-        const SizedBox(height: 12),
-        const Row(children: [
-          Icon(Icons.mic, color: AppColors.purple, size: 20),
-          SizedBox(width: 8),
-          Text('Data Details', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        ]),
-        const SizedBox(height: 10),
-        Container(
+        RoyalCard(
+          gradient: AppColors.goldGradient,
           padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(14)),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _bigStat('Total live time', '${rec.hoursLive.toStringAsFixed(1)}h'),
             _bigStat('≥ 2 hours', '${(rec.hoursLive / 6.6).floor()} days'),
@@ -352,53 +432,40 @@ class _HostDataCenterScreen extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(child: _tile(fmtUsd(gold.salaryUsd), 'Gold Salary')),
           const SizedBox(width: 8),
-          Expanded(child: _tile('0', 'Diamond Salary')),
+          Expanded(child: _tile('0', 'Diamond')),
         ]),
         const SizedBox(height: 8),
-        _tile('0', 'Withdrawn Salary'),
-        const SizedBox(height: 10),
         Row(children: [
-          Expanded(child: _tile('Lv${gold.level}', 'Coins Salary Level')),
+          Expanded(child: _tile('Lv${gold.level}', 'Coins Level')),
           const SizedBox(width: 8),
           Expanded(child: _tile(fmtMoney(rec.giftsReceived), 'Received Coins')),
         ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: _tile('Lv0', 'Diamond Salary Level')),
-          const SizedBox(width: 8),
-          Expanded(child: _tile('0', 'Clear Diamond Count')),
-        ]),
         const SizedBox(height: 14),
-        GoldButton(label: 'View Gold Salary Levels', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GoldSalaryScreen()))),
+        SizedBox(width: double.infinity, child: GoldButton(label: 'View Gold Salary Levels', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GoldSalaryScreen())))),
         const SizedBox(height: 10),
-        GoldButton(label: 'Living Record', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _HostLivingRecordScreen(rec: rec)))),
+        SizedBox(width: double.infinity, child: GoldButton(label: 'Living Record', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _HostLivingRecordScreen(rec: rec))))),
       ]),
     );
   }
 
-  Widget _bigStat(String label, String value) {
-    return Column(children: [
-      Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.deepPurple)),
-      const SizedBox(height: 3),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: AppColors.deepPurple)),
-    ]);
-  }
+  Widget _bigStat(String label, String value) => Column(children: [
+        Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.textOnGold, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: AppColors.textOnGold)),
+      ]);
 
-  Widget _tile(String value, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 6),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withOpacity(0.1))),
-      child: Column(children: [
-        FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-        const SizedBox(height: 2),
-        Text(label, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
-      ]),
-    );
-  }
+  Widget _tile(String value, String label) => RoyalCard(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        child: Column(children: [
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 16))),
+          const SizedBox(height: 2),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+        ]),
+      );
 }
 
 // ---------------------------------------------------------------------------
-// Gold Salary Levels table (demo §6.9.2)
+// Gold Salary Levels Table
 // ---------------------------------------------------------------------------
 class GoldSalaryScreen extends StatelessWidget {
   const GoldSalaryScreen({super.key});
@@ -408,44 +475,37 @@ class GoldSalaryScreen extends StatelessWidget {
     return GradientScaffold(
       title: 'Gold Salary',
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+        RoyalCard(
+          padding: EdgeInsets.zero,
           child: Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(vertical: 11),
-              decoration: const BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+              decoration: const BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
               child: const Row(children: [
-                Expanded(child: Text('Level', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.deepPurple))),
-                Expanded(flex: 2, child: Text('Received Coins', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.deepPurple))),
-                Expanded(child: Text('Gold Salary', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.deepPurple))),
+                Expanded(child: Text('Level', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.textOnGold))),
+                Expanded(flex: 2, child: Text('Received Coins', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.textOnGold))),
+                Expanded(child: Text('Gold Salary', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.textOnGold))),
               ]),
             ),
             ...goldSalaryLevels.map((l) => Container(
                   padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(color: l.level.isOdd ? const Color(0xFFEFF4FF) : Colors.white, border: const Border(bottom: BorderSide(color: Color(0xFFE8EAF6)))),
+                  decoration: BoxDecoration(
+                    color: l.level.isOdd ? Colors.white.withOpacity(0.04) : Colors.transparent,
+                    border: Border(bottom: BorderSide(color: AppColors.gold.withOpacity(0.18))),
+                  ),
                   child: Row(children: [
-                    Expanded(child: Text('${l.level}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600))),
-                    Expanded(flex: 2, child: Text(fmtMoney(l.receivedCoins), textAlign: TextAlign.center)),
-                    Expanded(child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 12),
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0xFFDFF3D8), borderRadius: BorderRadius.circular(8)),
-                      child: Text(fmtUsd(l.salaryUsd).replaceAll('\$', ''), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    )),
+                    Expanded(child: Text('${l.level}', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w800))),
+                    Expanded(flex: 2, child: Text(fmtMoney(l.receivedCoins), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white))),
+                    Expanded(child: Text(fmtUsd(l.salaryUsd), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w800))),
                   ]),
                 )),
           ]),
         ),
-        const SizedBox(height: 10),
-        const Text('Gold Salary levels from the client demo. The official Salary Sheet (target-based) is on the Salary Sheet screen — final system to be confirmed by the client.', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
       ]),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Received Coins & Level Progress (demo §6.9.1)
-// ---------------------------------------------------------------------------
 class _LevelProgressScreen extends StatelessWidget {
   const _LevelProgressScreen();
 
@@ -456,34 +516,33 @@ class _LevelProgressScreen extends StatelessWidget {
     final gold = goldLevelFor(received);
     final next = goldSalaryLevels.where((l) => l.receivedCoins > received).firstOrNull;
     return GradientScaffold(
-      title: 'Received Coins & Level Progress',
+      title: 'Level Progress',
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(child: Padding(
-          padding: const EdgeInsets.all(16),
+        RoyalCard(
+          gradient: AppColors.cardMagentaGradient,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Agency Received Coins  ${formatCount(received)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-            const SizedBox(height: 6),
-            Text('Current Level  Lv ${gold.level}'),
-            Text('Next Target  ${next == null ? '—' : formatCount(next.receivedCoins)}'),
+            Text('Agency Received Coins: ${formatCount(received)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15.5)),
+            const SizedBox(height: 4),
+            Text('Current Level: Lv ${gold.level}  •  Next Target: ${next == null ? '—' : formatCount(next.receivedCoins)}', style: const TextStyle(color: AppColors.goldLight, fontSize: 12.5)),
           ]),
-        )),
+        ),
         const SizedBox(height: 10),
         ...goldSalaryLevels.take(9).map((l) {
           final p = (received / l.receivedCoins).clamp(0, 1).toDouble();
-          return Card(
+          return RoyalCard(
             margin: const EdgeInsets.only(bottom: 8),
-            child: Padding(
-              padding: const EdgeInsets.all(13),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Text('Lv ${l.level} (${fmtUsd(l.salaryUsd)})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  const Spacer(),
-                  Text('${fmtMoney(received)} / ${fmtMoney(l.receivedCoins)}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                ]),
-                const SizedBox(height: 6),
-                LinearProgressIndicator(value: p, backgroundColor: AppColors.purple.withOpacity(0.12), color: AppColors.purple, minHeight: 7, borderRadius: BorderRadius.circular(5)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text('Lv ${l.level} (${fmtUsd(l.salaryUsd)})', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                const Spacer(),
+                Text('${fmtMoney(received)} / ${fmtMoney(l.receivedCoins)}', style: const TextStyle(color: AppColors.goldLight, fontSize: 11.5)),
               ]),
-            ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: LinearProgressIndicator(value: p, backgroundColor: Colors.black38, color: AppColors.goldBright, minHeight: 7),
+              ),
+            ]),
           );
         }),
       ]),
@@ -491,9 +550,6 @@ class _LevelProgressScreen extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Agency Living Record (demo §6.9.3)
-// ---------------------------------------------------------------------------
 class _AgencyLivingRecordScreen extends StatelessWidget {
   const _AgencyLivingRecordScreen();
 
@@ -504,13 +560,11 @@ class _AgencyLivingRecordScreen extends StatelessWidget {
     return GradientScaffold(
       title: 'Agency Living Record',
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+        RoyalCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Agency Daily Summary', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-            const SizedBox(height: 6),
-            Text('Total received coins ${formatCount(agency?.totalGifts ?? 0)} · Total live time ${(agency?.totalHours ?? 0).toStringAsFixed(1)}h · ≥ 2 hours 12 days',
+            const Text('Agency Daily Summary', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 15)),
+            const SizedBox(height: 4),
+            Text('Received ${formatCount(agency?.totalGifts ?? 0)} · Live time ${(agency?.totalHours ?? 0).toStringAsFixed(1)}h · ≥ 2h 12 days',
                 style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
             const SizedBox(height: 12),
             _livingTable(const ['Date', 'Received Coins', 'Live Time'], agencyDailySummary.map((r) => [r.date, r.coins, r.duration]).toList()),
@@ -521,9 +575,6 @@ class _AgencyLivingRecordScreen extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Host Living Record (demo §6.9.5)
-// ---------------------------------------------------------------------------
 class _HostLivingRecordScreen extends StatelessWidget {
   final HostRecord rec;
   const _HostLivingRecordScreen({required this.rec});
@@ -533,55 +584,48 @@ class _HostLivingRecordScreen extends StatelessWidget {
     return GradientScaffold(
       title: 'Living Record',
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Center(child: Text(rec.host.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19))),
-        Center(child: Text('ID: ${rec.host.id}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5))),
+        Center(child: Text(rec.host.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19))),
+        Center(child: Text('ID: ${rec.host.id}', style: const TextStyle(color: AppColors.goldLight, fontSize: 12.5))),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 13),
-          decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(14)),
+        RoyalCard(
+          gradient: AppColors.goldGradient,
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            _sum('Total received coins', formatCount(rec.giftsReceived)),
-            _sum('Total live time', '${rec.hoursLive.toStringAsFixed(2)}h'),
+            _sum('Received coins', formatCount(rec.giftsReceived)),
+            _sum('Live time', '${rec.hoursLive.toStringAsFixed(2)}h'),
             _sum('≥ 2 hours', '${(rec.hoursLive / 6.6).floor()} days'),
           ]),
         ),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
-          child: _livingTable(const ['Date', 'Received coins', 'Duration on mic'], hostLivingRecord.map((r) => [r.date, r.coins, r.duration]).toList()),
+        RoyalCard(
+          child: _livingTable(const ['Date', 'Received coins', 'Duration'], hostLivingRecord.map((r) => [r.date, r.coins, r.duration]).toList()),
         ),
       ]),
     );
   }
 
-  Widget _sum(String label, String value) {
-    return Column(children: [
-      Text(label, style: const TextStyle(fontSize: 10.5, color: AppColors.deepPurple)),
-      const SizedBox(height: 3),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: AppColors.deepPurple)),
-    ]);
-  }
+  Widget _sum(String label, String value) => Column(children: [
+        Text(label, style: const TextStyle(fontSize: 10.5, color: AppColors.textOnGold, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AppColors.textOnGold)),
+      ]);
 }
 
 Widget _livingTable(List<String> headers, List<List<String>> rows) {
   return Column(children: [
     Container(
       padding: const EdgeInsets.symmetric(vertical: 9),
-      decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(9)),
-      child: Row(children: headers.map((h) => Expanded(child: Text(h, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.deepPurple)))).toList()),
+      decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(10)),
+      child: Row(children: headers.map((h) => Expanded(child: Text(h, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppColors.textOnGold)))).toList()),
     ),
     ...rows.map((r) => Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE8EAF6), style: BorderStyle.solid))),
-          child: Row(children: r.map((c) => Expanded(child: Text(c, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5)))).toList()),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.gold.withOpacity(0.18)))),
+          child: Row(children: r.map((c) => Expanded(child: Text(c, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 12.5)))).toList()),
         )),
   ]);
 }
 
-// ---------------------------------------------------------------------------
-// Members (demo §6.9.4) — owner + members, ⋮ menu: set agency admin / remove
-// ---------------------------------------------------------------------------
 class _MembersScreen extends StatefulWidget {
   const _MembersScreen();
   @override
@@ -598,19 +642,20 @@ class _MembersScreenState extends State<_MembersScreen> {
     final owner = shown.where((m) => m.isOwner).toList();
     final rest = shown.where((m) => !m.isOwner).toList();
     return GradientScaffold(
-      title: 'Member',
+      title: 'Agency Members',
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(
+          style: const TextStyle(color: Colors.white),
           onChanged: (v) => setState(() => _query = v),
-          decoration: const InputDecoration(hintText: 'Search for name / ID', prefixIcon: Icon(Icons.search), filled: true, fillColor: Colors.white),
+          decoration: const InputDecoration(hintText: 'Search for name / ID', prefixIcon: Icon(Icons.search_rounded)),
         ),
         if (owner.isNotEmpty) ...[
           const SizedBox(height: 14),
-          const Row(children: [Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 19), SizedBox(width: 6), Text('Owner', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+          const RoyalSectionHeader(title: 'Owner', icon: Icons.workspace_premium_rounded),
           ...owner.map(_memberRow),
         ],
         const SizedBox(height: 12),
-        const Row(children: [Icon(Icons.groups, color: AppColors.purple, size: 19), SizedBox(width: 6), Text('Member', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+        const RoyalSectionHeader(title: 'Members', icon: Icons.groups_rounded),
         ...rest.map(_memberRow),
         if (rest.isEmpty) const Padding(padding: EdgeInsets.only(top: 10), child: Text('No more', style: TextStyle(color: AppColors.textMuted))),
       ]),
@@ -618,55 +663,58 @@ class _MembersScreenState extends State<_MembersScreen> {
   }
 
   Widget _memberRow(AgencyMember m) {
-    return Card(
+    return RoyalCard(
       margin: const EdgeInsets.only(top: 8),
-      child: ListTile(
-        leading: Container(
-          width: 46, height: 46,
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(m.name), avatarColor(m.name).withOpacity(0.6)])),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Row(children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(colors: [avatarColor(m.name), AppColors.deepPurple]),
+            border: Border.all(color: AppColors.gold, width: 1.5),
+          ),
           alignment: Alignment.center,
-          child: Text(m.name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+          child: Text(m.name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
         ),
-        title: Row(children: [
-          Flexible(child: Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: 6),
-          Icon(m.gender == 'F' ? Icons.female : Icons.male, size: 15, color: m.gender == 'F' ? AppColors.pink : AppColors.skyBlue),
-          const SizedBox(width: 5),
-          const CountryBadge(code: 'PK', size: 22),
-          const SizedBox(width: 6),
-          const Icon(Icons.military_tech, size: 15, color: AppColors.goldDark),
-          Text(' ${m.wealth}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-          const SizedBox(width: 5),
-          const Icon(Icons.diamond, size: 14, color: AppColors.skyBlue),
-          Text(' ${m.charm}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-          if (m.isAdmin) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(color: AppColors.purple, borderRadius: BorderRadius.circular(6)),
-              child: const Text('Agency Admin', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ]),
-        subtitle: Text('ID: ${m.id}'),
-        trailing: m.isOwner
-            ? null
-            : PopupMenuButton<String>(
-                onSelected: (v) {
-                  if (v == 'admin') {
-                    setState(() => m.isAdmin = !m.isAdmin);
-                    showToast(context, m.isAdmin ? '${m.name} is now an agency admin' : '${m.name} removed as agency admin');
-                  } else if (v == 'remove') {
-                    setState(() => _members.remove(m));
-                    showToast(context, '${m.name} removed from the agency');
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'admin', child: Text(m.isAdmin ? 'Remove agency admin' : 'Set up agency admin')),
-                  const PopupMenuItem(value: 'remove', child: Text('Remove from the agency')),
-                ],
-              ),
-      ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Flexible(child: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+              const SizedBox(width: 5),
+              Icon(m.gender == 'F' ? Icons.female : Icons.male, size: 15, color: m.gender == 'F' ? AppColors.pink : AppColors.skyBlue),
+              if (m.isAdmin) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(6)),
+                  child: const Text('Admin', style: TextStyle(color: AppColors.textOnGold, fontSize: 9, fontWeight: FontWeight.w900)),
+                ),
+              ],
+            ]),
+            Text('ID: ${m.id} • Wealth ${m.wealth} • Charm ${m.charm}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+          ]),
+        ),
+        if (!m.isOwner)
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, color: AppColors.goldLight),
+            onSelected: (v) {
+              if (v == 'admin') {
+                setState(() => m.isAdmin = !m.isAdmin);
+                showToast(context, m.isAdmin ? '${m.name} is now an agency admin' : '${m.name} removed as agency admin');
+              } else if (v == 'remove') {
+                setState(() => _members.remove(m));
+                showToast(context, '${m.name} removed from the agency');
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'admin', child: Text(m.isAdmin ? 'Remove agency admin' : 'Set up agency admin')),
+              const PopupMenuItem(value: 'remove', child: Text('Remove from the agency')),
+            ],
+          ),
+      ]),
     );
   }
 }

@@ -59,9 +59,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 Expanded(child: Text(e.title, style: TextStyle(color: dark ? Colors.white : AppColors.textDark, fontSize: 17, fontWeight: FontWeight.w700))),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 16),
+                    const Icon(Icons.monetization_on, color: AppColors.goldLight, size: 16),
                     const SizedBox(width: 4),
                     Text(fmtMoney(state.coins), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                   ]),

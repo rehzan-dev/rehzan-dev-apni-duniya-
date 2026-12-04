@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
 import 'state/app_state.dart';
+import 'widgets/royal_ui.dart';
 import 'screens/auth_screens.dart';
 import 'screens/home_screen.dart';
 import 'screens/events_screen.dart';
@@ -27,11 +28,8 @@ class ApniDuniyaApp extends StatelessWidget {
       title: 'Apni Duniya',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      // Phone-width column on wide screens (web/tablet): the app is
-      // designed for phones; without this the layouts stretch and look
-      // empty on desktop-width viewports. No effect on phones.
       builder: (context, child) => ColoredBox(
-        color: AppColors.deepPurple,
+        color: AppColors.midnightIndigo,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
@@ -44,6 +42,8 @@ class ApniDuniyaApp extends StatelessWidget {
   }
 }
 
+/// Splash Screen matched to 01-splash.webp: ornate gold frame, AD crown emblem,
+/// embossed "Apni Duniya" title, Connect · Chat · Enjoy ribbon, and Earning App pill.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
   @override
@@ -71,43 +71,100 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 110, height: 110,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: AppColors.goldGradient,
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 18, offset: const Offset(0, 8))],
+      body: RoyalBackground(
+        showGoldFrame: true,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: Column(
+              children: [
+                const Spacer(flex: 2),
+                const AdCrownLogo(size: 126),
+                const SizedBox(height: 18),
+                ShaderMask(
+                  shaderCallback: (b) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, Color(0xFFFFEE9C), Color(0xFFF5C542)],
+                  ).createShader(b),
+                  child: const Text(
+                    'Apni Duniya',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 40,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
+                      shadows: [Shadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, 4))],
+                    ),
+                  ),
                 ),
-                child: const Icon(Icons.workspace_premium, size: 62, color: AppColors.deepPurple),
-              ),
-              const SizedBox(height: 22),
-              const Text('APNI DUNIYA', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 2)),
-              const SizedBox(height: 6),
-              const Text('Connect · Chat · Enjoy', style: TextStyle(color: AppColors.goldLight, fontSize: 14, letterSpacing: 2)),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(16)),
-                child: const Text('EARNING APP', style: TextStyle(color: AppColors.deepPurple, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 2)),
-              ),
-              const SizedBox(height: 34),
-              const CircularProgressIndicator(color: AppColors.gold),
-            ],
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.92),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.gold, width: 1.6),
+                  ),
+                  child: const Text(
+                    'Connect  •  Chat  •  Enjoy',
+                    style: TextStyle(color: AppColors.royalBlue, fontSize: 13.5, fontWeight: FontWeight.w800, letterSpacing: 0.6),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.cardGlassGradient,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.gold, width: 1.3),
+                  ),
+                  child: const Text(
+                    'New Chat and Enjoy Life',
+                    style: TextStyle(color: AppColors.goldLight, fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const RoyalRibbon(
+                  text: 'Earning App',
+                  leadingIcon: Icons.favorite,
+                  trailingIcon: Icons.favorite,
+                ),
+                const Spacer(flex: 2),
+                // 3 glowing dots matching 01-splash.webp
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _dot(AppColors.pink),
+                    const SizedBox(width: 10),
+                    _dot(AppColors.goldBright),
+                    const SizedBox(width: 10),
+                    _dot(AppColors.skyBlue),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _dot(Color c) => Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(
+          color: c,
+          shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: c.withOpacity(0.7), blurRadius: 8, spreadRadius: 1)],
+        ),
+      );
 }
 
-/// Main shell with bottom navigation: My Home / Event / Message / Me.
-/// Shows a floating mini-bar while a room is minimised (background mode).
+/// Main shell with Royal gold-bordered bottom dock: My Home / Event / Message / Me.
+/// Shows a floating royal mini-bar while a room is minimised (background mode).
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
   @override
@@ -127,44 +184,100 @@ class _MainShellState extends State<MainShell> {
       const MeScreen(),
     ];
     return Scaffold(
+      backgroundColor: AppColors.deepPurple,
       body: IndexedStack(index: _tab, children: pages),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (state.activeRoom != null && state.roomMinimised)
-            Material(
-              color: AppColors.deepPurple,
+            Container(
+              decoration: BoxDecoration(
+                gradient: AppColors.cardMagentaGradient,
+                border: const Border(top: BorderSide(color: AppColors.gold, width: 1.5)),
+              ),
               child: ListTile(
                 dense: true,
-                leading: const Icon(Icons.mic, color: AppColors.gold),
-                title: Text(state.activeRoom!.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-                subtitle: const Text('Room is live in background', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                leading: const Icon(Icons.mic, color: AppColors.goldBright),
+                title: Text(state.activeRoom!.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+                subtitle: const Text('Room is live in background', style: TextStyle(color: AppColors.goldLight, fontSize: 11)),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(icon: const Icon(Icons.open_in_full, color: Colors.white), onPressed: () {
-                    state.roomMinimised = false;
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
-                  }),
-                  IconButton(icon: const Icon(Icons.call_end, color: Colors.redAccent), onPressed: () => state.leaveRoom()),
+                  IconButton(
+                    icon: const Icon(Icons.open_in_full, color: AppColors.goldLight),
+                    onPressed: () {
+                      state.roomMinimised = false;
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
+                    },
+                  ),
+                  IconButton(icon: const Icon(Icons.call_end, color: AppColors.danger), onPressed: () => state.leaveRoom()),
                 ]),
               ),
             ),
-          NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            backgroundColor: Colors.white,
-            indicatorColor: AppColors.gold.withOpacity(0.35),
-            destinations: [
-              const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home, color: AppColors.purple), label: 'My Home'),
-              const NavigationDestination(icon: Icon(Icons.celebration_outlined), selectedIcon: Icon(Icons.celebration, color: AppColors.purple), label: 'Event'),
-              NavigationDestination(
-                icon: Badge(isLabelVisible: state.unreadMessages > 0, label: Text('${state.unreadMessages}'), child: const Icon(Icons.chat_bubble_outline)),
-                selectedIcon: const Icon(Icons.chat_bubble, color: AppColors.purple),
-                label: 'Message',
+          Container(
+            decoration: const BoxDecoration(
+              gradient: AppColors.navBarGradient,
+              border: Border(top: BorderSide(color: AppColors.gold, width: 1.8)),
+              boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, -3))],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(
+                  children: [
+                    _navItem(0, Icons.home_rounded, 'My Home'),
+                    _navItem(1, Icons.card_giftcard_rounded, 'Event'),
+                    _navItem(2, Icons.chat_bubble_rounded, 'Message', badge: state.unreadMessages),
+                    _navItem(3, Icons.person_rounded, 'Me'),
+                  ],
+                ),
               ),
-              const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: AppColors.purple), label: 'Me'),
-            ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _navItem(int index, IconData icon, String label, {int badge = 0}) {
+    final active = _tab == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _tab = index),
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          decoration: active
+              ? BoxDecoration(
+                  gradient: AppColors.goldGradient,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.goldLight, width: 1.2),
+                  boxShadow: [BoxShadow(color: AppColors.gold.withOpacity(0.4), blurRadius: 10)],
+                )
+              : null,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Badge(
+                isLabelVisible: badge > 0,
+                backgroundColor: AppColors.pink,
+                label: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                child: Icon(icon, size: 22, color: active ? AppColors.textOnGold : AppColors.goldLight),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: active ? FontWeight.w900 : FontWeight.w600,
+                  color: active ? AppColors.textOnGold : Colors.white.withOpacity(0.88),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

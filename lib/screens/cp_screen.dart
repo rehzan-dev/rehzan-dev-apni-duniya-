@@ -54,7 +54,7 @@ class _CpScreenState extends State<CpScreen> {
         // Centre art
         Container(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
+          decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
           child: Column(children: [
             Container(
               width: 74, height: 74,
@@ -82,7 +82,7 @@ class _CpScreenState extends State<CpScreen> {
           Expanded(
             child: TextField(
               controller: _searchCtrl,
-              decoration: const InputDecoration(hintText: 'Search by User ID', prefixIcon: Icon(Icons.search), filled: true, fillColor: Colors.white),
+              decoration: const InputDecoration(hintText: 'Search by User ID', prefixIcon: Icon(Icons.search), filled: true, fillColor: AppColors.cardDeep),
             ),
           ),
           const SizedBox(width: 10),
@@ -129,7 +129,7 @@ class _CpScreenState extends State<CpScreen> {
   Widget _partnerCard(AppUser u, bool mine) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.pink.withOpacity(0.3))),
+      decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
       child: Column(children: [
         UserAvatar(user: u, size: 58, showFrame: true),
         const SizedBox(height: 7),
@@ -153,9 +153,9 @@ class _CpScreenState extends State<CpScreen> {
   Widget _emptyCard() {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withOpacity(0.2))),
+      decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
       child: const Column(children: [
-        CircleAvatar(radius: 29, backgroundColor: Color(0xFFF3E5F5), child: Icon(Icons.person_add, color: AppColors.purple)),
+        CircleAvatar(radius: 29, backgroundColor: AppColors.royalIndigo, child: Icon(Icons.person_add, color: AppColors.purple)),
         SizedBox(height: 7),
         Text('No Partner', style: TextStyle(fontWeight: FontWeight.w800)),
         SizedBox(height: 4),
@@ -169,7 +169,7 @@ class _CpScreenState extends State<CpScreen> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
+        decoration: BoxDecoration(gradient: AppColors.cardGlassGradient, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.75), width: 1.4)),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, color: AppColors.pink, size: 19),
           const SizedBox(width: 7),
@@ -237,7 +237,7 @@ class _CpScreenState extends State<CpScreen> {
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.favorite, color: AppColors.pink),
           SizedBox(width: 8),
-          Icon(Icons.monetization_on, color: AppColors.goldDark),
+          Icon(Icons.monetization_on, color: AppColors.goldLight),
           SizedBox(width: 4),
           Text('60,000', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
         ]),

@@ -38,7 +38,7 @@ class _SearchScreenState extends State<SearchScreen> {
               child: ListTile(
                 leading: UserAvatar(user: u, size: 44),
                 title: Row(children: [Text(u.name, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(width: 6), LevelChip(level: u.level)]),
-                subtitle: Text('ID: ${u.id} · ⭐ ${formatCount(u.points)} points'),
+                subtitle: Text('ID: ${u.id} · ${formatCount(u.points)} points'),
                 trailing: IconButton(icon: const Icon(Icons.chat, color: AppColors.purple), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peer: u)))),
               ),
             )),

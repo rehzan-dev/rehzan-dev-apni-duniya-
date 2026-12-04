@@ -40,7 +40,7 @@ class VipScreen extends StatelessWidget {
                 leading: CircleAvatar(backgroundColor: AppColors.purple, child: Text('${t['level']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
                 title: Text(t['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text('30 days · frame + entry effect + badge'),
-                trailing: GoldButton(label: '🪙 ${t['coins']}', onPressed: () {
+                trailing: GoldButton(label: '${t['coins']} coins', icon: Icons.monetization_on, onPressed: () {
                   final err = state.activateVip(t['level'] as int, t['coins'] as int);
                   showToast(context, err ?? '${t['name']} activated for 30 days');
                 }),

@@ -36,7 +36,7 @@ class MeScreen extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text('ID: ${me.id} · ${me.countryName}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                 const SizedBox(height: 5),
-                Row(children: [LevelChip(level: me.level), const SizedBox(width: 6), Text('⭐ ${me.points} points', style: const TextStyle(color: Colors.white70, fontSize: 12))]),
+                Row(children: [LevelChip(level: me.level), const SizedBox(width: 6), const Icon(Icons.star, color: AppColors.gold, size: 13), Text(' ${me.points} points', style: const TextStyle(color: Colors.white70, fontSize: 12))]),
               ])),
               IconButton(icon: const Icon(Icons.edit, color: Colors.white), onPressed: () => _editProfile(context, state)),
             ]),

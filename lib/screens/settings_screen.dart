@@ -102,7 +102,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _confirmDelete(BuildContext context, AppState state) {
     showDialog(context: context, builder: (ctx) => AlertDialog(
       title: const Text('Delete account?'),
-      content: const Text('Your account, coins, diamonds and data will be permanently deleted after 7 days. If you log in again within 7 days you can cancel the deletion.'),
+      content: const Text('Your account, coins, points and data will be permanently deleted after 7 days. If you log in again within 7 days you can cancel the deletion.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Keep my account')),
         TextButton(onPressed: () { state.requestAccountDeletion(); Navigator.pop(ctx); showToast(context, 'Deletion requested — permanent after 7 days'); }, child: const Text('Delete', style: TextStyle(color: AppColors.danger))),

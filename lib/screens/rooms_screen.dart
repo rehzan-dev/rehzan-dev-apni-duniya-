@@ -125,7 +125,7 @@ class _RoomsScreenState extends State<RoomsScreen> with SingleTickerProviderStat
         const ListTile(leading: Icon(Icons.lock, color: AppColors.purple), title: Text('Privacy'), subtitle: Text('Public room'), trailing: Icon(Icons.chevron_right)),
       ])),
       const SizedBox(height: 12),
-      const Text('🕘 Recently Visited', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+      const Text('Recently Visited', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
       const SizedBox(height: 8),
       ...state.allRooms.take(3).map((r) => Card(
             margin: const EdgeInsets.only(bottom: 8),

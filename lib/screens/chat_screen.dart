@@ -28,7 +28,7 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(children: [
         Expanded(
           child: msgs.isEmpty
-              ? const Center(child: Text('Say hello to start the chat 👋', style: TextStyle(color: AppColors.textMuted)))
+              ? const Center(child: Text('Say hello to start the chat', style: TextStyle(color: AppColors.textMuted)))
               : ListView.builder(
                   padding: const EdgeInsets.all(14),
                   itemCount: msgs.length,
@@ -54,7 +54,7 @@ class _ChatScreenState extends State<ChatScreen> {
           color: Colors.white,
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
           child: Row(children: [
-            IconButton(icon: const Icon(Icons.emoji_emotions_outlined, color: AppColors.textMuted), onPressed: () => showToast(context, 'Emoji picker')),
+            IconButton(icon: const Icon(Icons.image_outlined, color: AppColors.textMuted), onPressed: () => showToast(context, 'Gallery')),
             Expanded(child: TextField(controller: _ctrl, decoration: const InputDecoration(hintText: 'Type a message...', fillColor: AppColors.bgSoft))),
             IconButton(
               icon: const Icon(Icons.send, color: AppColors.purple),

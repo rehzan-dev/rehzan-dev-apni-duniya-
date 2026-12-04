@@ -22,7 +22,7 @@ class PkScreen extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20)),
           child: Column(children: [
-            const Text('⚔️ LIVE PK', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+            const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.flash_on, color: AppColors.gold, size: 18), SizedBox(width: 6), Text('LIVE PK', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, letterSpacing: 1.5))]),
             const SizedBox(height: 14),
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               if (a != null) _fighter(a.name, a),
@@ -54,7 +54,7 @@ class PkScreen extends StatelessWidget {
         ...state.users.take(3).map((u) => Card(margin: const EdgeInsets.only(bottom: 8), child: ListTile(
               leading: UserAvatar(user: u, size: 40),
               title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('⭐ ${formatCount(u.points)} points contributed'),
+              subtitle: Text('${formatCount(u.points)} points contributed'),
             ))),
       ]),
     );

@@ -3,11 +3,16 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
-import 'wallet_screen.dart';
+import 'recharge_center_screen.dart';
 import 'agency_screen.dart';
 import 'settings_screen.dart';
 import 'vip_screen.dart';
 import 'auth_screens.dart';
+import 'mall_screen.dart';
+import 'honor_screen.dart';
+import 'levels_screen.dart';
+import 'cp_screen.dart';
+import 'profile_settings_screen.dart';
 
 /// Me / Profile section (Structure Module N).
 class MeScreen extends StatelessWidget {
@@ -38,14 +43,14 @@ class MeScreen extends StatelessWidget {
                 const SizedBox(height: 5),
                 Row(children: [LevelChip(level: me.level), const SizedBox(width: 6), const Icon(Icons.star, color: AppColors.gold, size: 13), Text(' ${me.points} points', style: const TextStyle(color: Colors.white70, fontSize: 12))]),
               ])),
-              IconButton(icon: const Icon(Icons.edit, color: Colors.white), onPressed: () => _editProfile(context, state)),
+              IconButton(icon: const Icon(Icons.edit, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileSettingsScreen()))),
             ]),
           ),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            _stat('Following', '${me.following + 248}'),
-            _stat('Followers', '${me.followers + 1256}'),
-            _stat('Visitors', '3.2K'),
-            _stat('Gifts', '842'),
+            _stat('Following', '${me.following}'),
+            _stat('Followers', '${me.followers}'),
+            _stat('Visitors', '0'),
+            _stat('Gifts', '${state.ledger.where((e) => e.type.name == 'giftSent').length}'),
           ]),
           const SizedBox(height: 10),
           Expanded(
@@ -75,19 +80,19 @@ class MeScreen extends StatelessWidget {
                 Card(child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                    _shortcut(context, Icons.monetization_on, 'Recharge', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),
-                    _shortcut(context, Icons.storefront, 'Mall', () => showToast(context, 'Mall — frames, entry effects & badges (VIP section)')),
+                    _shortcut(context, Icons.monetization_on, 'Recharge', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RechargeCenterScreen()))),
+                    _shortcut(context, Icons.storefront, 'Mall', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MallScreen()))),
                     _shortcut(context, Icons.task_alt, 'Task', () => showToast(context, 'Task Center — daily tasks & rewards')),
-                    _shortcut(context, Icons.emoji_events, 'Honor', () => showToast(context, 'Honor Wall — your titles & achievements')),
+                    _shortcut(context, Icons.emoji_events, 'Honor', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HonorScreen()))),
                   ]),
                 )),
                 const SizedBox(height: 12),
                 Card(child: Column(children: [
-                  _menu(context, Icons.bar_chart, 'Level', 'Wealth Lv.${me.wealthLevel} · Charm Lv.${me.charmLevel}', () => _levelSheet(context)),
+                  _menu(context, Icons.bar_chart, 'Level', 'Wealth Lv.${me.wealthLevel} · Charm Lv.${me.charmLevel}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen()))),
                   _menu(context, Icons.groups, 'Agency', me.isAgencyOwner ? 'My agency dashboard' : 'Join an agency', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen()))),
                   _menu(context, Icons.mic, 'Host Center', 'My host record & earnings', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen(hostOnly: true)))),
                   _menu(context, Icons.family_restroom, 'Family', 'My family', () => showToast(context, 'Family — create or join a family')),
-                  _menu(context, Icons.favorite, 'Relationship (CP)', 'My CP & relationship', () => showToast(context, 'CP — send a CP request from a user profile')),
+                  _menu(context, Icons.favorite, 'Relationship (CP)', 'My CP & relationship', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CpScreen()))),
                   _menu(context, Icons.person_add, 'Invite Friends', 'Earn rewards for invites', () => showToast(context, 'Your invite link has been copied')),
                 ])),
                 const SizedBox(height: 12),
@@ -128,35 +133,6 @@ class MeScreen extends StatelessWidget {
         onTap: onTap,
       );
 
-  void _editProfile(BuildContext context, AppState state) {
-    final ctrl = TextEditingController(text: state.currentUser!.name);
-    showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Edit Profile'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Profile Name')),
-        const SizedBox(height: 8),
-        ListTile(leading: const Icon(Icons.photo_camera), title: const Text('Change Profile Photo'), onTap: () => showToast(context, 'Photo upload connects to storage in production build')),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        TextButton(onPressed: () {
-          state.renameUser(ctrl.text);
-          Navigator.pop(ctx);
-        }, child: const Text('Save')),
-      ],
-    ));
-  }
 
-  void _levelSheet(BuildContext context) {
-    showModalBottomSheet(context: context, builder: (ctx) => const Padding(
-      padding: EdgeInsets.all(20),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('My Levels', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-        SizedBox(height: 10),
-        ListTile(leading: Icon(Icons.star, color: AppColors.goldDark), title: Text('User Level'), subtitle: Text('Grows with points from gifts, tasks and events')),
-        ListTile(leading: Icon(Icons.diamond, color: AppColors.violet), title: Text('Wealth Level'), subtitle: Text('Grows with recharges and gifts sent')),
-        ListTile(leading: Icon(Icons.favorite, color: Colors.pink), title: Text('Charm Level'), subtitle: Text('Grows with gifts received')),
-      ]),
-    ));
-  }
+
 }

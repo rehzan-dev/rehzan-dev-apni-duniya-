@@ -4,9 +4,15 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../models/models.dart';
 import '../data/seed.dart';
+import '../data/demo_data.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
 import 'wallet_screen.dart';
+import 'room_settings_screen.dart';
+import 'room_tools_screen.dart';
+import 'gift_boxes_screen.dart';
+import 'music_screen.dart';
+import 'event_detail_screen.dart';
 
 /// Voice Room — the core module (Structure Module D).
 /// Seat rules enforced by AppState: take/leave seat, host lock, host/self
@@ -34,12 +40,21 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     final me = state.currentUser!;
     final mySeat = state.seats.where((s) => s.user?.id == me.id).firstOrNull;
 
+    final bg = roomBackgrounds[state.roomBgIndex[room.id] ?? 0].$2;
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+        decoration: BoxDecoration(gradient: LinearGradient(colors: bg, begin: Alignment.topCenter, end: Alignment.bottomCenter)),
         child: SafeArea(
           child: Stack(children: [
-            Column(children: [
+            // Scrollable when the screen is short (small phones / wide
+            // viewports) so the bottom action bar is always reachable;
+            // fills the height when there is room (chat area expands).
+            Positioned.fill(
+              child: LayoutBuilder(builder: (ctx, c) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: c.maxHeight),
+                      child: IntrinsicHeight(
+                        child: Column(children: [
               // Header
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
@@ -55,6 +70,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     Text('ID: ${room.id} · ${room.online} online · ${room.seatCount} mics', style: const TextStyle(color: Colors.white70, fontSize: 11)),
                   ])),
                   IconButton(icon: const Icon(Icons.share, color: Colors.white), onPressed: () => showToast(context, 'Room link copied')),
+                  if (state.iAmHost)
+                    IconButton(icon: const Icon(Icons.settings, color: Colors.white), tooltip: 'Room Settings', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomSettingsScreen()))),
                   IconButton(icon: const Icon(Icons.call_end, color: Colors.redAccent), tooltip: 'Leave room', onPressed: () async {
                     await state.leaveRoom();
                     if (context.mounted) Navigator.pop(context);
@@ -134,7 +151,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     ),
                   ),
                   IconButton(icon: const Icon(Icons.send, color: AppColors.gold), onPressed: () => _sendChat(state)),
-                  IconButton(icon: const Icon(Icons.sports_esports, color: Colors.white), onPressed: () => showToast(context, 'Games — names to be confirmed by client')),
+                  IconButton(icon: const Icon(Icons.music_note, color: Colors.white), tooltip: 'My Music', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MusicScreen()))),
+                  IconButton(icon: const Icon(Icons.apps, color: Colors.white), tooltip: 'Room Tools', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomToolsScreen()))),
                   InkWell(
                     onTap: () => _giftPanel(context, state),
                     child: Container(
@@ -145,7 +163,51 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   ),
                 ]),
               ),
-            ]),
+                        ]),
+                      ),
+                    ),
+                  )),
+            ),
+            // Floating side cards (demo §3.1): Weekly Event + Coins chest
+            Positioned(
+              right: 8,
+              top: MediaQuery.of(context).size.height * 0.34,
+              child: Column(children: [
+                InkWell(
+                  onTap: () {
+                    final def = eventCatalog.firstWhere((x) => x.key == 'weekly_star');
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(event: def)));
+                  },
+                  child: Container(
+                    width: 62,
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                    decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(12)),
+                    child: const Column(children: [
+                      Icon(Icons.emoji_events, color: AppColors.deepPurple, size: 19),
+                      SizedBox(height: 2),
+                      Text('WEEKLY EVENT', textAlign: TextAlign.center, style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: AppColors.deepPurple)),
+                      Text('Join Now', style: TextStyle(fontSize: 8.5, color: AppColors.deepPurple)),
+                    ]),
+                  ),
+                ),
+                if (state.roomRewardEnabled[room.id] ?? true) ...[
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => showToast(context, 'Room Reward — official weekend reward only. Coins sent by Apni Duniya appear here.'),
+                    child: Container(
+                      width: 62,
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                      child: const Column(children: [
+                        Icon(Icons.card_giftcard, color: AppColors.gold, size: 19),
+                        SizedBox(height: 2),
+                        Text('COINS', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Colors.white)),
+                      ]),
+                    ),
+                  ),
+                ],
+              ]),
+            ),
             if (_showAnim && _animGift != null)
               Positioned.fill(
                 child: Container(
@@ -265,6 +327,15 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           Row(children: [
             const Text('Send Gift to ', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             Text(_giftTarget!.name, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.purple, fontSize: 16)),
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: () { Navigator.pop(ctx); Navigator.push(context, MaterialPageRoute(builder: (_) => const GiftBoxesScreen())); },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(gradient: AppColors.pinkGradient, borderRadius: BorderRadius.circular(11)),
+                child: const Text('Gift Boxes', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+              ),
+            ),
             const Spacer(),
             InkWell(
               onTap: () { Navigator.pop(ctx); Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())); },

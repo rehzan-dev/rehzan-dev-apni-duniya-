@@ -5,10 +5,12 @@ import '../state/app_state.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
 import 'rooms_screen.dart';
+import 'room_grid_screen.dart';
+import '../data/demo_data.dart';
 import 'voice_room_screen.dart';
 import 'notifications_screen.dart';
 import 'search_screen.dart';
-import 'wallet_screen.dart';
+import 'recharge_center_screen.dart';
 import 'pk_screen.dart';
 
 /// Home / My Home (Structure Module B) + Rooms discovery (Module C).
@@ -19,8 +21,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String _tab = 'Hot';
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -28,10 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (me == null) return const SizedBox();
     final seller = state.users.first;
 
-    List<Room> rooms = List.of(state.allRooms);
-    if (_tab == 'Hot') rooms.sort((a, b) => b.online.compareTo(a.online));
-    if (_tab == 'New') rooms = rooms.reversed.toList();
-    if (_tab == 'Country') rooms = rooms.where((r) => r.countryName == me.countryName).toList();
+    List<Room> rooms = List.of(state.allRooms)..sort((a, b) => b.online.compareTo(a.online));
 
     return Container(
       decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
@@ -76,11 +73,11 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
               child: Row(children: [
-                _balancePill(context, Icons.monetization_on, AppColors.gold, '${formatCount(state.coins)} Coins'),
-                const SizedBox(width: 10),
-                _balancePill(context, Icons.diamond, AppColors.skyBlue, '${formatCount(state.diamonds)} Points'),
-                const Spacer(),
-                GoldButton(label: 'Recharge', icon: Icons.add, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),
+                Expanded(child: _balancePill(context, Icons.monetization_on, AppColors.gold, '${formatCount(state.coins)} Coins')),
+                const SizedBox(width: 8),
+                Expanded(child: _balancePill(context, Icons.diamond, AppColors.skyBlue, '${formatCount(state.diamonds)} Points')),
+                const SizedBox(width: 8),
+                GoldButton(label: 'Recharge', icon: Icons.add, compact: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RechargeCenterScreen()))),
               ]),
             ),
             // Search bar
@@ -115,19 +112,32 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 12),
                     // Coin seller card
                     Card(
-                      child: ListTile(
-                        leading: UserAvatar(user: seller, size: 42),
-                        title: Row(children: [
-                          Text(seller.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(6)),
-                            child: const Text('COIN SELLER', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.deepPurple)),
-                          ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(children: [
+                          Row(children: [
+                            UserAvatar(user: seller, size: 42),
+                            const SizedBox(width: 10),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Row(children: [
+                                Flexible(child: Text(seller.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15), overflow: TextOverflow.ellipsis)),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(6)),
+                                  child: const Text('COIN SELLER', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.deepPurple)),
+                                ),
+                              ]),
+                              const SizedBox(height: 2),
+                              const Text('03007715069', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, letterSpacing: 0.4), softWrap: false),
+                            ])),
+                          ]),
+                          const SizedBox(height: 8),
+                          Row(children: [
+                            const Expanded(child: Text('Official coin seller', style: TextStyle(color: AppColors.textMuted, fontSize: 12))),
+                            GoldButton(label: 'Recharge', compact: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RechargeCenterScreen()))),
+                          ]),
                         ]),
-                        subtitle: const Text('03007715069 • Official coin seller'),
-                        trailing: GoldButton(label: 'Recharge', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -141,44 +151,36 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    // Category tabs
-                    Row(children: ['Hot', 'New', 'Country', 'Game'].map((t) {
-                      final selected = _tab == t;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(t),
-                          selected: selected,
-                          selectedColor: AppColors.purple,
-                          labelStyle: TextStyle(color: selected ? Colors.white : AppColors.textDark, fontWeight: FontWeight.w600),
-                          onSelected: (_) {
-                            if (t == 'Game') {
-                              showToast(context, 'Games module — game names to be confirmed by client');
-                            } else {
-                              setState(() => _tab = t);
-                            }
-                          },
-                        ),
-                      );
-                    }).toList()),
+                    // Category buttons (demo §1: Hot / New / Country open
+                    // their own room pages; Game awaits the client's list)
+                    Row(children: [
+                      _categoryButton(context, Icons.local_fire_department, 'Hot', AppColors.pink, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomGridScreen(title: 'Hot Rooms', rooms: hotRooms)))),
+                      _categoryButton(context, Icons.star, 'New', AppColors.goldDark, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomGridScreen(title: 'New Rooms', rooms: newRooms)))),
+                      _categoryButton(context, Icons.public, 'Country', AppColors.royalBlue, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomGridScreen(title: 'Country Rooms', rooms: null, countryMode: true)))),
+                      _categoryButton(context, Icons.sports_esports, 'Game', AppColors.violet, () => showToast(context, 'Games module — game names to be confirmed by client')),
+                    ]),
                     const SizedBox(height: 8),
                     // Top users
                     const Text('Top Users', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                     const SizedBox(height: 8),
                     SizedBox(
-                      height: 92,
+                      height: 106,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: state.users.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        separatorBuilder: (_, __) => const SizedBox(width: 10),
                         itemBuilder: (_, i) {
                           final u = state.users[i];
-                          return Column(children: [
-                            UserAvatar(user: u, size: 50, showFrame: i < 3),
-                            const SizedBox(height: 4),
-                            SizedBox(width: 64, child: Text(u.name, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))),
-                            Text('${formatCount(u.points)} points', style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
-                          ]);
+                          return SizedBox(
+                            width: 72,
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              UserAvatar(user: u, size: 50, showFrame: i < 3),
+                              const SizedBox(height: 5),
+                              Text(u.name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 1),
+                              Text('${formatCount(u.points)} points', style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                            ]),
+                          );
                         },
                       ),
                     ),
@@ -233,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(room.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
           Text('${room.online} listening • ${room.category}', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
         ])),
-        GoldButton(label: 'Join Room', onPressed: () async {
+        GoldButton(label: 'Join Room', compact: true, onPressed: () async {
           await context.read<AppState>().enterRoom(room);
           if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
         }),
@@ -241,14 +243,34 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _categoryButton(BuildContext context, IconData icon, String label, Color color, VoidCallback onTap) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withOpacity(0.35))),
+            child: Column(children: [
+              Icon(icon, color: color, size: 21),
+              const SizedBox(height: 3),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _balancePill(BuildContext context, IconData icon, Color color, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white38)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, color: color, size: 16),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+        Flexible(child: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5), overflow: TextOverflow.ellipsis)),
       ]),
     );
   }

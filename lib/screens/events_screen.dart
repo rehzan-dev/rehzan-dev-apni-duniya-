@@ -4,6 +4,8 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import '../data/demo_data.dart';
+import 'event_detail_screen.dart';
 
 /// Events & Community page with Events / Moments / Broadcast tabs
 /// (Structure Modules H & I).
@@ -57,49 +59,70 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
   }
 
   Widget _eventsTab(BuildContext context) {
-    final state = context.watch<AppState>();
+    final featured = eventCatalog.take(8).toList();
+    final festivals = eventCatalog.skip(8).take(4).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
+      Row(children: [
+        Expanded(child: _quickButton(context, Icons.campaign, 'Official', 'Global Broadcast', () => _tabs.animateTo(2))),
+        const SizedBox(width: 10),
+        Expanded(child: _quickButton(context, Icons.mic, 'Room', 'Room Activities', () {
+          final def = eventCatalog.firstWhere((x) => x.key == 'room_activities');
+          Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(event: def)));
+        })),
+      ]),
+      const SizedBox(height: 16),
       const Text('Featured Events · Celebrate · Compete · Win', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
       const SizedBox(height: 10),
-      ...state.events.map((e) => Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              leading: Icon(_eventIcon(e.kind), color: AppColors.purple),
-              title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(e.subtitle),
-              trailing: GoldButton(label: 'Join', onPressed: () => _eventDetails(context, e)),
-            ),
-          )),
-      const SizedBox(height: 8),
-      const Text('Festival Calendar', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-      const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: ['Eid Celebration', 'Christmas', 'Diwali', 'Ramadan Special', 'New Year', 'More Festivals']
-          .map((f) => Chip(avatar: const Icon(Icons.event, size: 16), label: Text(f))).toList()),
-      const SizedBox(height: 14),
-      const Text('Event Rewards', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-      const SizedBox(height: 8),
-      const Card(child: ListTile(leading: Icon(Icons.card_giftcard, color: AppColors.goldDark), title: Text('Top winners receive coins, profile frames and special badges'), subtitle: Text('Rewards are set per event by admin'))),
-      const Card(child: ListTile(leading: Icon(Icons.monetization_on, color: AppColors.goldDark), title: Text('My Monthly Recharge'), subtitle: Text('Recharge this month to unlock Recharge Rewards tiers'))),
+      ...featured.map((e) => _eventBanner(context, e)),
+      const SizedBox(height: 10),
+      const Text('Festival Events · Celebrations around the world', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      const SizedBox(height: 10),
+      ...festivals.map((e) => _eventBanner(context, e)),
     ]);
   }
 
-  IconData _eventIcon(String kind) => switch (kind) {
-        'festival' => Icons.celebration,
-        'cp' => Icons.favorite,
-        'lucky' => Icons.star,
-        'recharge' => Icons.monetization_on,
-        _ => Icons.emoji_events,
-      };
+  Widget _quickButton(BuildContext context, IconData icon, String title, String sub, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+        child: Row(children: [
+          Icon(icon, color: AppColors.purple, size: 21),
+          const SizedBox(width: 9),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+            Text(sub, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+          ]),
+        ]),
+      ),
+    );
+  }
 
-  void _eventDetails(BuildContext context, AppEvent e) {
-    showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: Text(e.title),
-      content: Text('${e.subtitle}\n\nEnds: ${e.endsAt.day}/${e.endsAt.month}/${e.endsAt.year}\n\nJoin the event and take part from voice rooms. Winners are announced on the leaderboard.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
-        TextButton(onPressed: () { Navigator.pop(ctx); showToast(context, 'You joined ${e.title}'); }, child: const Text('Join Event')),
-      ],
-    ));
+  Widget _eventBanner(BuildContext context, EventDef e) {
+    return InkWell(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(event: e))),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: e.themeColors),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.gold.withOpacity(0.55)),
+          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))],
+        ),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(e.tag, style: TextStyle(color: e.theme == 'pink' ? AppColors.textDark : Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 3),
+            Text(e.title, style: TextStyle(color: e.theme == 'pink' ? AppColors.textDark : Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
+            const SizedBox(height: 3),
+            Text(e.subtitle, style: TextStyle(color: e.theme == 'pink' ? AppColors.textDark.withOpacity(0.75) : Colors.white70, fontSize: 12)),
+          ])),
+          Icon(e.icon, color: AppColors.gold, size: 42),
+        ]),
+      ),
+    );
   }
 
   Widget _momentsTab(BuildContext context) {
@@ -223,15 +246,37 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
         decoration: const InputDecoration(hintText: 'Write a global broadcast message...'),
         onChanged: (_) => setState(() {}),
       ),
+      const Text('Cost: 500 coins per broadcast · max 240 characters', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+      const SizedBox(height: 8),
       Align(
         alignment: Alignment.centerRight,
         child: GoldButton(label: 'Send Broadcast', onPressed: () {
-          if (_broadcastCtrl.text.trim().isEmpty) return;
-          context.read<AppState>().notifications.insert(0, AppNotification(
-              'n${DateTime.now().millisecondsSinceEpoch}', 'Global Broadcast', _broadcastCtrl.text.trim(), DateTime.now()));
-          _broadcastCtrl.clear();
-          showToast(context, 'Broadcast sent to all users');
-          setState(() {});
+          final text = _broadcastCtrl.text.trim();
+          if (text.isEmpty) {
+            showToast(context, 'Please write a broadcast message first.');
+            return;
+          }
+          showDialog(context: context, builder: (ctx) => AlertDialog(
+            title: const Text('Confirm Global Broadcast'),
+            content: const Text('Your message will be sent to all Apni Duniya users. Cost: 500 coins. Continue?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              TextButton(onPressed: () {
+                Navigator.pop(ctx);
+                final st = context.read<AppState>();
+                final err = st.spendCoins(500, 'Global Broadcast');
+                if (err != null) {
+                  showToast(context, err);
+                  return;
+                }
+                st.notifications.insert(0, AppNotification(
+                    'n${DateTime.now().millisecondsSinceEpoch}', 'Global Broadcast', text, DateTime.now()));
+                _broadcastCtrl.clear();
+                showToast(context, 'Broadcast sent to all users');
+                setState(() {});
+              }, child: const Text('Confirm - 500')),
+            ],
+          ));
         }),
       ),
     ]);

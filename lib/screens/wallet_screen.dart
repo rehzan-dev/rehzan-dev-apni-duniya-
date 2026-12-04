@@ -50,11 +50,11 @@ class WalletScreen extends StatelessWidget {
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 28),
-                  Text(formatCount(p['coins']!), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  Text(fmtMoney(p['coins']!), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const Text('coins', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                   const SizedBox(height: 4),
                   Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(10)),
-                      child: Text('Rs ${formatCount(p['rs']!)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.deepPurple))),
+                      child: Text('Rs ${fmtMoney(p['rs']!)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.deepPurple))),
                 ]),
               ),
             );
@@ -114,7 +114,7 @@ class WalletScreen extends StatelessWidget {
   void _confirmRecharge(BuildContext context, AppState state, int coins, int rs) {
     showDialog(context: context, builder: (ctx) => AlertDialog(
       title: const Text('Recharge Coins'),
-      content: Text('Buy $coins coins for Rs $rs?\n\nIn production this opens the selected payment method (Google Play / JazzCash / EasyPaisa).'),
+      content: Text('Buy ${fmtMoney(coins)} coins for Rs ${fmtMoney(rs)}?\n\nIn production this opens the selected payment method (Google Play / JazzCash / EasyPaisa).'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
         TextButton(onPressed: () {

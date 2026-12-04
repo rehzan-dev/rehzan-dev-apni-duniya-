@@ -4,50 +4,183 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 
-/// VIP tiers & benefits (Structure Module O).
-/// ⚠️ Tier prices are sample values — final prices are a client decision.
-class VipScreen extends StatelessWidget {
+/// VIP Items (demo §6.4): tabs My Pocket / VIP One–Five, six items per
+/// tier with the demo's exact prices, duration options 3/7/15/30 days
+/// (price does not change with duration, as in the demo), Send + Purchase.
+class VipScreen extends StatefulWidget {
   const VipScreen({super.key});
+  @override
+  State<VipScreen> createState() => _VipScreenState();
+}
 
-  static const tiers = [
-    {'level': 1, 'coins': 1000, 'name': 'VIP 1'},
-    {'level': 2, 'coins': 3000, 'name': 'VIP 2'},
-    {'level': 3, 'coins': 8000, 'name': 'VIP 3'},
-    {'level': 4, 'coins': 20000, 'name': 'VIP 4'},
-    {'level': 5, 'coins': 50000, 'name': 'VIP 5'},
-    {'level': 6, 'coins': 120000, 'name': 'VIP 6'},
-  ];
+class _VipItem {
+  final String name;
+  final IconData icon;
+  final List<int> prices; // VIP One..Five
+  const _VipItem(this.name, this.icon, this.prices);
+}
+
+const _items = <_VipItem>[
+  _VipItem('VIP Entry', Icons.castle, [500, 800, 1200, 1800, 2500]),
+  _VipItem('VIP Frame', Icons.image, [700, 1000, 1500, 2200, 3000]),
+  _VipItem('VIP Effect', Icons.auto_awesome, [800, 1100, 1600, 2400, 3200]),
+  _VipItem('VIP Sound', Icons.mic, [600, 900, 1300, 2000, 2800]),
+  _VipItem('VIP Chat Card', Icons.chat_bubble, [400, 700, 1000, 1500, 2200]),
+  _VipItem('VIP Room Card', Icons.meeting_room, [900, 1200, 1800, 2600, 3500]),
+];
+
+const _tierNames = ['One', 'Two', 'Three', 'Four', 'Five'];
+
+class _VipScreenState extends State<VipScreen> {
+  int _tab = 1; // 0 = My Pocket, 1..5 = VIP tier
+  int _days = 3;
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return GradientScaffold(
-      title: 'VIP Privileges',
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: AppColors.deepPurple, borderRadius: BorderRadius.circular(20)),
-          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [Icon(Icons.workspace_premium, color: AppColors.gold, size: 30), SizedBox(width: 10), Text('Become VIP', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800))]),
-            SizedBox(height: 8),
-            Text('Exclusive profile frame, special entry animation, VIP badge, priority support and more.', style: TextStyle(color: Colors.white70)),
-          ]),
+      title: 'VIP Items',
+      body: Column(children: [
+        // Tabs
+        SizedBox(
+          height: 62,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            children: [
+              _tabChip(0, Icons.account_balance_wallet, 'My Pocket'),
+              ...[1, 2, 3, 4, 5].map((l) => _tabChip(l, Icons.workspace_premium, 'VIP ${_tierNames[l - 1]}')),
+            ],
+          ),
         ),
-        const SizedBox(height: 14),
-        ...tiers.map((t) => Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: ListTile(
-                leading: CircleAvatar(backgroundColor: AppColors.purple, child: Text('${t['level']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-                title: Text(t['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('30 days · frame + entry effect + badge'),
-                trailing: GoldButton(label: '${t['coins']} coins', icon: Icons.monetization_on, onPressed: () {
-                  final err = state.activateVip(t['level'] as int, t['coins'] as int);
-                  showToast(context, err ?? '${t['name']} activated for 30 days');
-                }),
-              ),
-            )),
-        const Text('Prices shown are sample values. Final VIP prices are set from the Admin Dashboard.', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+        Expanded(child: _tab == 0 ? _pocket(state) : _tierList(context, state, _tab)),
       ]),
     );
+  }
+
+  Widget _tabChip(int index, IconData icon, String label) {
+    final selected = _tab == index;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        onTap: () => setState(() => _tab = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.pinkGradient : null,
+            color: selected ? null : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withOpacity(0.6)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 16, color: selected ? Colors.white : AppColors.goldDark),
+            const SizedBox(width: 6),
+            Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: selected ? Colors.white : AppColors.textDark)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _pocket(AppState state) {
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('My Pocket', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+      const SizedBox(height: 6),
+      const Text('Your VIP items are shown in My Pocket.', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+      const SizedBox(height: 12),
+      if (state.myPocket.isEmpty)
+        const Card(child: Padding(padding: EdgeInsets.all(22), child: Center(child: Text('No VIP items yet — purchase from a VIP tab.', style: TextStyle(color: AppColors.textMuted)))))
+      else
+        ...state.myPocket.map((p) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const Icon(Icons.workspace_premium, color: AppColors.goldDark),
+                title: Text(p, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+              ),
+            )),
+    ]);
+  }
+
+  Widget _tierList(BuildContext context, AppState state, int level) {
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: AppColors.deepPurple, borderRadius: BorderRadius.circular(18)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Icon(Icons.workspace_premium, color: AppColors.gold, size: 24),
+          const SizedBox(width: 9),
+          Text('Choose Your VIP Item — VIP ${_tierNames[level - 1]}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(width: 9),
+          const Icon(Icons.workspace_premium, color: AppColors.gold, size: 24),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      ..._items.map((item) => _itemCard(context, state, item, level)),
+    ]);
+  }
+
+  Widget _itemCard(BuildContext context, AppState state, _VipItem item, int level) {
+    final price = item.prices[level - 1];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(13),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            GlossyIcon(icon: item.icon, size: 44, gradient: AppColors.goldGradient, color: AppColors.deepPurple),
+            const SizedBox(width: 11),
+            Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+            const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 18),
+            Text(' ${fmtMoney(price)}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark, fontSize: 15)),
+          ]),
+          const SizedBox(height: 9),
+          Wrap(spacing: 6, children: [3, 7, 15, 30].map((d) {
+            final selected = _days == d;
+            return ChoiceChip(
+              label: Text('$d Days'),
+              selected: selected,
+              selectedColor: AppColors.purple,
+              labelStyle: TextStyle(color: selected ? Colors.white : AppColors.textDark, fontWeight: FontWeight.w600, fontSize: 12),
+              onSelected: (_) => setState(() => _days = d),
+            );
+          }).toList()),
+          const SizedBox(height: 9),
+          Row(children: [
+            Expanded(child: GoldButton(label: 'Send', compact: true, onPressed: () => _sendDialog(context, state, item, level, price))),
+            const SizedBox(width: 10),
+            Expanded(child: GoldButton(label: 'Purchase', compact: true, onPressed: () {
+              final label = '${item.name} • VIP ${_tierNames[level - 1]} • $_days Days';
+              final err = state.buyVipItem(label, price);
+              showToast(context, err ?? 'Purchase: $label');
+            })),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  void _sendDialog(BuildContext context, AppState state, _VipItem item, int level, int price) {
+    final ctrl = TextEditingController();
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Send VIP'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('${item.name} • VIP ${_tierNames[level - 1]} • $_days Days — ${fmtMoney(price)} coins'),
+        const SizedBox(height: 10),
+        TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'User ID', border: OutlineInputBorder())),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        TextButton(onPressed: () {
+          final id = ctrl.text.trim();
+          Navigator.pop(ctx);
+          if (id.isEmpty) {
+            showToast(context, 'Please enter a User ID before sending VIP.');
+            return;
+          }
+          final err = state.buyVipItem('Sent: ${item.name} • VIP ${_tierNames[level - 1]} • $_days Days → User $id', price);
+          showToast(context, err ?? 'VIP transfer prepared for User ID $id');
+        }, child: const Text('Send VIP')),
+      ],
+    ));
   }
 }

@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
+import 'message_center_screen.dart';
 
 /// Message Center (Structure Module J).
 class MessagesScreen extends StatelessWidget {
@@ -33,9 +34,26 @@ class MessagesScreen extends StatelessWidget {
                   ? const Center(child: Text('No messages yet', style: TextStyle(color: AppColors.textMuted)))
                   : ListView.builder(
                       padding: const EdgeInsets.all(12),
-                      itemCount: state.conversations.length,
+                      itemCount: state.conversations.length + 1,
                       itemBuilder: (_, i) {
-                        final c = state.conversations[i];
+                        if (i == 0) {
+                          // Message Center entry (demo §5)
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: ListTile(
+                              leading: const CircleAvatar(backgroundColor: AppColors.purple, child: Icon(Icons.mail, color: Colors.white, size: 21)),
+                              title: const Text('Message Center', style: TextStyle(fontWeight: FontWeight.w800)),
+                              subtitle: const Text('System, coins, target, events & level messages'),
+                              trailing: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(11)),
+                                child: const Text('15', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                              ),
+                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MessageCenterScreen())),
+                            ),
+                          );
+                        }
+                        final c = state.conversations[i - 1];
                         return Card(
                           margin: const EdgeInsets.only(bottom: 8),
                           child: ListTile(

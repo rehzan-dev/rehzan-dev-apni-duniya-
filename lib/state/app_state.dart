@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../data/seed.dart';
 import '../services/voice_service.dart';
+import '../services/google_signin.dart';
 
 /// Central app state + business rules.
 ///
@@ -115,7 +116,52 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Real Google Sign-In (free OAuth). Returns an error message on
+  /// failure, or null on success. On Android the OAuth client is found by
+  /// package name + upload-keystore SHA-1; on web it needs the Web client
+  /// ID in lib/services/google_signin.dart.
+  Future<String?> signInWithGoogle() async {
+    if (kIsWeb && googleWebClientId.isEmpty) {
+      return 'Google sign-in is not set up for web yet — the Web OAuth client ID is missing. Use mobile sign-in for now.';
+    }
+    try {
+      final googleUser = await buildGoogleSignIn().signIn();
+      if (googleUser == null) return 'cancelled';
+      final name = (googleUser.displayName ?? '').trim();
+      final email = googleUser.email;
+      final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999).toString();
+      currentUser = AppUser(
+        id: id, name: name.isEmpty ? email.split('@').first : name, avatarSeed: name,
+        countryName: 'Pakistan', countryCode: 'PK', level: 1, points: 0,
+        isHost: true, isAgencyOwner: true,
+      );
+      coins = 1250; // welcome balance so first-run flows (gifts/recharge) work
+      diamonds = 0;
+      _addLedger(LedgerType.bonus, coinsDelta: 1250, note: 'Welcome bonus');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_name', currentUser!.name);
+      await prefs.setString('user_id', id);
+      await prefs.setString('google_email', email);
+      await prefs.setString('google_photo', googleUser.photoUrl ?? '');
+      await _persistWallet(prefs);
+      notifyListeners();
+      return null;
+    } catch (e) {
+      final msg = e.toString();
+      if (msg.contains('ApiException: 10') || msg.contains('DEVELOPER_ERROR')) {
+        return 'Google sign-in failed (error 10): the app is not registered in Google Cloud yet — the Android OAuth client (package + SHA-1) is missing.';
+      }
+      if (msg.contains('network_error') || msg.contains('Network')) {
+        return 'No internet connection — please check your connection and try again.';
+      }
+      return 'Google sign-in failed: $msg';
+    }
+  }
+
   Future<void> signOut() async {
+    try {
+      await buildGoogleSignIn().signOut();
+    } catch (_) {}
     currentUser = null;
     await leaveRoom();
     final prefs = await SharedPreferences.getInstance();

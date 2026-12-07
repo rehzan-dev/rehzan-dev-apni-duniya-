@@ -33,14 +33,14 @@ class SignInScreen extends StatelessWidget {
                 const SizedBox(height: 6),
                 const Text('Connect • Chat • Enjoy', style: TextStyle(color: AppColors.goldLight, fontSize: 14)),
                 const Spacer(),
-                // Google
+                // Google — real Google Sign-In (free OAuth)
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.textDark),
                     icon: const Icon(Icons.g_mobiledata, size: 28, color: Colors.red),
                     label: const Text('Sign in with Google'),
-                    onPressed: () => _googleSheet(context),
+                    onPressed: () => _googleSignIn(context),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -67,31 +67,16 @@ class SignInScreen extends StatelessWidget {
     );
   }
 
-  void _googleSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Choose an account', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const Text('to continue to Apni Duniya', style: TextStyle(color: AppColors.textMuted)),
-          const SizedBox(height: 12),
-          ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.person)),
-            title: const Text('Continue with Google account'),
-            subtitle: const Text('Opens Google sign-in in production build'),
-            onTap: () async {
-              Navigator.pop(ctx);
-              await context.read<AppState>().signIn(name: 'Google User');
-              if (context.mounted) {
-                Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
-              }
-            },
-          ),
-        ]),
-      ),
-    );
+  void _googleSignIn(BuildContext context) async {
+    showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)));
+    final error = await context.read<AppState>().signInWithGoogle();
+    if (!context.mounted) return;
+    Navigator.pop(context); // close loading
+    if (error == null) {
+      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
+    } else if (error != 'cancelled') {
+      showToast(context, error);
+    }
   }
 }
 

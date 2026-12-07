@@ -36,15 +36,15 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Align(alignment: Alignment.centerLeft, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Apni Duniya', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-              Text('Events & Community', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+              Text('Apni Duniya', style: TextStyle(color: AppColors.textDark, fontSize: 20, fontWeight: FontWeight.w800)),
+              Text('Events & Community', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
             ])),
           ),
           TabBar(
             controller: _tabs,
-            labelColor: AppColors.gold,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: AppColors.gold,
+            labelColor: AppColors.pink,
+            unselectedLabelColor: AppColors.textMuted,
+            indicatorColor: AppColors.pink,
             tabs: const [Tab(text: 'Events'), Tab(text: 'Moments'), Tab(text: 'Broadcast')],
           ),
           Expanded(
@@ -113,13 +113,13 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
         ),
         child: Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(e.tag, style: TextStyle(color: e.theme == 'pink' ? AppColors.textDark : Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600)),
+            Text(e.tag, style: const TextStyle(color: AppColors.textDark, fontSize: 11.5, fontWeight: FontWeight.w600)),
             const SizedBox(height: 3),
-            Text(e.title, style: TextStyle(color: e.theme == 'pink' ? AppColors.textDark : Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
+            Text(e.title, style: const TextStyle(color: AppColors.textDark, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
             const SizedBox(height: 3),
-            Text(e.subtitle, style: TextStyle(color: e.theme == 'pink' ? AppColors.textDark.withOpacity(0.75) : Colors.white70, fontSize: 12)),
+            Text(e.subtitle, style: TextStyle(color: AppColors.textDark.withOpacity(0.75), fontSize: 12)),
           ])),
-          Icon(e.icon, color: AppColors.gold, size: 42),
+          Icon(e.icon, color: AppColors.goldDark, size: 42),
         ]),
       ),
     );

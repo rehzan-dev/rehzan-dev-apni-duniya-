@@ -21,10 +21,10 @@ class MessagesScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
             child: Row(children: [
               const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Messages', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-                Text('Your messages and notifications', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                Text('Messages', style: TextStyle(color: AppColors.textDark, fontSize: 20, fontWeight: FontWeight.w800)),
+                Text('Your messages and notifications', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
               ])),
-              TextButton(onPressed: () => state.markAllMessagesRead(), child: const Text('Mark all read', style: TextStyle(color: AppColors.gold))),
+              TextButton(onPressed: () => state.markAllMessagesRead(), child: const Text('Mark all read', style: TextStyle(color: AppColors.goldDark))),
             ]),
           ),
           Expanded(

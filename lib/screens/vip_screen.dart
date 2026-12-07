@@ -41,12 +41,23 @@ class _VipScreenState extends State<VipScreen> {
     return GradientScaffold(
       title: 'VIP Items',
       body: Column(children: [
-        // Tabs
-        SizedBox(
-          height: 62,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        // Client's own VIP poster (Asia Official) — featured banner at
+        // the top of this VIP Items screen, fixed height so it always
+        // renders as a banner.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Image.asset('assets/images/vip_asia_official.png', width: double.infinity, height: 190, fit: BoxFit.cover),
+          ),
+        ),
+        // Tabs — wrapped into rows so every tab is fully visible; no
+        // pill is ever half-cut off at the right edge.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               _tabChip(0, Icons.account_balance_wallet, 'My Pocket'),
               ...[1, 2, 3, 4, 5].map((l) => _tabChip(l, Icons.workspace_premium, 'VIP ${_tierNames[l - 1]}')),
@@ -60,24 +71,21 @@ class _VipScreenState extends State<VipScreen> {
 
   Widget _tabChip(int index, IconData icon, String label) {
     final selected = _tab == index;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        onTap: () => setState(() => _tab = index),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            gradient: selected ? AppColors.pinkGradient : null,
-            color: selected ? null : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withOpacity(0.6)),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 16, color: selected ? Colors.white : AppColors.goldDark),
-            const SizedBox(width: 6),
-            Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: selected ? Colors.white : AppColors.textDark)),
-          ]),
+    return InkWell(
+      onTap: () => setState(() => _tab = index),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: selected ? AppColors.pinkGradient : null,
+          color: selected ? null : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withOpacity(0.6)),
         ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 15, color: selected ? Colors.white : AppColors.goldDark),
+          const SizedBox(width: 5),
+          Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: selected ? Colors.white : AppColors.textDark)),
+        ]),
       ),
     );
   }
@@ -105,13 +113,13 @@ class _VipScreenState extends State<VipScreen> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: AppColors.deepPurple, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const Icon(Icons.workspace_premium, color: AppColors.gold, size: 24),
+          const Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 24),
           const SizedBox(width: 9),
-          Text('Choose Your VIP Item — VIP ${_tierNames[level - 1]}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+          Text('Choose Your VIP Item — VIP ${_tierNames[level - 1]}', style: const TextStyle(color: AppColors.deepPurple, fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(width: 9),
-          const Icon(Icons.workspace_premium, color: AppColors.gold, size: 24),
+          const Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 24),
         ]),
       ),
       const SizedBox(height: 12),

@@ -1,46 +1,85 @@
 import 'package:flutter/material.dart';
 
-/// Apni Duniya brand theme — vibrant hot pink / royal blue / purple + gold,
-/// matched to the client's official design sheets and app icon (2026-12-04).
+/// Apni Duniya brand theme — SOFT PASTEL LUXURY GLOSSY, the client's
+/// original demo design (restored 2026-12-07, v1.3.0).
+///
+/// Exact client palette:
+///   Pearl White #FBF0F6 30% · Light Pink #F7D1F0 25% · Light Lavender
+///   #EDE1FA 15% · Light Cream #FFF2DF 10% · Powder Blue #DCEEFF 7% ·
+///   Champagne Gold #F6D58A 7% · Rose Pink #F02D85 3% (accents only) ·
+///   Royal Purple #8D55CE 2% (accents only) · Blue Accent #359DEB 1%.
+/// Also Light Pink #F3DCE2, Cream #F7E6BD, Light Gold #F2D99F.
+/// Headings/body text are dark plum/navy (#2A1B4A / #4A2B6B) on light
+/// surfaces — never white text on light, never dark full-screen
+/// backgrounds. Card borders are thin champagne gold; buttons are
+/// rose/purple/gold glossy with soft 3D depth + highlight.
 class AppColors {
-  static const deepPurple = Color(0xFF2A0A4A);
-  static const purple = Color(0xFF6C1BD8);
-  static const violet = Color(0xFFB5179E);
-  static const lightViolet = Color(0xFFFF8FC7);
-  static const pink = Color(0xFFFF2E93);
-  static const hotPink = Color(0xFFE0218A);
-  static const royalBlue = Color(0xFF2456E6);
-  static const skyBlue = Color(0xFF29B6F6);
-  static const gold = Color(0xFFF5C542);
-  static const goldLight = Color(0xFFFFD968);
-  static const goldDark = Color(0xFFC9930A);
-  static const bgSoft = Color(0xFFFDF3FA);
+  // Dark plum — text colour on light surfaces (NOT a background).
+  static const deepPurple = Color(0xFF4A2B6B);
+  static const purple = Color(0xFF8D55CE);
+  static const violet = Color(0xFFB388EB);
+  static const lightViolet = Color(0xFFEDE1FA);
+  static const pink = Color(0xFFF02D85);
+  static const hotPink = Color(0xFFE85AA0);
+  static const royalBlue = Color(0xFF359DEB);
+  static const skyBlue = Color(0xFF7CC4F5);
+  static const gold = Color(0xFFF6D58A);
+  static const goldLight = Color(0xFFFBE9B7);
+  static const goldDark = Color(0xFFA87B1F);
+  static const bgSoft = Color(0xFFFBF0F6);
   static const cardWhite = Colors.white;
-  static const textDark = Color(0xFF2A1030);
+  static const textDark = Color(0xFF2A1B4A);
   static const textMuted = Color(0xFF8A7396);
   static const danger = Color(0xFFE53935);
   static const success = Color(0xFF2EAF5B);
 
-  /// Main brand gradient (pink -> violet -> royal blue), as in the designs.
+  // Named pastel palette (client spec).
+  static const pearl = Color(0xFFFBF0F6);
+  static const lightPink = Color(0xFFF7D1F0);
+  static const lavender = Color(0xFFEDE1FA);
+  static const cream = Color(0xFFFFF2DF);
+  static const powderBlue = Color(0xFFDCEEFF);
+  static const champagne = Color(0xFFF6D58A);
+  static const creamGold = Color(0xFFF7E6BD);
+  static const lightGold = Color(0xFFF2D99F);
+  static const blushPink = Color(0xFFF3DCE2);
+
+  /// Main page gradient — LIGHT pastel (pearl -> light pink -> lavender).
+  /// Used as full-screen / header backgrounds; text on it is dark plum.
   static const purpleGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFFF2E93), Color(0xFF7B1FE0), Color(0xFF2456E6)],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFFDEAF6), Color(0xFFF7D1F0), Color(0xFFEDE1FA)],
   );
+
+  /// Glossy rose gradient for buttons, chips and icon discs.
+  /// White text/icons on this gradient stay readable.
   static const pinkGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFF5DA2), Color(0xFFFF2E93), Color(0xFFB5179E)],
+    colors: [Color(0xFFF062A8), Color(0xFFF02D85), Color(0xFFC0439E)],
   );
+
+  /// Medium powder-blue gradient for buttons, chips and icon discs.
+  /// White text/icons on this gradient stay readable.
   static const blueGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF29B6F6), Color(0xFF2456E6), Color(0xFF1B2CC1)],
+    colors: [Color(0xFF6FBDF0), Color(0xFF359DEB), Color(0xFF2B7FD4)],
   );
+
+  /// Champagne gold gradient (buttons, chips, frames). Dark plum text on it.
   static const goldGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFD968), Color(0xFFF5C542), Color(0xFFE8A90C)],
+    colors: [Color(0xFFFBE9B7), Color(0xFFF6D58A), Color(0xFFE8C86A)],
+  );
+
+  /// Soft header gradient — light pink into lavender.
+  static const headerGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFF7D1F0), Color(0xFFEDE1FA)],
   );
 }
 
@@ -63,7 +102,7 @@ class AppTheme {
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.deepPurple,
         centerTitle: false,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -80,15 +119,40 @@ class AppTheme {
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: AppColors.gold.withOpacity(0.6)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: AppColors.gold.withOpacity(0.45)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: AppColors.purple, width: 1.5),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       cardTheme: CardTheme(
         color: Colors.white,
         elevation: 2,
-        shadowColor: Colors.black12,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shadowColor: const Color(0xFFF02D85).withOpacity(0.08),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppColors.gold.withOpacity(0.45), width: 1),
+        ),
+      ),
+      dialogTheme: const DialogTheme(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(22))),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.deepPurple,
+        contentTextStyle: const TextStyle(color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }

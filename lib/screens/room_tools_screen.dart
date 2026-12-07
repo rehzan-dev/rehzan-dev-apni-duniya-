@@ -26,7 +26,7 @@ class RoomToolsScreen extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: _tool(context, Icons.sports_martial_arts, 'PK', AppColors.royalBlue, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PkScreen())))),
           const SizedBox(width: 10),
-          Expanded(child: _tool(context, Icons.auto_awesome, 'Effects', AppColors.violet, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EffectsScreen())))),
+          Expanded(child: _tool(context, Icons.auto_awesome, 'Effects', AppColors.purple, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EffectsScreen())))),
         ]),
         const SizedBox(height: 12),
         const Text('Room Controls', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),

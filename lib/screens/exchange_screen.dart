@@ -44,12 +44,12 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
           child: const Column(children: [
-            Icon(Icons.swap_horiz, color: Colors.white, size: 30),
+            Icon(Icons.swap_horiz, color: AppColors.deepPurple, size: 30),
             SizedBox(height: 4),
-            Text('Exchange', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-            Text('Convert Points to Coins or Coins to Points', style: TextStyle(color: Colors.white70, fontSize: 12)),
+            Text('Exchange', style: TextStyle(color: AppColors.textDark, fontSize: 19, fontWeight: FontWeight.w800)),
+            Text('Convert Points to Coins or Coins to Points', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
           ]),
         ),
         const SizedBox(height: 14),

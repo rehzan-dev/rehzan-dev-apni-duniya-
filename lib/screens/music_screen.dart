@@ -160,17 +160,17 @@ class _MusicScreenState extends State<MusicScreen> {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
             child: Row(children: [
-              const Icon(Icons.music_note, color: AppColors.gold, size: 20),
+              const Icon(Icons.music_note, color: AppColors.goldDark, size: 20),
               const SizedBox(width: 9),
-              Expanded(child: Text('Now Playing: ${_songs[_current].name}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13), overflow: TextOverflow.ellipsis)),
+              Expanded(child: Text('Now Playing: ${_songs[_current].name}', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 13), overflow: TextOverflow.ellipsis)),
               IconButton(
-                icon: Icon(_playing ? Icons.pause : Icons.play_arrow, color: Colors.white),
+                icon: Icon(_playing ? Icons.pause : Icons.play_arrow, color: AppColors.deepPurple),
                 onPressed: () => _play(_current),
               ),
               IconButton(
-                icon: const Icon(Icons.stop, color: Colors.white),
+                icon: const Icon(Icons.stop, color: AppColors.deepPurple),
                 onPressed: () async {
                   await _player.stop();
                   setState(() => _current = -1);

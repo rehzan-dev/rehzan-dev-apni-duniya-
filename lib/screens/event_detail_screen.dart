@@ -45,7 +45,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final state = context.watch<AppState>();
     final e = widget.event;
     final colors = e.themeColors;
-    final dark = e.theme != 'pink';
+    // All event themes are light pastels now (v1.3.0) — dark text throughout.
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(gradient: LinearGradient(colors: colors, begin: Alignment.topCenter, end: Alignment.bottomCenter)),
@@ -55,8 +55,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               child: Row(children: [
-                IconButton(icon: Icon(Icons.arrow_back_ios_new, color: dark ? Colors.white : AppColors.textDark, size: 20), onPressed: () => Navigator.pop(context)),
-                Expanded(child: Text(e.title, style: TextStyle(color: dark ? Colors.white : AppColors.textDark, fontSize: 17, fontWeight: FontWeight.w700))),
+                IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textDark, size: 20), onPressed: () => Navigator.pop(context)),
+                Expanded(child: Text(e.title, style: const TextStyle(color: AppColors.textDark, fontSize: 17, fontWeight: FontWeight.w700))),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
@@ -80,13 +80,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     border: Border.all(color: AppColors.gold.withOpacity(0.7)),
                   ),
                   child: Column(children: [
-                    Text(e.tag.toUpperCase(), style: const TextStyle(color: AppColors.gold, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 2)),
+                    Text(e.tag.toUpperCase(), style: const TextStyle(color: AppColors.goldDark, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 2)),
                     const SizedBox(height: 6),
-                    Text(e.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                    Text(e.title, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textDark, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 1)),
                     const SizedBox(height: 4),
-                    Text(e.subtitle, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                    Text(e.subtitle, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
                     const SizedBox(height: 10),
-                    Icon(e.icon, color: AppColors.gold, size: 54),
+                    Icon(e.icon, color: AppColors.goldDark, size: 54),
                   ]),
                 ),
                 const SizedBox(height: 14),
@@ -101,7 +101,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 // Tabs
                 Container(
                   padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: Colors.black.withOpacity(0.25), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.65), borderRadius: BorderRadius.circular(14)),
                   child: Row(children: e.tabs.asMap().entries.map((en) {
                     final selected = _tab == en.key;
                     return Expanded(child: InkWell(
@@ -109,7 +109,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         decoration: BoxDecoration(gradient: selected ? AppColors.goldGradient : null, borderRadius: BorderRadius.circular(11)),
-                        child: Text(en.value, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: selected ? AppColors.deepPurple : Colors.white)),
+                        child: Text(en.value, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: selected ? AppColors.deepPurple : AppColors.textMuted)),
                       ),
                     ));
                   }).toList()),
@@ -130,7 +130,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text('Rankings and rewards update live when the app server is connected.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 11)),
+                const Text('Rankings and rewards update live when the app server is connected.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
               ]),
             ),
           ]),
@@ -163,7 +163,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget _panel(Widget child) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.black.withOpacity(0.35), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.4))),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.65), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.4))),
       child: child,
     );
   }
@@ -171,9 +171,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget _rankingPanel(EventDef e) {
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const Icon(Icons.emoji_events, color: AppColors.gold, size: 19),
+        const Icon(Icons.emoji_events, color: AppColors.goldDark, size: 19),
         const SizedBox(width: 7),
-        Text(e.rankingHeading, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text(e.rankingHeading, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
       ]),
       const SizedBox(height: 14),
       // Podium
@@ -185,9 +185,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       const SizedBox(height: 14),
       ...eventRanking.asMap().entries.map((en) => Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white12))),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.gold.withOpacity(0.3)))),
             child: Row(children: [
-              SizedBox(width: 26, child: Text('${en.key + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+              SizedBox(width: 26, child: Text('${en.key + 1}', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800))),
               Container(
                 width: 34, height: 34,
                 decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(en.value.$1), avatarColor(en.value.$1).withOpacity(0.6)])),
@@ -195,8 +195,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 child: Text(en.value.$1[0], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 10),
-              Expanded(child: Text(en.value.$1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
-              Text(en.value.$2, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800)),
+              Expanded(child: Text(en.value.$1, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w600))),
+              Text(en.value.$2, style: const TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w800)),
             ]),
           )),
     ]));
@@ -220,19 +220,19 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final tasks = eventTasks(e);
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Row(children: [
-        Icon(Icons.checklist, color: AppColors.gold, size: 19),
+        Icon(Icons.checklist, color: AppColors.goldDark, size: 19),
         SizedBox(width: 7),
-        Text('Tasks', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text('Tasks', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
       ]),
       const SizedBox(height: 10),
       ...tasks.asMap().entries.map((en) => Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.08), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.55), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(en.value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                Text('Progress: 0/${en.key == 0 ? 1 : 3}', style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+                Text(en.value, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w600)),
+                Text('Progress: 0/${en.key == 0 ? 1 : 3}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
               ])),
               GoldButton(label: 'Go', compact: true, onPressed: () => showToast(context, 'Task opened: ${en.value}')),
             ]),
@@ -244,19 +244,19 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     const rewards = [('First Place', 'Exclusive champion reward'), ('Second Place', 'Special event reward'), ('Third Place', 'Community reward')];
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Row(children: [
-        Icon(Icons.card_giftcard, color: AppColors.gold, size: 19),
+        Icon(Icons.card_giftcard, color: AppColors.goldDark, size: 19),
         SizedBox(width: 7),
-        Text('Event Rewards', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text('Event Rewards', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
       ]),
       const SizedBox(height: 10),
       ...rewards.map((r) => Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.08), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.55), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r.$1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                Text(r.$2, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+                Text(r.$1, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700)),
+                Text(r.$2, style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
               ])),
               GoldButton(label: 'Details', compact: true, onPressed: () => showToast(context, '${r.$1} reward details')),
             ]),
@@ -267,17 +267,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget _myRechargePanel() {
     return _panel(const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Icon(Icons.monetization_on, color: AppColors.gold, size: 19),
+        Icon(Icons.monetization_on, color: AppColors.goldDark, size: 19),
         SizedBox(width: 7),
-        Text('My Monthly Recharge', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text('My Monthly Recharge', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
       ]),
       SizedBox(height: 12),
-      Center(child: Text('Rs 0', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 26))),
-      Center(child: Text('Your monthly recharge total', style: TextStyle(color: Colors.white60, fontSize: 12))),
+      Center(child: Text('Rs 0', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 26))),
+      Center(child: Text('Your monthly recharge total', style: TextStyle(color: AppColors.textMuted, fontSize: 12))),
       SizedBox(height: 10),
-      Text('Monthly recharge ranking — Not ranked yet', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+      Text('Monthly recharge ranking — Not ranked yet', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
       SizedBox(height: 6),
-      Text('Recharge activity rewards and eligible milestones will appear here.', style: TextStyle(color: Colors.white60, fontSize: 12)),
+      Text('Recharge activity rewards and eligible milestones will appear here.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
     ]));
   }
 
@@ -285,19 +285,19 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     const fests = [('Eid Celebration', 'eid'), ('Christmas', 'christmas'), ('Diwali', 'diwali')];
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Row(children: [
-        Icon(Icons.public, color: AppColors.gold, size: 19),
+        Icon(Icons.public, color: AppColors.goldDark, size: 19),
         SizedBox(width: 7),
-        Text('Festival Calendar', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text('Festival Calendar', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
       ]),
       const SizedBox(height: 8),
-      const Text('Choose a festival to view its community activities. Country-specific dates and celebrations can be configured in the app.', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+      const Text('Choose a festival to view its community activities. Country-specific dates and celebrations can be configured in the app.', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
       const SizedBox(height: 10),
       ...fests.map((f) => Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.08), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.55), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
-              Expanded(child: Text(f.$1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(f.$1, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w600))),
               GoldButton(label: 'Open', compact: true, onPressed: () {
                 final def = eventCatalog.firstWhere((x) => x.key == f.$2);
                 Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(event: def)));

@@ -8,12 +8,13 @@ import '../widgets/common.dart';
 class GiftBoxesScreen extends StatelessWidget {
   const GiftBoxesScreen({super.key});
 
+  // Light pastel box gradients (v1.3.0) — dark text on them.
   static const _boxes = <(String, IconData, List<Color>)>[
-    ('Gift One', Icons.card_giftcard, [Color(0xFFAB47BC), Color(0xFF6A1B9A)]),
-    ('Gift Two', Icons.card_giftcard, [Color(0xFFEF5350), Color(0xFFB71C1C)]),
-    ('Gift Three', Icons.diamond, [Color(0xFF42A5F5), Color(0xFF1565C0)]),
-    ('Gift Four', Icons.card_giftcard, [Color(0xFF66BB6A), Color(0xFF2E7D32)]),
-    ('Gift Five', Icons.workspace_premium, [Color(0xFFFFB300), Color(0xFFE65100)]),
+    ('Gift One', Icons.card_giftcard, [Color(0xFFEDE1FA), Color(0xFFD5B8F5)]),
+    ('Gift Two', Icons.card_giftcard, [Color(0xFFF8BBD0), Color(0xFFF48FB1)]),
+    ('Gift Three', Icons.diamond, [Color(0xFFDCEEFF), Color(0xFF9ED2F5)]),
+    ('Gift Four', Icons.card_giftcard, [Color(0xFFDCEDC8), Color(0xFFAED581)]),
+    ('Gift Five', Icons.workspace_premium, [Color(0xFFFFF2DF), Color(0xFFF6D58A)]),
   ];
 
   @override
@@ -23,7 +24,7 @@ class GiftBoxesScreen extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => showToast(context, 'My Pocket — your purchased gift boxes will appear here'),
-          child: const Text('My Pocket', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700)),
+          child: const Text('My Pocket', style: TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700)),
         ),
       ],
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -40,9 +41,9 @@ class GiftBoxesScreen extends StatelessWidget {
                 child: Row(children: [
                   GlossyIcon(icon: b.$2, size: 52, gradient: AppColors.goldGradient, color: AppColors.deepPurple),
                   const SizedBox(width: 14),
-                  Expanded(child: Text(b.$1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19))),
-                  const Text('Tap to open', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                  const Icon(Icons.auto_awesome, color: AppColors.gold, size: 18),
+                  Expanded(child: Text(b.$1, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 19))),
+                  const Text('Tap to open', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                  const Icon(Icons.auto_awesome, color: AppColors.goldDark, size: 18),
                 ]),
               ),
             )),
@@ -94,10 +95,10 @@ class _PrizeScreenState extends State<_PrizeScreen> {
             child: Container(
               decoration: BoxDecoration(gradient: LinearGradient(colors: widget.colors), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(widget.icon, color: Colors.white, size: 34),
+                Icon(widget.icon, color: AppColors.deepPurple, size: 34),
                 const SizedBox(height: 6),
-                Text('Prize Box ${i + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                const Text('5 Days', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+                Text('Prize Box ${i + 1}', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800)),
+                const Text('5 Days', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
               ]),
             ),
           ),

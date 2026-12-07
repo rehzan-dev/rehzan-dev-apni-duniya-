@@ -18,48 +18,95 @@ class SignInScreen extends StatelessWidget {
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                const Spacer(),
-                Container(
-                  width: 96, height: 96,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.goldGradient),
-                  child: const Icon(Icons.public, size: 54, color: AppColors.deepPurple),
-                ),
-                const SizedBox(height: 18),
-                const Text('Welcome to Apni Duniya!', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
-                const Text('Connect • Chat • Enjoy', style: TextStyle(color: AppColors.goldLight, fontSize: 14)),
-                const Spacer(),
-                // Google — real Google Sign-In (free OAuth)
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.textDark),
-                    icon: const Icon(Icons.g_mobiledata, size: 28, color: Colors.red),
-                    label: const Text('Sign in with Google'),
-                    onPressed: () => _googleSignIn(context),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 12),
+              child: Column(
+                children: [
+                  // Original logo (client's own artwork). The file itself
+                  // was trimmed of its plain cream band at the bottom, so
+                  // no pale strip shows below the logo.
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: Image.asset('assets/images/login_logo.jpg', width: 250, fit: BoxFit.cover),
                   ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: GoldButton(
-                    label: 'Sign in with Mobile Number',
-                    icon: Icons.phone_android,
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MobileSignInScreen())),
+                  const SizedBox(height: 4),
+                  // ... with the girls directly beneath it, as in the demo.
+                  // The whole girls image is shown (no widget cropping):
+                  // the file itself was trimmed of the "Earning App" sliver
+                  // at the top and the mock "Sign in with Google" pill at
+                  // the bottom, so all heads and bodies show and there is
+                  // no whitish band. The strip has no background of its
+                  // own — the pastel page gradient shows through.
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset('assets/images/login_girls.png', width: 290, fit: BoxFit.fitWidth),
                   ),
-                ),
-                const SizedBox(height: 22),
-                const Text(
-                  'By continuing you agree to the Terms of Use and Privacy Policy. This app is for users aged 18+.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 11.5),
-                ),
-                const SizedBox(height: 12),
-              ],
+                  const SizedBox(height: 18),
+                  // Google — white pill with a champagne-gold border.
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.textDark,
+                        side: BorderSide(color: AppColors.gold.withOpacity(0.9), width: 1.5),
+                      ),
+                      icon: const Icon(Icons.g_mobiledata, size: 28, color: Colors.red),
+                      label: const Text('Sign in with Google'),
+                      onPressed: () => _googleSignIn(context),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Mobile — glossy rose/purple pill.
+                  SizedBox(
+                    width: double.infinity,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: AppColors.pinkGradient,
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: [BoxShadow(color: AppColors.pink.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 4))],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(28),
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MobileSignInScreen())),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                            child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Icon(Icons.phone_android, color: Colors.white, size: 19),
+                              SizedBox(width: 8),
+                              Text('Sign in with Mobile Number', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Row(children: [
+                    Expanded(child: Divider(color: AppColors.gold)),
+                    Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text('OR', style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700, fontSize: 12))),
+                    Expanded(child: Divider(color: AppColors.gold)),
+                  ]),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Welcome to Apni Duniya',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.deepPurple, fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text('Connect • Chat • Enjoy', style: TextStyle(color: AppColors.goldDark, fontSize: 13, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'By continuing you agree to the Terms of Use and Privacy Policy. This app is for users aged 18+.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
             ),
           ),
         ),
@@ -213,6 +260,11 @@ class _OtpScreenState extends State<OtpScreen> {
 
   String get _code => _boxes.map((b) => b.text).join();
 
+  /// Number as displayed with the country dial code: digits only, with a
+  /// leading 0 stripped (e.g. "+92 03001234567" becomes "+92 3001234567").
+  String get _displayNumber =>
+      widget.number.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^0+'), '');
+
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
@@ -220,7 +272,7 @@ class _OtpScreenState extends State<OtpScreen> {
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Enter the 6-digit code sent to ${widget.country.dial} ${widget.number}',
+          Text('Enter the 6-digit code sent to ${widget.country.dial} $_displayNumber',
               style: const TextStyle(color: AppColors.textMuted)),
           const SizedBox(height: 20),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(6, (i) {
@@ -285,44 +337,48 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     return GradientScaffold(
       title: 'Create Your Profile',
       showBack: false,
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(children: [
-          const CircleAvatar(radius: 44, backgroundColor: AppColors.purple, child: Icon(Icons.add_a_photo, color: Colors.white, size: 30)),
-          const SizedBox(height: 8),
-          const Text('Add Profile Photo', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-          const SizedBox(height: 20),
-          TextField(controller: _name, decoration: const InputDecoration(hintText: 'Your name', prefixIcon: Icon(Icons.person))),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(child: ChoiceChip(label: const Text('Male'), selected: _gender == 'Male', onSelected: (_) => setState(() => _gender = 'Male'))),
-            const SizedBox(width: 10),
-            Expanded(child: ChoiceChip(label: const Text('Female'), selected: _gender == 'Female', onSelected: (_) => setState(() => _gender = 'Female'))),
-          ]),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: CountryBadge(code: widget.country.code, size: 36),
-            title: Text(widget.country.name),
-            subtitle: const Text('Country'),
-          ),
-          const Spacer(),
-          SizedBox(
-            width: double.infinity,
-            child: GoldButton(
-              label: 'Start Exploring',
-              onPressed: () async {
-                if (_name.text.trim().isEmpty) {
-                  showToast(context, 'Please enter your name');
-                  return;
-                }
-                await context.read<AppState>().signIn(name: _name.text.trim(), countryName: widget.country.name, countryCode: widget.country.code);
-                if (context.mounted) {
-                  Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
-                }
-              },
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(children: [
+            const CircleAvatar(radius: 44, backgroundColor: AppColors.purple, child: Icon(Icons.add_a_photo, color: Colors.white, size: 30)),
+            const SizedBox(height: 8),
+            const Text('Add Profile Photo', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            const SizedBox(height: 20),
+            TextField(controller: _name, decoration: const InputDecoration(hintText: 'Your name', prefixIcon: Icon(Icons.person))),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: ChoiceChip(label: const Text('Male'), selected: _gender == 'Male', onSelected: (_) => setState(() => _gender = 'Male'))),
+              const SizedBox(width: 10),
+              Expanded(child: ChoiceChip(label: const Text('Female'), selected: _gender == 'Female', onSelected: (_) => setState(() => _gender = 'Female'))),
+            ]),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: CountryBadge(code: widget.country.code, size: 36),
+              title: Text(widget.country.name),
+              subtitle: const Text('Country'),
             ),
-          ),
-        ]),
+            // Button sits just below the fields (no Spacer / bottom
+            // anchoring, so there is no large empty pink gap).
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: GoldButton(
+                label: 'Start Exploring',
+                onPressed: () async {
+                  if (_name.text.trim().isEmpty) {
+                    showToast(context, 'Please enter your name');
+                    return;
+                  }
+                  await context.read<AppState>().signIn(name: _name.text.trim(), countryName: widget.country.name, countryCode: widget.country.code);
+                  if (context.mounted) {
+                    Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
+                  }
+                },
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }

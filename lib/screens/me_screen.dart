@@ -35,15 +35,15 @@ class MeScreen extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Flexible(child: Text(me.name, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
-                  if (me.verified) const Icon(Icons.verified, color: AppColors.gold, size: 17),
+                  Flexible(child: Text(me.name, style: const TextStyle(color: AppColors.textDark, fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
+                  if (me.verified) const Icon(Icons.verified, color: AppColors.goldDark, size: 17),
                 ]),
                 const SizedBox(height: 3),
-                Text('ID: ${me.id} · ${me.countryName}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                Text('ID: ${me.id} · ${me.countryName}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
                 const SizedBox(height: 5),
-                Row(children: [LevelChip(level: me.level), const SizedBox(width: 6), const Icon(Icons.star, color: AppColors.gold, size: 13), Text(' ${me.points} points', style: const TextStyle(color: Colors.white70, fontSize: 12))]),
+                Row(children: [LevelChip(level: me.level), const SizedBox(width: 6), const Icon(Icons.star, color: AppColors.goldDark, size: 13), Text(' ${me.points} points', style: const TextStyle(color: AppColors.textMuted, fontSize: 12))]),
               ])),
-              IconButton(icon: const Icon(Icons.edit, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileSettingsScreen()))),
+              IconButton(icon: const Icon(Icons.edit, color: AppColors.deepPurple), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileSettingsScreen()))),
             ]),
           ),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
@@ -62,13 +62,13 @@ class MeScreen extends StatelessWidget {
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen())),
                   child: Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: AppColors.deepPurple, borderRadius: BorderRadius.circular(18)),
+                    decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
                     child: Row(children: [
-                      const Icon(Icons.workspace_premium, color: AppColors.gold, size: 30),
+                      const Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 30),
                       const SizedBox(width: 12),
                       const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('VIP Privileges', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, fontSize: 15)),
-                        Text('Recharge and purchase to unlock', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                        Text('VIP Privileges', style: TextStyle(color: AppColors.deepPurple, fontWeight: FontWeight.w800, fontSize: 15)),
+                        Text('Recharge and purchase to unlock', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                       ])),
                       Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(14)),
                           child: const Text('View VIP', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.deepPurple))),
@@ -112,8 +112,8 @@ class MeScreen extends StatelessWidget {
   }
 
   Widget _stat(String label, String value) => Column(children: [
-        Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        Text(value, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
       ]);
 
   Widget _shortcut(BuildContext context, IconData icon, String label, VoidCallback onTap) => InkWell(

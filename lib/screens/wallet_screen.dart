@@ -19,15 +19,15 @@ class WalletScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Coins', style: TextStyle(color: Colors.white70, fontSize: 12)),
-              Row(children: [const Icon(Icons.monetization_on, color: AppColors.gold, size: 22), Text(' ${formatCount(state.coins)}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))]),
+              const Text('Coins', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              Row(children: [const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 22), Text(' ${formatCount(state.coins)}', style: const TextStyle(color: AppColors.textDark, fontSize: 22, fontWeight: FontWeight.w800))]),
             ])),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Points (earnings)', style: TextStyle(color: Colors.white70, fontSize: 12)),
-              Row(children: [const Icon(Icons.diamond, color: AppColors.lightViolet, size: 20), Text(' ${formatCount(state.diamonds)}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))]),
+              const Text('Points (earnings)', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              Row(children: [const Icon(Icons.diamond, color: AppColors.purple, size: 20), Text(' ${formatCount(state.diamonds)}', style: const TextStyle(color: AppColors.textDark, fontSize: 22, fontWeight: FontWeight.w800))]),
             ])),
           ]),
         ),
@@ -67,7 +67,7 @@ class WalletScreen extends StatelessWidget {
         ]),
         const SizedBox(height: 6),
         Card(child: ListTile(
-          leading: const Icon(Icons.diamond, color: AppColors.violet),
+          leading: const Icon(Icons.diamond, color: AppColors.purple),
           title: Text('${formatCount(state.diamonds)} points available'),
           subtitle: const Text('Withdrawals go to JazzCash / EasyPaisa / bank after admin approval. Minimum limit is set by admin.'),
         )),
@@ -104,8 +104,8 @@ class WalletScreen extends StatelessWidget {
 
   Color _colorFor(LedgerType t) => switch (t) {
         LedgerType.recharge => AppColors.success,
-        LedgerType.giftSent => AppColors.violet,
-        LedgerType.giftReceived => AppColors.violet,
+        LedgerType.giftSent => AppColors.purple,
+        LedgerType.giftReceived => AppColors.purple,
         LedgerType.withdrawal => Colors.orange,
         LedgerType.bonus => AppColors.goldDark,
         LedgerType.adjustment => AppColors.textMuted,

@@ -23,7 +23,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return GradientScaffold(
       title: widget.peer.name,
       actions: [
-        IconButton(icon: const Icon(Icons.block, color: Colors.white), tooltip: 'Block user', onPressed: () => showToast(context, '${widget.peer.name} blocked')),
+        IconButton(icon: const Icon(Icons.block, color: AppColors.deepPurple), tooltip: 'Block user', onPressed: () => showToast(context, '${widget.peer.name} blocked')),
       ],
       body: Column(children: [
         Expanded(

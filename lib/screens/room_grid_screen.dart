@@ -92,7 +92,7 @@ class _RoomGridScreenState extends State<RoomGridScreen> {
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(
                     decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
-                    child: const Center(child: Icon(Icons.mic, color: Colors.white54, size: 38)),
+                    child: const Center(child: Icon(Icons.mic, color: AppColors.deepPurple, size: 38)),
                   ),
                 ),
               ),

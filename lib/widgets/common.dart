@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/models.dart';
 
-/// Purple gradient page background with a standard app bar.
+/// Light pastel page background (pearl -> light pink -> lavender) with a
+/// standard app bar. Title and back icon are dark plum — never white,
+/// because the background is light.
 class GradientScaffold extends StatelessWidget {
   final String title;
   final Widget body;
@@ -23,10 +25,10 @@ class GradientScaffold extends StatelessWidget {
                 child: Row(
                   children: [
                     if (showBack)
-                      IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20), onPressed: () => Navigator.pop(context))
+                      IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.deepPurple, size: 20), onPressed: () => Navigator.pop(context))
                     else
                       const SizedBox(width: 12),
-                    Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700))),
+                    Expanded(child: Text(title, style: const TextStyle(color: AppColors.deepPurple, fontSize: 19, fontWeight: FontWeight.w700))),
                     ...?actions,
                   ],
                 ),
@@ -58,9 +60,10 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Medium pastel tones — white initials stay readable on all of them.
     final colors = [
-      const Color(0xFFFF2E93), const Color(0xFF2456E6), const Color(0xFF6C1BD8),
-      const Color(0xFFB5179E), const Color(0xFF0277BD), const Color(0xFFE0218A),
+      const Color(0xFFE85AA0), const Color(0xFF359DEB), const Color(0xFF8D55CE),
+      const Color(0xFFC2185B), const Color(0xFF0277BD), const Color(0xFFD81B60),
     ];
     final c = colors[user.name.hashCode.abs() % colors.length];
     final initials = user.name.trim().isEmpty ? '?' : user.name.trim().split(' ').map((w) => w[0]).take(2).join();
@@ -196,7 +199,7 @@ Gradient giftGradient(Gift g) => switch (g.id) {
       'yacht' => AppColors.blueGradient,
       'crown' => AppColors.goldGradient,
       'castle' => AppColors.goldGradient,
-      _ => AppColors.purpleGradient,
+      _ => AppColors.pinkGradient,
     };
 
 /// Circular country badge with the ISO code (flag emojis are not used —

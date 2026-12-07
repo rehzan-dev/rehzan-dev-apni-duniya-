@@ -73,18 +73,18 @@ class _RoomsScreenState extends State<RoomsScreen> {
       onTap: () => setState(() => _explore = explore),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(gradient: selected ? AppColors.purpleGradient : null, borderRadius: BorderRadius.circular(20)),
-        child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.textMuted)),
+        decoration: BoxDecoration(gradient: selected ? AppColors.purpleGradient : null, borderRadius: BorderRadius.circular(20), border: selected ? Border.all(color: AppColors.gold.withOpacity(0.7)) : null),
+        child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? AppColors.deepPurple : AppColors.textMuted)),
       ),
     );
   }
 
-  Widget _ticker(String text, Gradient gradient) {
+  Widget _ticker(String text, Gradient gradient, {bool darkText = false}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
       decoration: BoxDecoration(gradient: gradient, borderRadius: BorderRadius.circular(12)),
-      child: Text(text, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 0.5)),
+      child: Text(text, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(color: darkText ? AppColors.deepPurple : Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 0.5)),
     );
   }
 
@@ -199,7 +199,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
     final state = context.watch<AppState>();
     final me = state.currentUser!;
     return ListView(padding: const EdgeInsets.all(14), children: [
-      _ticker('RECHARGE BONUS   •   DAILY REWARDS   •   SPECIAL COINS OFFERS   •   RECHARGE ACTIVITY', AppColors.goldGradient),
+      _ticker('RECHARGE BONUS   •   DAILY REWARDS   •   SPECIAL COINS OFFERS   •   RECHARGE ACTIVITY', AppColors.goldGradient, darkText: true),
       const SizedBox(height: 14),
       const Text('My Room — Your personal space', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
       const SizedBox(height: 8),
@@ -211,13 +211,13 @@ class _RoomsScreenState extends State<RoomsScreen> {
         },
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
           child: Row(children: [
-            const Icon(Icons.workspace_premium, color: AppColors.gold, size: 30),
+            const Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 30),
             const SizedBox(width: 12),
             const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('My Personal Room', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
-              Text('ID: 1000001 · Your Room', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              Text('My Personal Room', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
+              Text('ID: 1000001 · Your Room', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ])),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),

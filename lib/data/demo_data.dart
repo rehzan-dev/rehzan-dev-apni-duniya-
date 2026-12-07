@@ -223,11 +223,12 @@ class EventDef {
   final String rankingHeading;
   const EventDef(this.key, this.tag, this.title, this.subtitle, this.icon, this.theme, this.tabs, this.description, this.rankingHeading);
 
+  // Light pastel banner gradients only (v1.3.0 restyle — no dark banners).
   List<Color> get themeColors => switch (theme) {
         'pink' => const [Color(0xFFF8BBD0), Color(0xFFF48FB1)],
-        'battle' => const [Color(0xFF1A237E), Color(0xFF0D47A1)],
-        'royal' => const [Color(0xFF311B92), Color(0xFF6A1B9A)],
-        _ => const [Color(0xFF4E342E), Color(0xFF8D6E00)],
+        'battle' => const [Color(0xFFDCEEFF), Color(0xFF9ED2F5)],
+        'royal' => const [Color(0xFFEDE1FA), Color(0xFFD5B8F5)],
+        _ => const [Color(0xFFFFF2DF), Color(0xFFF6D58A)],
       };
 }
 
@@ -359,15 +360,17 @@ const effectNames = <(String, String)>[
 ];
 
 Color avatarColor(String seed) {
-  const palette = [AppColors.pink, AppColors.royalBlue, AppColors.purple, AppColors.violet, Color(0xFF0277BD), Color(0xFFE0218A)];
+  const palette = [AppColors.pink, AppColors.royalBlue, AppColors.purple, Color(0xFF7B3FC4), Color(0xFF0277BD), AppColors.hotPink];
   return palette[seed.hashCode.abs() % palette.length];
 }
 
 /// Room background presets (Room Settings → Room Background).
+/// Room backgrounds — LIGHT pastel pairs only (client's demo theme).
+/// Dark "night" backgrounds were removed in the v1.3.0 restyle.
 const roomBackgrounds = <(String, List<Color>)>[
-  ('Purple Night', [Color(0xFF2A1052), Color(0xFF6C1BD8)]),
-  ('Sunset Orange', [Color(0xFF3E2723), Color(0xFFE65100)]),
-  ('Ocean Blue', [Color(0xFF0D2137), Color(0xFF1565C0)]),
-  ('Rose Pink', [Color(0xFF4A0E2E), Color(0xFFC2185B)]),
-  ('Royal Gold', [Color(0xFF2E2000), Color(0xFF8D6E00)]),
+  ('Rose Garden', [Color(0xFFFDEAF6), Color(0xFFF7D1F0)]),
+  ('Lavender Dream', [Color(0xFFF3EAFD), Color(0xFFEDE1FA)]),
+  ('Peach Cream', [Color(0xFFFFF6E3), Color(0xFFFFF2DF)]),
+  ('Sky Powder', [Color(0xFFEAF6FF), Color(0xFFDCEEFF)]),
+  ('Golden Champagne', [Color(0xFFFFF8E1), Color(0xFFF6D58A)]),
 ];

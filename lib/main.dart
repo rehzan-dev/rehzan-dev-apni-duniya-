@@ -31,7 +31,7 @@ class ApniDuniyaApp extends StatelessWidget {
       // designed for phones; without this the layouts stretch and look
       // empty on desktop-width viewports. No effect on phones.
       builder: (context, child) => ColoredBox(
-        color: AppColors.deepPurple,
+        color: AppColors.pearl,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
@@ -87,9 +87,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 child: const Icon(Icons.workspace_premium, size: 62, color: AppColors.deepPurple),
               ),
               const SizedBox(height: 22),
-              const Text('APNI DUNIYA', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 2)),
+              const Text('APNI DUNIYA', style: TextStyle(color: AppColors.textDark, fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 2)),
               const SizedBox(height: 6),
-              const Text('Connect · Chat · Enjoy', style: TextStyle(color: AppColors.goldLight, fontSize: 14, letterSpacing: 2)),
+              const Text('Connect · Chat · Enjoy', style: TextStyle(color: AppColors.goldDark, fontSize: 14, letterSpacing: 2)),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -97,7 +97,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 child: const Text('EARNING APP', style: TextStyle(color: AppColors.deepPurple, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 2)),
               ),
               const SizedBox(height: 34),
-              const CircularProgressIndicator(color: AppColors.gold),
+              const CircularProgressIndicator(color: AppColors.goldDark),
             ],
           ),
         ),
@@ -133,14 +133,14 @@ class _MainShellState extends State<MainShell> {
         children: [
           if (state.activeRoom != null && state.roomMinimised)
             Material(
-              color: AppColors.deepPurple,
+              color: Colors.white,
               child: ListTile(
                 dense: true,
-                leading: const Icon(Icons.mic, color: AppColors.gold),
-                title: Text(state.activeRoom!.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-                subtitle: const Text('Room is live in background', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                leading: const Icon(Icons.mic, color: AppColors.goldDark),
+                title: Text(state.activeRoom!.name, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                subtitle: const Text('Room is live in background', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(icon: const Icon(Icons.open_in_full, color: Colors.white), onPressed: () {
+                  IconButton(icon: const Icon(Icons.open_in_full, color: AppColors.deepPurple), onPressed: () {
                     state.roomMinimised = false;
                     Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
                   }),
@@ -152,7 +152,7 @@ class _MainShellState extends State<MainShell> {
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             backgroundColor: Colors.white,
-            indicatorColor: AppColors.gold.withOpacity(0.35),
+            indicatorColor: AppColors.lightPink.withOpacity(0.8),
             destinations: [
               const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home, color: AppColors.purple), label: 'My Home'),
               const NavigationDestination(icon: Icon(Icons.celebration_outlined), selectedIcon: Icon(Icons.celebration, color: AppColors.purple), label: 'Event'),

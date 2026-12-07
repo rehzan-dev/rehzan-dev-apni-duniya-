@@ -41,22 +41,41 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
     );
   }
 
+  /// Client's own Coin Packages & Coin Sheet poster — tap to view larger.
+  Widget _coinSheetBanner(BuildContext context) {
+    return InkWell(
+      onTap: () => showDialog(context: context, builder: (ctx) => Dialog(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Image.asset('assets/images/coin_sheet.png', fit: BoxFit.contain),
+        ),
+      )),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Image.asset('assets/images/coin_sheet.png', width: double.infinity, fit: BoxFit.contain),
+      ),
+    );
+  }
+
   Widget _hub(BuildContext context, AppState state) {
     return ListView(padding: const EdgeInsets.all(16), children: [
+      // Coin Sheet poster is the banner at the very top of the hub.
+      _coinSheetBanner(context),
+      const SizedBox(height: 12),
       Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20)),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
         child: const Column(children: [
-          Text('Apni Duniya', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+          Text('Apni Duniya', style: TextStyle(color: AppColors.deepPurple, fontSize: 21, fontWeight: FontWeight.w900)),
           SizedBox(height: 4),
-          Text('RECHARGE • RESELLER • VIP GIFT', style: TextStyle(color: AppColors.gold, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+          Text('RECHARGE • RESELLER • VIP GIFT', style: TextStyle(color: AppColors.goldDark, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
         ]),
       ),
-      const SizedBox(height: 16),
-      _hubButton(context, Icons.swap_horiz, AppColors.skyBlue, 'Exchange', 'Convert your coins', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExchangeScreen()))),
       const SizedBox(height: 12),
+      _hubButton(context, Icons.swap_horiz, AppColors.skyBlue, 'Exchange', 'Convert your coins', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExchangeScreen()))),
+      const SizedBox(height: 10),
       _hubButton(context, Icons.monetization_on, AppColors.goldDark, 'Recharge', 'Add coins to your account', () => setState(() => _showRecharge = true)),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       Card(child: ListTile(
         leading: const Icon(Icons.account_balance_wallet, color: AppColors.purple),
         title: const Text('My Wallet', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -101,6 +120,9 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
           ]),
         ]),
       ),
+      const SizedBox(height: 16),
+      // Coin Sheet poster on the detail screen too — tap to view larger.
+      _coinSheetBanner(context),
       const SizedBox(height: 16),
       const Center(child: Text('Select Payment Method', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.pink))),
       const SizedBox(height: 10),

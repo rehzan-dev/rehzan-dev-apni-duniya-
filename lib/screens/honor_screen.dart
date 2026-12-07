@@ -48,7 +48,7 @@ class HonorScreen extends StatelessWidget {
 
   Widget _badgeCard(HonorBadge b, {bool small = false}) {
     return Container(
-      decoration: BoxDecoration(color: const Color(0xFF1B1035), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.55))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.55))),
       padding: const EdgeInsets.all(8),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Container(
@@ -65,7 +65,7 @@ class HonorScreen extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
-          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(6)),
+          decoration: BoxDecoration(gradient: AppColors.pinkGradient, borderRadius: BorderRadius.circular(6)),
           child: Text(b.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: Colors.white, fontSize: small ? 8.5 : 10, fontWeight: FontWeight.w700)),
         ),

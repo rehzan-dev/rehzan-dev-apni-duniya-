@@ -14,7 +14,7 @@ class NotificationsScreen extends StatelessWidget {
     return GradientScaffold(
       title: 'Notifications',
       actions: [
-        IconButton(icon: const Icon(Icons.done_all, color: Colors.white), tooltip: 'Mark all read', onPressed: () => state.markAllNotificationsRead()),
+        IconButton(icon: const Icon(Icons.done_all, color: AppColors.deepPurple), tooltip: 'Mark all read', onPressed: () => state.markAllNotificationsRead()),
       ],
       body: state.notifications.isEmpty
           ? const Center(child: Text('No notifications', style: TextStyle(color: AppColors.textMuted)))

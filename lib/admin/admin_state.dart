@@ -26,7 +26,7 @@ class AdminState extends ChangeNotifier {
     HostRecord(Seed.topUsers()[4], hoursLive: 98, giftsReceived: 174900, targetGoal: 200000, salaryCoins: 104940),
   ]);
 
-  // App settings (Structure T15) — ⚠️ client decisions, editable here.
+  // App settings (Structure T15) — client decisions, editable here.
   double hostSharePct = 90; // client Salary Sheet: Host 90%
   double agencySharePct = 10; // client Salary Sheet: Agent 10%
   int defaultSeats = 15;

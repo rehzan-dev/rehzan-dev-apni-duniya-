@@ -59,19 +59,19 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
                 child: Row(children: [
-                  IconButton(icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white), tooltip: 'Minimise (room stays live)', onPressed: () {
+                  IconButton(icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.deepPurple), tooltip: 'Minimise (room stays live)', onPressed: () {
                     state.minimiseRoom();
                     Navigator.pop(context);
                   }),
                   UserAvatar(user: room.owner, size: 38, showFrame: true),
                   const SizedBox(width: 8),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(room.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15), overflow: TextOverflow.ellipsis),
-                    Text('ID: ${room.id} · ${room.online} online · ${room.seatCount} mics', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    Text(room.name, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 15), overflow: TextOverflow.ellipsis),
+                    Text('ID: ${room.id} · ${room.online} online · ${room.seatCount} mics', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
                   ])),
-                  IconButton(icon: const Icon(Icons.share, color: Colors.white), onPressed: () => showToast(context, 'Room link copied')),
+                  IconButton(icon: const Icon(Icons.share, color: AppColors.deepPurple), onPressed: () => showToast(context, 'Room link copied')),
                   if (state.iAmHost)
-                    IconButton(icon: const Icon(Icons.settings, color: Colors.white), tooltip: 'Room Settings', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomSettingsScreen()))),
+                    IconButton(icon: const Icon(Icons.settings, color: AppColors.deepPurple), tooltip: 'Room Settings', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomSettingsScreen()))),
                   IconButton(icon: const Icon(Icons.call_end, color: Colors.redAccent), tooltip: 'Leave room', onPressed: () async {
                     await state.leaveRoom();
                     if (context.mounted) Navigator.pop(context);
@@ -82,11 +82,11 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(0.75), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
                 child: Row(children: [
-                  const Icon(Icons.campaign, color: AppColors.gold, size: 16),
+                  const Icon(Icons.campaign, color: AppColors.goldDark, size: 16),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(room.announcement, style: const TextStyle(color: Colors.white, fontSize: 11.5), overflow: TextOverflow.ellipsis)),
+                  Expanded(child: Text(room.announcement, style: const TextStyle(color: AppColors.textDark, fontSize: 11.5), overflow: TextOverflow.ellipsis)),
                 ]),
               ),
               // Seats grid
@@ -100,59 +100,109 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   itemBuilder: (_, i) => _seatWidget(context, state, state.seats[i]),
                 ),
               ),
-              // Chat
-              Expanded(
+              // Promo cards (demo §3.1): Weekly Event + Coins chest.
+              // In normal flow, right-aligned just above the chat box —
+              // never overlapping the chat box borders or the mic seats.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 2, 14, 6),
+                child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  InkWell(
+                    onTap: () {
+                      final def = eventCatalog.firstWhere((x) => x.key == 'weekly_star');
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(event: def)));
+                    },
+                    child: Container(
+                      width: 62,
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(12)),
+                      child: const Column(children: [
+                        Icon(Icons.emoji_events, color: AppColors.deepPurple, size: 19),
+                        SizedBox(height: 2),
+                        Text('WEEKLY EVENT', textAlign: TextAlign.center, style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: AppColors.deepPurple)),
+                        Text('Join Now', style: TextStyle(fontSize: 8.5, color: AppColors.deepPurple)),
+                      ]),
+                    ),
+                  ),
+                  if (state.roomRewardEnabled[room.id] ?? true) ...[
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: () => showToast(context, 'Room Reward — official weekend reward only. Coins sent by Apni Duniya appear here.'),
+                      child: Container(
+                        width: 62,
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                        child: const Column(children: [
+                          Icon(Icons.card_giftcard, color: AppColors.goldDark, size: 19),
+                          SizedBox(height: 2),
+                          Text('COINS', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+                        ]),
+                      ),
+                    ),
+                  ],
+                ]),
+              ),
+              // Chat — fixed height so the box does not dominate the
+              // room with mostly empty white space; the welcome and
+              // system messages already seeded on entry show here.
+              SizedBox(
+                height: 200,
                 child: Container(
-                  margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.08), borderRadius: BorderRadius.circular(16)),
+                  margin: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.6), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.45))),
                   child: ListView.builder(
                     reverse: false,
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                     itemCount: state.roomChat.length,
                     itemBuilder: (_, i) {
                       final m = state.roomChat[i];
                       if (m.isSystem) {
-                        return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(m.text, style: const TextStyle(color: AppColors.goldLight, fontSize: 12)));
+                        return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(m.text, style: const TextStyle(color: AppColors.goldDark, fontSize: 12)));
                       }
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         child: RichText(text: TextSpan(children: [
-                          TextSpan(text: '${m.sender.name}: ', style: const TextStyle(color: AppColors.lightViolet, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                          TextSpan(text: m.text, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+                          TextSpan(text: '${m.sender.name}: ', style: const TextStyle(color: AppColors.purple, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                          TextSpan(text: m.text, style: const TextStyle(color: AppColors.textDark, fontSize: 12.5)),
                         ])),
                       );
                     },
                   ),
                 ),
               ),
-              // Bottom bar
+              // Mic controls (demo Room page): Invite / Mute / Lock /
+              // Unmute / Lock All / Unlock All, above the message bar.
+              _micControls(context, state, mySeat),
+              // Spacer absorbs extra height on tall screens so the
+              // bottom bar stays pinned at the bottom.
+              const Spacer(),
+              // Bottom bar — message input at the very bottom (demo).
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                padding: const EdgeInsets.fromLTRB(16, 8, 12, 12),
                 child: Row(children: [
                   if (mySeat != null)
                     IconButton(
-                      icon: Icon(mySeat.muted ? Icons.mic_off : Icons.mic, color: mySeat.muted ? Colors.redAccent : AppColors.gold),
+                      icon: Icon(mySeat.muted ? Icons.mic_off : Icons.mic, color: mySeat.muted ? Colors.redAccent : AppColors.goldDark),
                       onPressed: () => state.toggleSeatMute(mySeat.index),
                     )
                   else
-                    IconButton(icon: const Icon(Icons.mic_none, color: Colors.white54), onPressed: () => showToast(context, 'Tap an empty seat to take the mic')),
+                    IconButton(icon: const Icon(Icons.mic_none, color: AppColors.textMuted), onPressed: () => showToast(context, 'Tap an empty seat to take the mic')),
                   Expanded(
                     child: TextField(
                       controller: _chatCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: AppColors.textDark),
                       decoration: InputDecoration(
-                        hintText: 'Say something...',
-                        hintStyle: const TextStyle(color: Colors.white54),
-                        filled: true, fillColor: Colors.white12,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+                        hintText: 'Type a message...',
+                        hintStyle: const TextStyle(color: AppColors.textMuted),
+                        filled: true, fillColor: Colors.white,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: AppColors.gold.withOpacity(0.6))),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                       ),
                       onSubmitted: (_) => _sendChat(state),
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.send, color: AppColors.gold), onPressed: () => _sendChat(state)),
-                  IconButton(icon: const Icon(Icons.music_note, color: Colors.white), tooltip: 'My Music', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MusicScreen()))),
-                  IconButton(icon: const Icon(Icons.apps, color: Colors.white), tooltip: 'Room Tools', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomToolsScreen()))),
+                  IconButton(icon: const Icon(Icons.send, color: AppColors.pink), onPressed: () => _sendChat(state)),
+                  IconButton(icon: const Icon(Icons.music_note, color: AppColors.deepPurple), tooltip: 'My Music', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MusicScreen()))),
+                  IconButton(icon: const Icon(Icons.apps, color: AppColors.deepPurple), tooltip: 'Room Tools', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomToolsScreen()))),
                   InkWell(
                     onTap: () => _giftPanel(context, state),
                     child: Container(
@@ -167,48 +217,6 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       ),
                     ),
                   )),
-            ),
-            // Floating side cards (demo §3.1): Weekly Event + Coins chest.
-            // Anchored above the bottom bar (over the chat panel) so they
-            // never cover mic seats, whatever the screen height.
-            Positioned(
-              right: 8,
-              bottom: 108,
-              child: Column(children: [
-                InkWell(
-                  onTap: () {
-                    final def = eventCatalog.firstWhere((x) => x.key == 'weekly_star');
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(event: def)));
-                  },
-                  child: Container(
-                    width: 62,
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                    decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(12)),
-                    child: const Column(children: [
-                      Icon(Icons.emoji_events, color: AppColors.deepPurple, size: 19),
-                      SizedBox(height: 2),
-                      Text('WEEKLY EVENT', textAlign: TextAlign.center, style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: AppColors.deepPurple)),
-                      Text('Join Now', style: TextStyle(fontSize: 8.5, color: AppColors.deepPurple)),
-                    ]),
-                  ),
-                ),
-                if (state.roomRewardEnabled[room.id] ?? true) ...[
-                  const SizedBox(height: 8),
-                  InkWell(
-                    onTap: () => showToast(context, 'Room Reward — official weekend reward only. Coins sent by Apni Duniya appear here.'),
-                    child: Container(
-                      width: 62,
-                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                      decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
-                      child: const Column(children: [
-                        Icon(Icons.card_giftcard, color: AppColors.gold, size: 19),
-                        SizedBox(height: 2),
-                        Text('COINS', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Colors.white)),
-                      ]),
-                    ),
-                  ),
-                ],
-              ]),
             ),
             if (_showAnim && _animGift != null)
               Positioned.fill(
@@ -227,6 +235,63 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     );
   }
 
+  /// Mic control row (demo Room page): Invite, my Mute/Unmute, host
+  /// Lock All / Unlock All. Uses only the existing AppState seat methods.
+  Widget _micControls(BuildContext context, AppState state, MicSeat? mySeat) {
+    Widget pill(IconData icon, String label, VoidCallback? onTap, {bool rose = false}) {
+      return InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            gradient: rose ? AppColors.pinkGradient : AppColors.goldGradient,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [BoxShadow(color: AppColors.pink.withOpacity(0.15), blurRadius: 5, offset: const Offset(0, 2))],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 15, color: rose ? Colors.white : AppColors.deepPurple),
+            const SizedBox(width: 4),
+            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: rose ? Colors.white : AppColors.deepPurple)),
+          ]),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          pill(Icons.person_add, 'Invite', () => showToast(context, 'Room link copied — share it to invite friends')),
+          const SizedBox(width: 8),
+          if (mySeat != null)
+            pill(mySeat.muted ? Icons.mic_off : Icons.mic, mySeat.muted ? 'Unmute' : 'Mute', () => state.toggleSeatMute(mySeat.index), rose: mySeat.muted)
+          else
+            pill(Icons.mic_none, 'Mute', () => showToast(context, 'Tap an empty seat to take the mic first')),
+          if (state.iAmHost) ...[
+            const SizedBox(width: 8),
+            pill(Icons.lock, 'Lock', () => _lockSeats(state, lock: true)),
+            const SizedBox(width: 8),
+            pill(Icons.lock_open, 'Unmute', () => _lockSeats(state, lock: false)),
+            const SizedBox(width: 8),
+            pill(Icons.lock, 'Lock All', () => _lockSeats(state, lock: true)),
+            const SizedBox(width: 8),
+            pill(Icons.lock_open, 'Unlock All', () => _lockSeats(state, lock: false)),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  void _lockSeats(AppState state, {required bool lock}) {
+    for (var i = 0; i < state.seats.length; i++) {
+      final s = state.seats[i];
+      if (lock && s.state == SeatState.empty) state.toggleSeatLock(i);
+      if (!lock && s.state == SeatState.locked) state.toggleSeatLock(i);
+    }
+    showToast(context, lock ? 'All empty seats locked' : 'All seats unlocked');
+  }
+
   void _sendChat(AppState state) {
     if (_chatCtrl.text.trim().isEmpty) return;
     state.sendRoomMessage(_chatCtrl.text);
@@ -237,9 +302,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     Widget inner;
     if (seat.state == SeatState.locked) {
       inner = Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 44, height: 44, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white24), child: const Icon(Icons.lock, color: Colors.white70, size: 20)),
+        Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: AppColors.gold.withOpacity(0.7))), child: const Icon(Icons.lock, color: AppColors.textMuted, size: 20)),
         const SizedBox(height: 3),
-        const Text('Locked', style: TextStyle(color: Colors.white54, fontSize: 9.5)),
+        const Text('Locked', style: TextStyle(color: AppColors.textMuted, fontSize: 9.5)),
       ]);
     } else if (seat.state == SeatState.occupied && seat.user != null) {
       final u = seat.user!;
@@ -256,13 +321,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           )),
         ]),
         const SizedBox(height: 3),
-        Text(u.name.split(' ').first, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+        Text(u.name.split(' ').first, style: const TextStyle(color: AppColors.textDark, fontSize: 9.5, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
       ]);
     } else {
       inner = Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white38)), child: const Icon(Icons.mic_none, color: Colors.white70, size: 20)),
+        Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(0.7), border: Border.all(color: AppColors.gold.withOpacity(0.7))), child: const Icon(Icons.mic_none, color: AppColors.textMuted, size: 20)),
         const SizedBox(height: 3),
-        Text('Mic ${seat.index + 1}', style: const TextStyle(color: Colors.white54, fontSize: 9.5)),
+        Text('Mic ${seat.index + 1}', style: const TextStyle(color: AppColors.textMuted, fontSize: 9.5)),
       ]);
     }
     return InkWell(

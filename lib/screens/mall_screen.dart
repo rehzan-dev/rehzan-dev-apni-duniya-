@@ -84,9 +84,9 @@ class _MallScreenState extends State<MallScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Row(children: [
-            Icon(category.icon, color: AppColors.violet, size: 22),
+            Icon(category.icon, color: AppColors.purple, size: 22),
             const SizedBox(width: 8),
-            Text(category.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.violet)),
+            Text(category.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.purple)),
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -107,10 +107,12 @@ class _MallScreenState extends State<MallScreen> {
     );
   }
 
+  // Medium-tone preview gradients — the white gift icon stays readable.
   static const _previewGradients = <LinearGradient>[
-    AppColors.pinkGradient, AppColors.purpleGradient, AppColors.blueGradient,
-    AppColors.goldGradient, AppColors.blueGradient, AppColors.pinkGradient,
+    AppColors.pinkGradient, AppColors.blueGradient, _violetGradient,
+    AppColors.pinkGradient, AppColors.blueGradient, _violetGradient,
   ];
+  static const _violetGradient = LinearGradient(colors: [Color(0xFFB388EB), Color(0xFF8D55CE)]);
 
   Widget _itemCard(BuildContext context, AppState state, MallCategory category, MallItem item, int index) {
     final gradient = _previewGradients[index % _previewGradients.length];
@@ -134,7 +136,7 @@ class _MallScreenState extends State<MallScreen> {
               top: 8, right: 8,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: AppColors.violet, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: AppColors.purple, borderRadius: BorderRadius.circular(10)),
                 child: const Text('7 Days', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
               ),
             ),

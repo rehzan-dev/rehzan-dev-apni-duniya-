@@ -503,16 +503,19 @@ class AppState extends ChangeNotifier {
   /// Targets are CLIENT-CONFIRMED (client message, 2026-12-08):
   /// Lv1 5M, Lv2 10M, Lv3 15M, Lv4 30M, Lv5 60M coins per week.
   ///
-  /// Reward amounts are SAMPLE PLACEHOLDERS ONLY — the client has NOT
-  /// confirmed any reward value yet. Replace `sampleRewardCoins` with
-  /// the real amounts once the client sets them. Never present these
-  /// values to the client as confirmed.
+  /// Reward PERCENTAGES are SAMPLE PLACEHOLDERS ONLY — the client
+  /// confirmed the reward is a percentage of the tier target (voice
+  /// notes, 2026-12-08) but has NOT confirmed the percentages yet.
+  /// Replace `sampleRewardPercent` with the real percentages once the
+  /// client sets them. Never present these values to the client as
+  /// confirmed. Computed rewards: Lv1 100,000 / Lv2 250,000 /
+  /// Lv3 450,000 / Lv4 1,200,000 / Lv5 3,000,000 coins.
   static const List<RoomRewardTier> roomRewardTiers = [
-    RoomRewardTier(level: 1, targetCoins: 5000000, sampleRewardCoins: 100000),
-    RoomRewardTier(level: 2, targetCoins: 10000000, sampleRewardCoins: 250000),
-    RoomRewardTier(level: 3, targetCoins: 15000000, sampleRewardCoins: 500000),
-    RoomRewardTier(level: 4, targetCoins: 30000000, sampleRewardCoins: 1200000),
-    RoomRewardTier(level: 5, targetCoins: 60000000, sampleRewardCoins: 3000000),
+    RoomRewardTier(level: 1, targetCoins: 5000000, sampleRewardPercent: 2),
+    RoomRewardTier(level: 2, targetCoins: 10000000, sampleRewardPercent: 2.5),
+    RoomRewardTier(level: 3, targetCoins: 15000000, sampleRewardPercent: 3),
+    RoomRewardTier(level: 4, targetCoins: 30000000, sampleRewardPercent: 4),
+    RoomRewardTier(level: 5, targetCoins: 60000000, sampleRewardPercent: 5),
   ];
 
   /// SAMPLE starting progress (demo data only, so the screen is not
@@ -529,7 +532,36 @@ class AppState extends ChangeNotifier {
 
   final Map<String, int> _roomRewardSpend = {};
   final Map<String, Set<int>> _roomRewardClaimed = {};
+  final List<RoomRewardClaim> _roomRewardClaims = [];
   String _roomRewardWeek = '';
+
+  /// This week's claims across all rooms, newest first.
+  List<RoomRewardClaim> get roomRewardClaimsThisWeek {
+    _rolloverRoomRewardsIfNeeded();
+    final list = List<RoomRewardClaim>.from(_roomRewardClaims);
+    list.sort((a, b) => b.time.compareTo(a.time));
+    return list;
+  }
+
+  /// This week's claims for one room, newest first.
+  List<RoomRewardClaim> roomRewardClaimsFor(String roomId) {
+    return roomRewardClaimsThisWeek.where((c) => c.roomId == roomId).toList();
+  }
+
+  /// Coins claimed from one room's rewards this week.
+  int roomRewardClaimedCoinsFor(String roomId) {
+    _rolloverRoomRewardsIfNeeded();
+    return _roomRewardClaims.where((c) => c.roomId == roomId).fold(0, (s, c) => s + c.coins);
+  }
+
+  /// Coins claimed across all rooms this week.
+  int get roomRewardClaimedCoinsThisWeek {
+    _rolloverRoomRewardsIfNeeded();
+    return _roomRewardClaims.fold(0, (s, c) => s + c.coins);
+  }
+
+  /// "2" for 2.0, "2.5" for 2.5 — no trailing ".0" on percentages.
+  static String fmtRewardPercent(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
   /// ISO 8601 week key, e.g. "2026-W49". Weeks start on Monday, so the
   /// weekly reward progress resets every Monday.
@@ -563,7 +595,8 @@ class AppState extends ChangeNotifier {
     return roomRewardTiers.last;
   }
 
-  /// New week started: reset every room's spend and claimed tiers.
+  /// New week started: reset every room's spend, claimed tiers and
+  /// claim history.
   void _rolloverRoomRewardsIfNeeded() {
     final week = roomRewardWeekKey();
     if (week == _roomRewardWeek) return;
@@ -573,6 +606,8 @@ class AppState extends ChangeNotifier {
       _roomRewardClaimed[id] = <int>{};
       _persistRoomReward(id);
     }
+    _roomRewardClaims.clear();
+    _persistRoomRewardClaims();
   }
 
   void _addRoomRewardSpend(String roomId, int amount) {
@@ -586,6 +621,13 @@ class AppState extends ChangeNotifier {
     await prefs.setString('rr_week_$roomId', roomRewardWeekKey());
     await prefs.setInt('rr_spend_$roomId', _roomRewardSpend[roomId] ?? 0);
     await prefs.setString('rr_claimed_$roomId', (_roomRewardClaimed[roomId] ?? <int>{}).join(','));
+  }
+
+  /// Claim history for the current week, alongside the rr_* keys.
+  Future<void> _persistRoomRewardClaims([SharedPreferences? p]) async {
+    final prefs = p ?? await SharedPreferences.getInstance();
+    await prefs.setString('rr_claims_week', roomRewardWeekKey());
+    await prefs.setString('rr_claims', _roomRewardClaims.map((c) => c.encode()).join(';'));
   }
 
   /// Load persisted weekly spend/claims. Same week: stored values win.
@@ -607,6 +649,15 @@ class AppState extends ChangeNotifier {
         await _persistRoomReward(room.id, prefs);
       }
     }
+    if (prefs.getString('rr_claims_week') == week) {
+      final raw = prefs.getString('rr_claims') ?? '';
+      _roomRewardClaims
+        ..clear()
+        ..addAll(raw.isEmpty ? <RoomRewardClaim>[] : raw.split(';').map(RoomRewardClaim.decode).whereType<RoomRewardClaim>());
+    } else {
+      _roomRewardClaims.clear();
+      await _persistRoomRewardClaims(prefs);
+    }
     _roomRewardWeek = week;
   }
 
@@ -623,10 +674,13 @@ class AppState extends ChangeNotifier {
     if (roomRewardClaimed(room.id, level)) return 'Already claimed this week.';
     final spend = roomRewardSpendFor(room.id);
     if (spend < tier.targetCoins) return 'Target not reached yet.';
-    coins += tier.sampleRewardCoins;
-    _addLedger(LedgerType.bonus, coinsDelta: tier.sampleRewardCoins, note: 'Room Rewards Lv$level claimed — ${room.name} (sample reward)');
+    final reward = tier.sampleRewardCoins;
+    coins += reward;
+    _addLedger(LedgerType.bonus, coinsDelta: reward, note: 'Room Rewards Lv$level claimed — ${room.name} (${fmtRewardPercent(tier.sampleRewardPercent)}% of target, sample reward)');
     _roomRewardClaimed.putIfAbsent(room.id, () => <int>{}).add(level);
+    _roomRewardClaims.add(RoomRewardClaim(roomId: room.id, roomName: room.name, level: level, percent: tier.sampleRewardPercent, coins: reward, time: DateTime.now()));
     _persistRoomReward(room.id);
+    _persistRoomRewardClaims();
     _persistWallet();
     notifyListeners();
     return null;

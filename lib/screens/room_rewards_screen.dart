@@ -9,7 +9,8 @@ import '../widgets/common.dart';
 /// The room's members jointly spend coins on gifts in one week; hitting
 /// a coin target unlocks a chest level, and the room owner claims the
 /// reward. Progress resets every Monday. Targets are client-confirmed
-/// (Lv1 5M ... Lv5 60M); reward amounts are SAMPLES, not confirmed.
+/// (Lv1 5M ... Lv5 60M); reward PERCENTAGES are SAMPLES (Lv1 2% ...
+/// Lv5 5%), not confirmed by the client yet.
 class RoomRewardsScreen extends StatefulWidget {
   final Room room;
   const RoomRewardsScreen({super.key, required this.room});
@@ -98,7 +99,7 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
               const SizedBox(height: 12),
               Text('Level ${tier.level}', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 20)),
               const SizedBox(height: 2),
-              Text('Reward: ${fmtMoney(tier.sampleRewardCoins)} coins', style: const TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700, fontSize: 13)),
+              Text('Reward: ${AppState.fmtRewardPercent(tier.sampleRewardPercent)}% of ${fmtMoney(tier.targetCoins)} = ${fmtMoney(tier.sampleRewardCoins)} coins', style: const TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700, fontSize: 13)),
               const SizedBox(height: 14),
               // Current progress for the selected level
               Padding(
@@ -172,7 +173,7 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Target: ${fmtMoney(t.targetCoins)} coins', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 13)),
                       const SizedBox(height: 2),
-                      Text('Reward: ${fmtMoney(t.sampleRewardCoins)} coins (sample)', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                      Text('Reward: ${AppState.fmtRewardPercent(t.sampleRewardPercent)}% of ${fmtMoney(t.targetCoins)} = ${fmtMoney(t.sampleRewardCoins)} coins (sample)', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
                     ])),
                     _statusChip(tClaimed: tClaimed, reached: tReached),
                   ]),
@@ -182,10 +183,18 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
           }),
           const SizedBox(height: 6),
           const Text(
-            'Reward amounts are samples and not yet confirmed by the client.',
+            'Reward percentages are samples (Lv1 2%, Lv2 2.5%, Lv3 3%, Lv4 4%, Lv5 5%) and not yet confirmed by the client.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textMuted, fontSize: 11),
           ),
+          const SizedBox(height: 16),
+          // This week's claims for this room, newest first.
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text("This week's claims", style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
+          ),
+          const SizedBox(height: 8),
+          ..._claimsSection(state, room),
         ]),
       ),
     );
@@ -231,6 +240,46 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
     );
   }
 
+  List<Widget> _claimsSection(AppState state, Room room) {
+    final claims = state.roomRewardClaimsFor(room.id);
+    if (claims.isEmpty) {
+      return const [
+        Text('No rewards claimed yet this week.', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+      ];
+    }
+    return claims.map((c) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.gold.withOpacity(0.6)),
+          ),
+          child: Row(children: [
+            LevelChip(level: c.level),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${AppState.fmtRewardPercent(c.percent)}% of ${fmtMoney(AppState.roomRewardTiers.firstWhere((t) => t.level == c.level).targetCoins)} = ${fmtMoney(c.coins)} coins',
+                  style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 13)),
+              const SizedBox(height: 2),
+              Text(_fmtClaimTime(c.time), style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+            ])),
+            const Icon(Icons.check_circle, color: AppColors.success, size: 20),
+          ]),
+        ),
+      );
+    }).toList();
+  }
+
+  String _fmtClaimTime(DateTime t) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final ampm = t.hour < 12 ? 'AM' : 'PM';
+    return '${months[t.month - 1]} ${t.day} · $hour:${t.minute.toString().padLeft(2, '0')} $ampm';
+  }
+
   Widget _claimButton(BuildContext context, AppState state, RoomRewardTier tier, {required bool reached, required bool claimed, required bool iAmOwner}) {
     if (claimed) {
       return const GoldButton(label: 'Claimed', icon: Icons.check);
@@ -246,7 +295,7 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
       icon: Icons.card_giftcard,
       onPressed: () {
         final err = state.claimRoomReward(widget.room, tier.level);
-        showToast(context, err ?? 'Reward claimed — ${fmtMoney(tier.sampleRewardCoins)} coins added to your wallet');
+        showToast(context, err ?? 'Reward claimed — ${fmtMoney(tier.sampleRewardCoins)} coins (${AppState.fmtRewardPercent(tier.sampleRewardPercent)}% of target) added to your wallet');
       },
     );
   }

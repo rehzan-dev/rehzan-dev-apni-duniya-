@@ -7,6 +7,7 @@ import '../widgets/common.dart';
 import '../data/salary.dart';
 import '../data/demo_data.dart';
 import 'salary_sheet_screen.dart';
+import 'room_rewards_screen.dart';
 
 /// Agency Center + Host Center, rebuilt to the client's demo (§6.9 / §6.10):
 /// target card, salary summary, Gold Salary levels, Living Records,
@@ -131,7 +132,9 @@ class _AgencyView extends StatelessWidget {
         const Text('Host Details', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 8),
         ...agency.hosts.asMap().entries.map((en) => _hostRow(context, en.key + 1, en.value)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
+        _RoomRewardsSection(agency: agency),
+        const SizedBox(height: 14),
         Card(child: ListTile(
           leading: const Icon(Icons.payments, color: AppColors.goldDark),
           title: const Text('Salary System — official Salary Sheet'),
@@ -223,6 +226,75 @@ class _AgencyView extends StatelessWidget {
   }
 }
 
+/// Room Rewards summary for the agency's rooms (read-only). The agency
+/// owner sees every host's rooms; a host sees only their own rooms —
+/// the same visibility rule as the rest of this screen. Claiming stays
+/// on the Room Rewards screen; this section only summarises. Tapping a
+/// room opens its Room Rewards screen.
+class _RoomRewardsSection extends StatelessWidget {
+  final Agency agency;
+  final String? onlyHostId;
+  const _RoomRewardsSection({required this.agency, this.onlyHostId});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final hostIds = agency.hosts.map((h) => h.host.id).toSet();
+    final rooms = state.allRooms.where((r) {
+      if (!hostIds.contains(r.owner.id)) return false;
+      if (onlyHostId != null && r.owner.id != onlyHostId) return false;
+      return true;
+    }).toList();
+    if (rooms.isEmpty) return const SizedBox.shrink();
+    final totalClaimed = rooms.fold(0, (s, r) => s + state.roomRewardClaimedCoinsFor(r.id));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Room Rewards', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      const SizedBox(height: 8),
+      Card(child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.card_giftcard, color: AppColors.goldDark),
+            const SizedBox(width: 8),
+            Expanded(child: Text(onlyHostId == null ? 'Agency total claimed this week' : 'Total claimed this week', style: const TextStyle(fontWeight: FontWeight.w700))),
+            Text('${fmtMoney(totalClaimed)} coins', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark)),
+          ]),
+          const SizedBox(height: 4),
+          const Text('Weekly room rewards reset every Monday. The reward goes to the room owner only — whoever sends gifts gets nothing.', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+        ]),
+      )),
+      const SizedBox(height: 8),
+      ...rooms.map((room) {
+        final spend = state.roomRewardSpendFor(room.id);
+        final current = state.roomRewardCurrentTier(room.id);
+        final claimed = state.roomRewardClaimedCoinsFor(room.id);
+        return Card(
+          margin: const EdgeInsets.only(bottom: 9),
+          child: InkWell(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RoomRewardsScreen(room: room))),
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.all(13),
+              child: Row(children: [
+                UserAvatar(user: room.owner, size: 40),
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(room.name, style: const TextStyle(fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 2),
+                  Text('Progress: ${fmtMoney(spend)} / ${fmtMoney(current.targetCoins)} coins', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                  const SizedBox(height: 2),
+                  Text('Claimed this week: ${fmtMoney(claimed)} coins', style: const TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700, fontSize: 11.5)),
+                ])),
+                const Icon(Icons.chevron_right, size: 19, color: AppColors.textMuted),
+              ]),
+            ),
+          ),
+        );
+      }),
+    ]);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Host view
 // ---------------------------------------------------------------------------
@@ -299,6 +371,8 @@ class _HostView extends StatelessWidget {
             GoldButton(label: 'View Salary Sheet', icon: Icons.receipt_long, compact: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen()))),
           ]),
         )),
+        const SizedBox(height: 12),
+        _RoomRewardsSection(agency: agency, onlyHostId: rec.host.id),
       ]),
     );
   }

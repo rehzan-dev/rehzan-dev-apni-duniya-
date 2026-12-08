@@ -79,7 +79,7 @@ class _AdminShellState extends State<AdminShell> {
                   onTap: () => setState(() => _page = i),
                 ),
               )),
-              const Padding(padding: EdgeInsets.all(14), child: Text('Super Admin · v1.4.0', style: TextStyle(color: AppColors.textMuted, fontSize: 11))),
+              const Padding(padding: EdgeInsets.all(14), child: Text('Super Admin · v1.4.1', style: TextStyle(color: AppColors.textMuted, fontSize: 11))),
             ]),
           ),
         ),

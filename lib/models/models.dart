@@ -89,13 +89,45 @@ class Gift {
 }
 
 /// One Room Rewards tier: a weekly coin-spend target and its reward.
-/// `sampleRewardCoins` is a SAMPLE placeholder until the client
-/// confirms the real reward amounts.
+/// The reward is a PERCENTAGE of the target (client direction, voice
+/// notes 2026-12-08): the room owner gets `sampleRewardPercent` % of
+/// the target coins when the room hits it. The percentages are SAMPLES
+/// — the client has NOT confirmed them yet. Replace them once the
+/// client sets the real percentages. Never present these values to the
+/// client as confirmed.
 class RoomRewardTier {
   final int level;
   final int targetCoins;
-  final int sampleRewardCoins;
-  const RoomRewardTier({required this.level, required this.targetCoins, required this.sampleRewardCoins});
+  final double sampleRewardPercent;
+  const RoomRewardTier({required this.level, required this.targetCoins, required this.sampleRewardPercent});
+
+  /// Reward coins for this tier at the sample percentage.
+  int get sampleRewardCoins => (targetCoins * sampleRewardPercent / 100).round();
+}
+
+/// One claimed Room Reward (this week). The room name is stored with
+/// the claim so history stays readable even if room data changes.
+class RoomRewardClaim {
+  final String roomId;
+  final String roomName;
+  final int level;
+  final double percent;
+  final int coins;
+  final DateTime time;
+  const RoomRewardClaim({required this.roomId, required this.roomName, required this.level, required this.percent, required this.coins, required this.time});
+
+  String encode() => '$roomId|${roomName.replaceAll('|', ' ')}|$level|$percent|$coins|${time.toIso8601String()}';
+
+  static RoomRewardClaim? decode(String s) {
+    final p = s.split('|');
+    if (p.length != 6) return null;
+    final level = int.tryParse(p[2]);
+    final percent = double.tryParse(p[3]);
+    final coins = int.tryParse(p[4]);
+    final time = DateTime.tryParse(p[5]);
+    if (level == null || percent == null || coins == null || time == null) return null;
+    return RoomRewardClaim(roomId: p[0], roomName: p[1], level: level, percent: percent, coins: coins, time: time);
+  }
 }
 
 enum LedgerType { recharge, giftSent, giftReceived, withdrawal, bonus, adjustment }

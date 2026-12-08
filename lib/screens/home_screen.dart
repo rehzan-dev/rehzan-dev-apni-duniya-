@@ -24,6 +24,7 @@ import 'exchange_screen.dart';
 import 'wallet_screen.dart';
 import 'music_screen.dart';
 import 'events_screen.dart';
+import 'manager_screen.dart';
 
 /// Home / My Home (Structure Module B) + Rooms discovery (Module C).
 class HomeScreen extends StatefulWidget {
@@ -300,6 +301,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ('Agency', Icons.groups, AppColors.pinkGradient, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen()))),
       ('Settings', Icons.settings, AppColors.goldGradient, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
       ('More', Icons.apps, AppColors.blueGradient, () => _moreSheet(context)),
+      // PK Manager entry — only visible to users with PK Manager access.
+      if (state.isPkManager)
+        ('Manager', Icons.admin_panel_settings, AppColors.goldGradient, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerScreen()))),
     ];
     return GridView.builder(
       shrinkWrap: true,

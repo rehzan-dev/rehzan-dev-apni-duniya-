@@ -8,8 +8,10 @@ import '../widgets/common.dart';
 /// Room Rewards — weekly task (client request, 2026-12-08).
 /// The room's members jointly spend coins on gifts in one week; hitting
 /// a coin target unlocks a chest level, and the room owner claims the
-/// reward. Progress resets every Monday. Targets are client-confirmed
-/// (Lv1 5M ... Lv5 60M); reward PERCENTAGES are SAMPLES (Lv1 2% ...
+/// reward. Progress resets every Monday. Targets are the REAL KolaParty
+/// tiers from the client's screenshots (Lv1 2M, Lv2 7M, Lv3 20M,
+/// Lv4 40M, Lv5 60M), each with its own chest colour (green, blue,
+/// pink, purple, red/gold). Reward PERCENTAGES are SAMPLES (Lv1 2% ...
 /// Lv5 5%), not confirmed by the client yet.
 class RoomRewardsScreen extends StatefulWidget {
   final Room room;
@@ -92,7 +94,7 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 _arrow(Icons.chevron_left, _selected > 0 ? () => setState(() => _selected--) : null),
                 const SizedBox(width: 10),
-                GlossyIcon(icon: Icons.card_giftcard, size: 104, gradient: reached ? AppColors.goldGradient : AppColors.pinkGradient),
+                GlossyIcon(icon: Icons.card_giftcard, size: 104, gradient: tier.chestGradient),
                 const SizedBox(width: 10),
                 _arrow(Icons.chevron_right, _selected < tiers.length - 1 ? () => setState(() => _selected++) : null),
               ]),
@@ -168,6 +170,8 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
                     border: Border.all(color: selected ? AppColors.purple : AppColors.gold.withOpacity(0.6), width: selected ? 2 : 1),
                   ),
                   child: Row(children: [
+                    GlossyIcon(icon: Icons.card_giftcard, size: 38, gradient: t.chestGradient),
+                    const SizedBox(width: 10),
                     LevelChip(level: t.level),
                     const SizedBox(width: 10),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

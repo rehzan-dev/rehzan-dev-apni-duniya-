@@ -13,6 +13,7 @@ import 'honor_screen.dart';
 import 'levels_screen.dart';
 import 'cp_screen.dart';
 import 'profile_settings_screen.dart';
+import 'manager_screen.dart';
 
 /// Me / Profile section (Structure Module N).
 class MeScreen extends StatelessWidget {
@@ -91,6 +92,9 @@ class MeScreen extends StatelessWidget {
                   _menu(context, Icons.bar_chart, 'Level', 'Wealth Lv.${me.wealthLevel} · Charm Lv.${me.charmLevel}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen()))),
                   _menu(context, Icons.groups, 'Agency', me.isAgencyOwner ? 'My agency dashboard' : 'Join an agency', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen()))),
                   _menu(context, Icons.mic, 'Host Center', 'My host record & earnings', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen(hostOnly: true)))),
+                  // PK Manager entry — only visible to users with PK Manager access.
+                  if (state.isPkManager)
+                    _menu(context, Icons.admin_panel_settings, 'PK Manager', 'Manager dashboard — agencies, bans, complaints', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerScreen()))),
                   _menu(context, Icons.family_restroom, 'Family', 'My family', () => showToast(context, 'Family — create or join a family')),
                   _menu(context, Icons.favorite, 'Relationship (CP)', 'My CP & relationship', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CpScreen()))),
                   _menu(context, Icons.person_add, 'Invite Friends', 'Earn rewards for invites', () => showToast(context, 'Your invite link has been copied')),

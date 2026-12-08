@@ -81,6 +81,25 @@ class AppColors {
     end: Alignment.bottomRight,
     colors: [Color(0xFFF7D1F0), Color(0xFFEDE1FA)],
   );
+
+  /// Room Rewards chest colours — one colour per level, as in the
+  /// client's KolaParty screenshots (2026-12-08): Lv1 green, Lv2 blue,
+  /// Lv3 pink, Lv4 purple, Lv5 red/gold.
+  static const chestGreenGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF9BE15D), Color(0xFF4CAF50), Color(0xFF2E7D32)],
+  );
+  static const chestPurpleGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFCE93D8), Color(0xFF8D55CE), Color(0xFF6A1B9A)],
+  );
+  static const chestRedGoldGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFD54F), Color(0xFFF44336), Color(0xFFC62828)],
+  );
 }
 
 class AppTheme {

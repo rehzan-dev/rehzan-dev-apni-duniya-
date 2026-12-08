@@ -2,6 +2,7 @@
 // These mirror the backend collections (users, rooms, gifts, ledger, ...)
 // defined in the App Structure document, so the local data layer can be
 // swapped for the live API without changing the screens.
+import 'package:flutter/material.dart';
 
 class AppUser {
   final String id; // unique numeric-style user ID shown in app
@@ -94,12 +95,15 @@ class Gift {
 /// the target coins when the room hits it. The percentages are SAMPLES
 /// — the client has NOT confirmed them yet. Replace them once the
 /// client sets the real percentages. Never present these values to the
-/// client as confirmed.
+/// client as confirmed. Each level has its own chest colour, as in the
+/// client's KolaParty screenshots (Lv1 green, Lv2 blue, Lv3 pink,
+/// Lv4 purple, Lv5 red/gold).
 class RoomRewardTier {
   final int level;
   final int targetCoins;
   final double sampleRewardPercent;
-  const RoomRewardTier({required this.level, required this.targetCoins, required this.sampleRewardPercent});
+  final LinearGradient chestGradient;
+  const RoomRewardTier({required this.level, required this.targetCoins, required this.sampleRewardPercent, required this.chestGradient});
 
   /// Reward coins for this tier at the sample percentage.
   int get sampleRewardCoins => (targetCoins * sampleRewardPercent / 100).round();

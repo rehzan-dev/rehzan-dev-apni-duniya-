@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
+import '../theme/app_theme.dart';
 import '../data/seed.dart';
 import '../services/voice_service.dart';
 import '../services/google_signin.dart';
@@ -48,6 +49,53 @@ class AppState extends ChangeNotifier {
   // Agency
   Agency? myAgency;
   HostRecord? myHostRecord;
+
+  // ---- PK Manager (client request, 2026-12-08; KolaParty operator page) ----
+  // The Manager page is visible ONLY to a user with PK Manager access.
+  // DEMO ONLY: there are no real manager accounts yet, so a switch in
+  // Settings ("Demo: PK Manager access") turns this on for testing.
+  // Real accounts must control this flag once the backend exists.
+  bool isPkManager = false;
+
+  /// Agencies the manager oversees (demo: the single seeded agency).
+  List<Agency> get managerAgencies => myAgency == null ? <Agency>[] : <Agency>[myAgency!];
+
+  Future<void> setPkManager(bool v) async {
+    isPkManager = v;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('pk_manager', v);
+    notifyListeners();
+  }
+
+  // ---- Manager: banned IDs (blacklist) ----
+  final Set<String> _bannedUserIds = {};
+
+  bool isUserBanned(String userId) => _bannedUserIds.contains(userId);
+  List<String> get bannedUserIds => _bannedUserIds.toList()..sort();
+
+  Future<void> banUser(String userId) async {
+    _bannedUserIds.add(userId);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('banned_users', _bannedUserIds.toList());
+    notifyListeners();
+  }
+
+  Future<void> unbanUser(String userId) async {
+    _bannedUserIds.remove(userId);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('banned_users', _bannedUserIds.toList());
+    notifyListeners();
+  }
+
+  // ---- Manager: resolved host complaints ----
+  final Set<String> resolvedComplaintIds = {};
+
+  Future<void> resolveComplaint(String complaintId) async {
+    resolvedComplaintIds.add(complaintId);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('manager_resolved_complaints', resolvedComplaintIds.toList());
+    notifyListeners();
+  }
 
   // Account deletion (7-day permanent rule — Structure Q4)
   DateTime? deletionRequestedAt;
@@ -102,6 +150,13 @@ class AppState extends ChangeNotifier {
       diamonds = prefs.getInt('wallet_diamonds') ?? 12400;
       notifyListeners();
     }
+    isPkManager = prefs.getBool('pk_manager') ?? false;
+    _bannedUserIds
+      ..clear()
+      ..addAll(prefs.getStringList('banned_users') ?? <String>[]);
+    resolvedComplaintIds
+      ..clear()
+      ..addAll(prefs.getStringList('manager_resolved_complaints') ?? <String>[]);
     await _restoreRoomRewards(prefs);
   }
 
@@ -508,14 +563,21 @@ class AppState extends ChangeNotifier {
   /// notes, 2026-12-08) but has NOT confirmed the percentages yet.
   /// Replace `sampleRewardPercent` with the real percentages once the
   /// client sets them. Never present these values to the client as
-  /// confirmed. Computed rewards: Lv1 100,000 / Lv2 250,000 /
-  /// Lv3 450,000 / Lv4 1,200,000 / Lv5 3,000,000 coins.
+  /// confirmed.
+  ///
+  /// Targets are the REAL KolaParty tiers from the client's own
+  /// screenshots (2026-12-08): Lv1 2M, Lv2 7M, Lv3 20M, Lv4 40M,
+  /// Lv5 60M — corrected from the earlier 5M/10M/15M/30M/60M the user
+  /// first dictated. Chest colours also follow the screenshots
+  /// (Lv1 green, Lv2 blue, Lv3 pink, Lv4 purple, Lv5 red/gold).
+  /// Computed rewards at the sample percentages: Lv1 40,000 /
+  /// Lv2 175,000 / Lv3 600,000 / Lv4 1,600,000 / Lv5 3,000,000 coins.
   static const List<RoomRewardTier> roomRewardTiers = [
-    RoomRewardTier(level: 1, targetCoins: 5000000, sampleRewardPercent: 2),
-    RoomRewardTier(level: 2, targetCoins: 10000000, sampleRewardPercent: 2.5),
-    RoomRewardTier(level: 3, targetCoins: 15000000, sampleRewardPercent: 3),
-    RoomRewardTier(level: 4, targetCoins: 30000000, sampleRewardPercent: 4),
-    RoomRewardTier(level: 5, targetCoins: 60000000, sampleRewardPercent: 5),
+    RoomRewardTier(level: 1, targetCoins: 2000000, sampleRewardPercent: 2, chestGradient: AppColors.chestGreenGradient),
+    RoomRewardTier(level: 2, targetCoins: 7000000, sampleRewardPercent: 2.5, chestGradient: AppColors.blueGradient),
+    RoomRewardTier(level: 3, targetCoins: 20000000, sampleRewardPercent: 3, chestGradient: AppColors.pinkGradient),
+    RoomRewardTier(level: 4, targetCoins: 40000000, sampleRewardPercent: 4, chestGradient: AppColors.chestPurpleGradient),
+    RoomRewardTier(level: 5, targetCoins: 60000000, sampleRewardPercent: 5, chestGradient: AppColors.chestRedGoldGradient),
   ];
 
   /// SAMPLE starting progress (demo data only, so the screen is not

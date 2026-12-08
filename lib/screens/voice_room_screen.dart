@@ -13,6 +13,7 @@ import 'room_tools_screen.dart';
 import 'gift_boxes_screen.dart';
 import 'music_screen.dart';
 import 'event_detail_screen.dart';
+import 'room_rewards_screen.dart';
 
 /// Voice Room — the core module (Structure Module D).
 /// Seat rules enforced by AppState: take/leave seat, host lock, host/self
@@ -88,6 +89,37 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   const SizedBox(width: 8),
                   Expanded(child: Text(room.announcement, style: const TextStyle(color: AppColors.textDark, fontSize: 11.5), overflow: TextOverflow.ellipsis)),
                 ]),
+              ),
+              // Room Rewards weekly task — one-tap entry + live progress chip.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+                child: InkWell(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RoomRewardsScreen(room: room))),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.75), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                    child: Row(children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle),
+                        child: const Icon(Icons.card_giftcard, color: AppColors.deepPurple, size: 18),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('Room Rewards', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                        Text('Rewards: ${fmtMoney(state.roomRewardSpendFor(room.id))} / ${formatCount(state.roomRewardCurrentTier(room.id).targetCoins)} this week', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                      ])),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(gradient: AppColors.pinkGradient, borderRadius: BorderRadius.circular(11)),
+                        child: const Text('Rewards', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 18),
+                    ]),
+                  ),
+                ),
               ),
               // Seats grid
               Padding(

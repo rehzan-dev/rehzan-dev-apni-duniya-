@@ -55,6 +55,10 @@ class AppState extends ChangeNotifier {
   AppState() {
     allRooms.addAll(Seed.rooms(users));
     _seedSocial();
+    // Room Rewards start from the sample progress below; persisted
+    // values (same week) replace them in restoreSession().
+    _roomRewardSpend.addAll(_roomRewardSampleSpend);
+    _roomRewardWeek = roomRewardWeekKey();
   }
 
   void _seedSocial() {
@@ -98,6 +102,7 @@ class AppState extends ChangeNotifier {
       diamonds = prefs.getInt('wallet_diamonds') ?? 12400;
       notifyListeners();
     }
+    await _restoreRoomRewards(prefs);
   }
 
   Future<void> signIn({required String name, String countryName = 'Pakistan', String countryCode = 'PK'}) async {
@@ -245,6 +250,11 @@ class AppState extends ChangeNotifier {
     if (coins < cost) return 'Not enough coins. Please recharge.';
     coins -= cost;
     _addLedger(LedgerType.giftSent, coinsDelta: -cost, note: 'Sent ${gift.name} x$quantity to ${receiver.name}');
+    // A gift sent while inside a voice room counts towards that room's
+    // weekly Room Rewards spend (CP gifts sent outside a room do not).
+    if (activeRoom != null && !roomMinimised) {
+      _addRoomRewardSpend(activeRoom!.id, cost);
+    }
     if (receiver.isHost) {
       final earned = (cost * exchangeRate).round();
       _addLedger(LedgerType.giftReceived, diamondsDelta: earned, note: '${receiver.name} earned points from ${gift.name} (20% exchange)');
@@ -483,6 +493,143 @@ class AppState extends ChangeNotifier {
     if (currentUser == null || text.trim().isEmpty) return;
     roomChat.add(RoomChatMessage(currentUser!, text.trim()));
     notifyListeners();
+  }
+
+  // ---------------- Room Rewards (weekly task) ----------------
+  /// Weekly Room Rewards: a room's members jointly spend coins on gifts
+  /// in one week; hitting a coin target unlocks a chest level, and the
+  /// room owner claims the reward. Progress resets every Monday.
+  ///
+  /// Targets are CLIENT-CONFIRMED (client message, 2026-12-08):
+  /// Lv1 5M, Lv2 10M, Lv3 15M, Lv4 30M, Lv5 60M coins per week.
+  ///
+  /// Reward amounts are SAMPLE PLACEHOLDERS ONLY — the client has NOT
+  /// confirmed any reward value yet. Replace `sampleRewardCoins` with
+  /// the real amounts once the client sets them. Never present these
+  /// values to the client as confirmed.
+  static const List<RoomRewardTier> roomRewardTiers = [
+    RoomRewardTier(level: 1, targetCoins: 5000000, sampleRewardCoins: 100000),
+    RoomRewardTier(level: 2, targetCoins: 10000000, sampleRewardCoins: 250000),
+    RoomRewardTier(level: 3, targetCoins: 15000000, sampleRewardCoins: 500000),
+    RoomRewardTier(level: 4, targetCoins: 30000000, sampleRewardCoins: 1200000),
+    RoomRewardTier(level: 5, targetCoins: 60000000, sampleRewardCoins: 3000000),
+  ];
+
+  /// SAMPLE starting progress (demo data only, so the screen is not
+  /// empty). Mahwish's room matches the client's own screenshot
+  /// (11,586); the other rooms have varied small sample amounts.
+  static const Map<String, int> _roomRewardSampleSpend = {
+    '2001001': 11586,
+    '2001002': 4820,
+    '2001003': 91340,
+    '2001004': 2750,
+    '2001005': 150,
+    '2001006': 62000,
+  };
+
+  final Map<String, int> _roomRewardSpend = {};
+  final Map<String, Set<int>> _roomRewardClaimed = {};
+  String _roomRewardWeek = '';
+
+  /// ISO 8601 week key, e.g. "2026-W49". Weeks start on Monday, so the
+  /// weekly reward progress resets every Monday.
+  static String roomRewardWeekKey([DateTime? at]) {
+    final d = at ?? DateTime.now();
+    final day = DateTime(d.year, d.month, d.day);
+    final thursday = day.add(Duration(days: 4 - d.weekday));
+    final yearStart = DateTime(thursday.year, 1, 1);
+    final week = (thursday.difference(yearStart).inDays ~/ 7) + 1;
+    return '${thursday.year}-W${week.toString().padLeft(2, '0')}';
+  }
+
+  /// Coins spent in this room during the current week.
+  int roomRewardSpendFor(String roomId) {
+    _rolloverRoomRewardsIfNeeded();
+    return _roomRewardSpend[roomId] ?? 0;
+  }
+
+  bool roomRewardClaimed(String roomId, int level) {
+    _rolloverRoomRewardsIfNeeded();
+    return _roomRewardClaimed[roomId]?.contains(level) ?? false;
+  }
+
+  /// First tier the room has not reached yet (or the top tier once all
+  /// are reached) — the tier the room is currently working towards.
+  RoomRewardTier roomRewardCurrentTier(String roomId) {
+    final spend = roomRewardSpendFor(roomId);
+    for (final t in roomRewardTiers) {
+      if (spend < t.targetCoins) return t;
+    }
+    return roomRewardTiers.last;
+  }
+
+  /// New week started: reset every room's spend and claimed tiers.
+  void _rolloverRoomRewardsIfNeeded() {
+    final week = roomRewardWeekKey();
+    if (week == _roomRewardWeek) return;
+    _roomRewardWeek = week;
+    for (final id in _roomRewardSpend.keys) {
+      _roomRewardSpend[id] = 0;
+      _roomRewardClaimed[id] = <int>{};
+      _persistRoomReward(id);
+    }
+  }
+
+  void _addRoomRewardSpend(String roomId, int amount) {
+    _rolloverRoomRewardsIfNeeded();
+    _roomRewardSpend[roomId] = (_roomRewardSpend[roomId] ?? 0) + amount;
+    _persistRoomReward(roomId);
+  }
+
+  Future<void> _persistRoomReward(String roomId, [SharedPreferences? p]) async {
+    final prefs = p ?? await SharedPreferences.getInstance();
+    await prefs.setString('rr_week_$roomId', roomRewardWeekKey());
+    await prefs.setInt('rr_spend_$roomId', _roomRewardSpend[roomId] ?? 0);
+    await prefs.setString('rr_claimed_$roomId', (_roomRewardClaimed[roomId] ?? <int>{}).join(','));
+  }
+
+  /// Load persisted weekly spend/claims. Same week: stored values win.
+  /// Older week: reset to 0. First run: keep the sample seeds and
+  /// persist them for this week.
+  Future<void> _restoreRoomRewards(SharedPreferences prefs) async {
+    final week = roomRewardWeekKey();
+    for (final room in allRooms) {
+      final storedWeek = prefs.getString('rr_week_${room.id}');
+      if (storedWeek == week) {
+        _roomRewardSpend[room.id] = prefs.getInt('rr_spend_${room.id}') ?? _roomRewardSpend[room.id] ?? 0;
+        final claimed = prefs.getString('rr_claimed_${room.id}') ?? '';
+        _roomRewardClaimed[room.id] = claimed.isEmpty ? <int>{} : claimed.split(',').map(int.parse).toSet();
+      } else if (storedWeek == null) {
+        await _persistRoomReward(room.id, prefs);
+      } else {
+        _roomRewardSpend[room.id] = 0;
+        _roomRewardClaimed[room.id] = <int>{};
+        await _persistRoomReward(room.id, prefs);
+      }
+    }
+    _roomRewardWeek = week;
+  }
+
+  /// Claim a reached tier reward. Only the room owner can claim; the
+  /// reward coins go to the owner's wallet through the ledger.
+  /// Returns an error string, or null on success.
+  String? claimRoomReward(Room room, int level) {
+    final me = currentUser;
+    if (me == null) return 'Not signed in.';
+    if (room.owner.id != me.id) return 'Only the room owner can claim this reward.';
+    final tier = roomRewardTiers.firstWhere((t) => t.level == level, orElse: () => roomRewardTiers.first);
+    if (tier.level != level) return 'Unknown reward level.';
+    _rolloverRoomRewardsIfNeeded();
+    if (roomRewardClaimed(room.id, level)) return 'Already claimed this week.';
+    final spend = roomRewardSpendFor(room.id);
+    if (spend < tier.targetCoins) return 'Target not reached yet.';
+    coins += tier.sampleRewardCoins;
+    _addLedger(LedgerType.bonus, coinsDelta: tier.sampleRewardCoins, note: 'Room Rewards Lv$level claimed — ${room.name} (sample reward)');
+    _roomRewardClaimed.putIfAbsent(room.id, () => <int>{}).add(level);
+    _persistRoomReward(room.id);
+    _persistWallet();
+    notifyListeners();
+    return null;
   }
 
   // ---------------- Messages ----------------

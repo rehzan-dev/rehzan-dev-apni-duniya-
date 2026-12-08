@@ -88,6 +88,16 @@ class Gift {
   const Gift(this.id, this.name, this.coinPrice, this.hasFullAnimation);
 }
 
+/// One Room Rewards tier: a weekly coin-spend target and its reward.
+/// `sampleRewardCoins` is a SAMPLE placeholder until the client
+/// confirms the real reward amounts.
+class RoomRewardTier {
+  final int level;
+  final int targetCoins;
+  final int sampleRewardCoins;
+  const RoomRewardTier({required this.level, required this.targetCoins, required this.sampleRewardCoins});
+}
+
 enum LedgerType { recharge, giftSent, giftReceived, withdrawal, bonus, adjustment }
 
 class LedgerEntry {

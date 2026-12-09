@@ -13,6 +13,15 @@ signingConfigs.release. It fails loudly if the expected template text
 is not found, so a template change can never silently ship a
 debug-signed release again. It is idempotent: re-running it after a
 successful patch exits 0 without changing the file.
+
+Kotlin DSL notes (AGP 9, android.newDsl=true is the default):
+- Fully-qualified `java.util.Properties()` / `java.io.FileInputStream`
+  do NOT compile in a Gradle Kotlin DSL script: `java` resolves to
+  the `java` plugin extension accessor, so `java.util` / `java.io`
+  are "Unresolved reference". The classes must be imported and used
+  unqualified instead.
+- The `android { }` accessor is deprecated under AGP 9 and is
+  replaced by configuring ApplicationExtension directly.
 """
 import sys
 from pathlib import Path
@@ -54,12 +63,41 @@ GROOVY_NEW_BLOCK = (
     "    }"
 )
 
+# Imports for the Kotlin loader. They must sit at the top of the
+# build.gradle.kts file (before `plugins { }`): fully-qualified
+# `java.util.Properties()` / `java.io.FileInputStream` do not compile
+# in a Gradle Kotlin DSL script (see the module docstring).
+KOTLIN_IMPORTS = (
+    "import java.io.FileInputStream\n"
+    "import java.util.Properties\n"
+)
+
 KOTLIN_LOADER = (
-    'val keystoreProperties = java.util.Properties()\n'
+    "val keystoreProperties = Properties()\n"
     'val keystorePropertiesFile = rootProject.file("key.properties")\n'
     "if (keystorePropertiesFile.exists()) {\n"
-    "    keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))\n"
+    "    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n"
     "}\n\n"
+)
+
+# AGP 9 (android.newDsl=true, the default) deprecates the `android { }`
+# accessor in Kotlin DSL scripts. The template's android block is
+# configured through ApplicationExtension directly instead.
+KOTLIN_ANDROID_OPEN = (
+    "configure<com.android.build.api.dsl.ApplicationExtension> {"
+)
+
+# Loader lines written by the pre-AGP-9 version of this script, which
+# do not compile under AGP 9. Repaired in place if found.
+KOTLIN_BROKEN_LOADER_LINES = (
+    (
+        "val keystoreProperties = java.util.Properties()",
+        "val keystoreProperties = Properties()",
+    ),
+    (
+        "keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))",
+        "keystoreProperties.load(FileInputStream(keystorePropertiesFile))",
+    ),
 )
 
 KOTLIN_OLD_BLOCK = (
@@ -104,24 +142,66 @@ def main():
 
     src = Path(path).read_text()
 
+    if kotlin:
+        # Repair a loader written by the pre-AGP-9 version of this script.
+        for broken, fixed in KOTLIN_BROKEN_LOADER_LINES:
+            if broken in src:
+                src = src.replace(broken, fixed, 1)
+        # The imports must sit at the top of the file (before `plugins { }`).
+        missing_imports = [
+            line for line in KOTLIN_IMPORTS.splitlines() if line and line not in src
+        ]
+        if missing_imports:
+            src = "\n".join(missing_imports) + "\n\n" + src
+
     if "signingConfigs.release" in src or 'create("release")' in src:
-        print("release signing already configured")
-        sys.exit(0)
+        # Already configured, unless this is a file patched by the old
+        # version of this script: its deprecated `android { }` accessor
+        # still needs converting, which the code below does before
+        # writing. A second run of this version is a no-op.
+        if not kotlin or KOTLIN_ANDROID_OPEN in src:
+            print("release signing already configured")
+            sys.exit(0)
 
     loader = KOTLIN_LOADER if kotlin else GROOVY_LOADER
     old_block = KOTLIN_OLD_BLOCK if kotlin else GROOVY_OLD_BLOCK
     new_block = KOTLIN_NEW_BLOCK if kotlin else GROOVY_NEW_BLOCK
 
-    if "keystoreProperties" not in src:
+    if kotlin:
+        # The template's android block is configured through
+        # ApplicationExtension directly (AGP 9 deprecates `android { }`
+        # in Kotlin DSL scripts). The loader goes immediately before it.
+        if "keystoreProperties" not in src:
+            if "android {" not in src:
+                print(
+                    f"ERROR: expected 'android {{' block not found in {path}",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            src = src.replace("android {", loader + KOTLIN_ANDROID_OPEN, 1)
+        elif KOTLIN_ANDROID_OPEN not in src:
+            if "android {" not in src:
+                print(
+                    f"ERROR: expected 'android {{' block not found in {path}",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            src = src.replace("android {", KOTLIN_ANDROID_OPEN, 1)
+    elif "keystoreProperties" not in src:
         src = src.replace("android {", loader + "android {", 1)
 
-    if old_block not in src:
+    if old_block in src:
+        src = src.replace(old_block, new_block, 1)
+    elif new_block not in src:
+        # Neither the template block nor an already-patched block: the
+        # template changed in a way this script does not understand.
         print(
             f"ERROR: expected release buildTypes block not found in {path}",
             file=sys.stderr,
         )
         sys.exit(1)
-    src = src.replace(old_block, new_block, 1)
+    # else: the release block is already patched (e.g. by the old version
+    # of this script) — nothing more to do there.
 
     Path(path).write_text(src)
     print("release signing configured (upload keystore)")

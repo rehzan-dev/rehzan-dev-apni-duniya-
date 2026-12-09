@@ -367,10 +367,17 @@ Color avatarColor(String seed) {
 /// Room background presets (Room Settings → Room Background).
 /// Room backgrounds — LIGHT pastel pairs only (client's demo theme).
 /// Dark "night" backgrounds were removed in the v1.3.0 restyle.
+/// Room background themes — Hoby tints (v1.6.0 restyle): light tints of
+/// Hoby's red-pink, violet, gold and blue so dark text stays readable.
 const roomBackgrounds = <(String, List<Color>)>[
-  ('Rose Garden', [Color(0xFFFDEAF6), Color(0xFFF7D1F0)]),
-  ('Lavender Dream', [Color(0xFFF3EAFD), Color(0xFFEDE1FA)]),
-  ('Peach Cream', [Color(0xFFFFF6E3), Color(0xFFFFF2DF)]),
-  ('Sky Powder', [Color(0xFFEAF6FF), Color(0xFFDCEEFF)]),
-  ('Golden Champagne', [Color(0xFFFFF8E1), Color(0xFFF6D58A)]),
+  ('Hoby Rose', [Color(0xFFFFF0F3), Color(0xFFFFE3E8)]),
+  ('Violet Haze', [Color(0xFFF1EBFF), Color(0xFFEADDFF)]),
+  ('Golden Hour', [Color(0xFFFFF8E1), Color(0xFFFFDE2F)]),
+  ('Ocean Blue', [Color(0xFFEAF6FF), Color(0xFFBFE3FF)]),
+  ('Mint Fresh', [Color(0xFFEAFBF3), Color(0xFFC8F0DA)]),
+  ('Sunset Rose', [Color(0xFFFFF0EA), Color(0xFFFFC9B8)]),
+  ('Ocean Pearl', [Color(0xFFEAF7FF), Color(0xFFCDEBFF)]),
+  ('Lilac Night', [Color(0xFFF4ECFF), Color(0xFFE2D2FF)]),
+  ('Honey Gold', [Color(0xFFFFF7DC), Color(0xFFFFDE2F)]),
+  ('Snow White', [Color(0xFFFFFFFF), Color(0xFFF6F7F8)]),
 ];

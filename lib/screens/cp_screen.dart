@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../models/models.dart';
+import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
+import '../widgets/anim_widgets.dart';
 import '../data/seed.dart';
 import 'wallet_screen.dart';
 
@@ -51,19 +53,25 @@ class _CpScreenState extends State<CpScreen> {
         ),
       ],
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        // Centre art
+        // Centre art — CP effects (Hoby profile_center_cp + bank_cp
+        // SVGA, staged) behind the heart.
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
-          child: Column(children: [
-            Container(
-              width: 74, height: 74,
-              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.pinkGradient),
-              child: const Icon(Icons.favorite, color: Colors.white, size: 40),
-            ),
-            const SizedBox(height: 8),
-            const Text('CP', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.pink)),
-            const Text('Couple Partner', style: TextStyle(color: AppColors.textMuted)),
+          child: Stack(children: [
+            const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaProfileCp, size: 120, fallbackIcon: null)),
+            const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaBankCp, size: 120, fallbackIcon: null)),
+            const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaGiftCp, size: 120, fallbackIcon: null)),
+            Column(children: [
+              Container(
+                width: 74, height: 74,
+                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.pinkGradient),
+                child: const Icon(Icons.favorite, color: Colors.white, size: 40),
+              ),
+              const SizedBox(height: 8),
+              const Text('CP', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.pink)),
+              const Text('Couple Partner', style: TextStyle(color: AppColors.textMuted)),
+            ]),
           ]),
         ),
         const SizedBox(height: 14),

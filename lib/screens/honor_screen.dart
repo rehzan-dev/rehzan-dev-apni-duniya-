@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
+import '../widgets/anim_widgets.dart';
 import '../data/demo_data.dart';
 
 /// Honor / Earn (demo §6.3): 15 achievement badges + 4 identity badges,
@@ -13,6 +15,13 @@ class HonorScreen extends StatelessWidget {
     return GradientScaffold(
       title: 'Honor',
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        // Honor effect (Hoby chibang SVGA, staged).
+        const Row(children: [
+          SvgaAnim(asset: AnimCatalog.svgaChibang, size: 40, fallbackIcon: Icons.emoji_events, fallbackColor: AppColors.goldDark),
+          SizedBox(width: 8),
+          Text('Honor & Achievement', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        ]),
+        const SizedBox(height: 10),
         _sectionTitle('Achievement Badges'),
         const SizedBox(height: 10),
         GridView.builder(

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../data/seed.dart';
+import '../data/animation_catalog.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
 import '../main.dart';
@@ -115,7 +116,7 @@ class SignInScreen extends StatelessWidget {
   }
 
   void _googleSignIn(BuildContext context) async {
-    showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)));
+    showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: LottieAnim(asset: AnimCatalog.lottieCenterLoading, size: 100)));
     final error = await context.read<AppState>().signInWithGoogle();
     if (!context.mounted) return;
     Navigator.pop(context); // close loading

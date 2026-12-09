@@ -163,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                           decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(6)),
-                                          child: const Text('COIN SELLER', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.deepPurple)),
+                                          child: const Text('COIN SELLER', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.goldText)),
                                         ),
                                       ]),
                                       const SizedBox(height: 2),
@@ -322,7 +322,7 @@ class _HomeScreenState extends State<HomeScreen> {
               boxShadow: [BoxShadow(color: AppColors.pink.withOpacity(0.10), blurRadius: 8, offset: const Offset(0, 3))],
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              GlossyIcon(icon: t.$2, size: 42, gradient: t.$3, color: t.$3 == AppColors.goldGradient ? AppColors.deepPurple : Colors.white),
+              GlossyIcon(icon: t.$2, size: 42, gradient: t.$3, color: t.$3 == AppColors.goldGradient ? AppColors.goldText : Colors.white),
               const SizedBox(height: 6),
               Text(t.$1, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppColors.textDark)),
             ]),

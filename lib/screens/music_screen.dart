@@ -3,7 +3,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
+import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
+import '../widgets/anim_widgets.dart';
 
 /// My Music (demo §3.8): the user adds audio files from their own device;
 /// the library is theirs (names + paths persist on the device) and songs
@@ -104,7 +106,9 @@ class _MusicScreenState extends State<MusicScreen> {
         const Row(children: [
           Icon(Icons.music_note, color: AppColors.purple, size: 22),
           SizedBox(width: 8),
-          Text('My Music — Apni Duniya Music Center', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          Expanded(child: Text('My Music — Apni Duniya Music Center', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+          // Hoby music effect (SVGA, staged).
+          SvgaAnim(asset: AnimCatalog.svgaMusicEffect, size: 30, fallbackIcon: Icons.graphic_eq, fallbackColor: AppColors.purple),
         ]),
         const SizedBox(height: 12),
         Card(child: Padding(

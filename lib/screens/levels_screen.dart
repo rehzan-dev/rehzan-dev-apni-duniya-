@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
+import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
+import '../widgets/anim_widgets.dart';
 import '../data/demo_data.dart';
 
 /// Level (demo §6.6): Wealth / Charm tabs, user Exp card and the
@@ -42,7 +44,10 @@ class _LevelsScreenState extends State<LevelsScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
-          child: Column(children: [
+          // Top-1 background effect (Hoby bank_top1 SVGA, staged).
+          child: Stack(children: [
+            const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaBankTop1, size: 120, fallbackIcon: null)),
+            Column(children: [
             Row(children: [
               UserAvatar(user: me, size: 56, showFrame: true),
               const SizedBox(width: 12),
@@ -61,6 +66,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
             ]),
             const SizedBox(height: 4),
             LinearProgressIndicator(value: progress == 0 ? 0.0002 : progress, backgroundColor: AppColors.pink.withOpacity(0.15), color: AppColors.pink, minHeight: 7, borderRadius: BorderRadius.circular(5)),
+            ]),
           ]),
         ),
         const SizedBox(height: 18),

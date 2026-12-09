@@ -1,10 +1,15 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
 import 'state/app_state.dart';
+import 'data/animation_catalog.dart';
+import 'widgets/common.dart';
+import 'widgets/anim_widgets.dart';
 import 'screens/auth_screens.dart';
-import 'screens/home_screen.dart';
-import 'screens/events_screen.dart';
+import 'screens/rooms_tab_screen.dart';
+import 'screens/moment_screen.dart';
 import 'screens/messages_screen.dart';
 import 'screens/me_screen.dart';
 import 'screens/voice_room_screen.dart';
@@ -27,6 +32,17 @@ class ApniDuniyaApp extends StatelessWidget {
       title: 'Apni Duniya',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      // Web fix (v1.6.0): mouse/trackpad drag must scroll — Flutter web
+      // only enables touch-drag scrolling by default, so the mic-control
+      // row and long pages could not be dragged with a mouse in a browser.
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: {
+          ui.PointerDeviceKind.touch,
+          ui.PointerDeviceKind.mouse,
+          ui.PointerDeviceKind.trackpad,
+          ui.PointerDeviceKind.stylus,
+        },
+      ),
       // Phone-width column on wide screens (web/tablet): the app is
       // designed for phones; without this the layouts stretch and look
       // empty on desktop-width viewports. No effect on phones.
@@ -94,10 +110,13 @@ class _SplashScreenState extends State<SplashScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(16)),
-                child: const Text('EARNING APP', style: TextStyle(color: AppColors.deepPurple, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 2)),
+                child: const Text('EARNING APP', style: TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 2)),
               ),
               const SizedBox(height: 34),
-              const CircularProgressIndicator(color: AppColors.goldDark),
+              // Launch animation (Hoby loading_new Lottie) + web-loading
+              // effect (Hoby SVGA, staged).
+              const LottieAnim(asset: AnimCatalog.lottieLoadingNew, size: 90),
+              const SvgaAnim(asset: AnimCatalog.svgaWebLoading, size: 40, fallbackIcon: null),
             ],
           ),
         ),
@@ -106,8 +125,10 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 }
 
-/// Main shell with bottom navigation: My Home / Event / Message / Me.
-/// Shows a floating mini-bar while a room is minimised (background mode).
+/// Main shell with bottom navigation (Hoby-style, v1.6.0):
+/// Room / Moment / Message / Me. The old Event tab lives on via the
+/// Events link in the Room tab. Shows a floating mini-bar while a room
+/// is minimised (background mode).
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
   @override
@@ -121,8 +142,8 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final pages = [
-      const HomeScreen(),
-      const EventsScreen(),
+      const RoomsTabScreen(),
+      const MomentScreen(),
       const MessagesScreen(),
       const MeScreen(),
     ];
@@ -154,14 +175,28 @@ class _MainShellState extends State<MainShell> {
             backgroundColor: Colors.white,
             indicatorColor: AppColors.lightPink.withOpacity(0.8),
             destinations: [
-              const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home, color: AppColors.purple), label: 'My Home'),
-              const NavigationDestination(icon: Icon(Icons.celebration_outlined), selectedIcon: Icon(Icons.celebration, color: AppColors.purple), label: 'Event'),
+              // Hoby animated tab icons (SVGA, staged until the Flutter
+              // upgrade — SvgaAnim shows a glossy icon until then).
+              const NavigationDestination(
+                icon: Icon(Icons.meeting_room_outlined),
+                selectedIcon: SvgaAnim(asset: AnimCatalog.svgaTabRoom, size: 26, fallbackIcon: Icons.meeting_room, fallbackColor: AppColors.pink),
+                label: 'Room',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.auto_awesome_outlined),
+                selectedIcon: SvgaAnim(asset: AnimCatalog.svgaTabMoment, size: 26, fallbackIcon: Icons.auto_awesome, fallbackColor: AppColors.pink),
+                label: 'Moment',
+              ),
               NavigationDestination(
                 icon: Badge(isLabelVisible: state.unreadMessages > 0, label: Text('${state.unreadMessages}'), child: const Icon(Icons.chat_bubble_outline)),
-                selectedIcon: const Icon(Icons.chat_bubble, color: AppColors.purple),
+                selectedIcon: const SvgaAnim(asset: AnimCatalog.svgaTabMessage, size: 26, fallbackIcon: Icons.chat_bubble, fallbackColor: AppColors.pink),
                 label: 'Message',
               ),
-              const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: AppColors.purple), label: 'Me'),
+              const NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                selectedIcon: SvgaAnim(asset: AnimCatalog.svgaTabMe, size: 26, fallbackIcon: Icons.person, fallbackColor: AppColors.pink),
+                label: 'Me',
+              ),
             ],
           ),
         ],

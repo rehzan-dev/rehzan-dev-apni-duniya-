@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
+import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
+import '../widgets/anim_widgets.dart';
 
 /// VIP Items (demo §6.4): tabs My Pocket / VIP One–Five, six items per
 /// tier with the demo's exact prices, duration options 3/7/15/30 days
@@ -50,6 +52,15 @@ class _VipScreenState extends State<VipScreen> {
             borderRadius: BorderRadius.circular(18),
             child: Image.asset('assets/images/vip_asia_official.png', width: double.infinity, height: 190, fit: BoxFit.cover),
           ),
+        ),
+        // Monthly-VIP effect (Hoby mvip7 SVGA, staged).
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: Row(children: [
+            SvgaAnim(asset: AnimCatalog.svgaMvip7, size: 36, fallbackIcon: Icons.workspace_premium, fallbackColor: AppColors.goldDark),
+            SizedBox(width: 8),
+            Text('VIP member effects', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+          ]),
         ),
         // Tabs — wrapped into rows so every tab is fully visible; no
         // pill is ever half-cut off at the right edge.

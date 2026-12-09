@@ -1,8 +1,10 @@
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../data/seed.dart';
+import '../data/hoby_data.dart';
 import '../services/voice_service.dart';
 import '../services/google_signin.dart';
 
@@ -25,9 +27,14 @@ class AppState extends ChangeNotifier {
   AppUser? currentUser;
   bool get isSignedIn => currentUser != null;
 
-  // Wallet
+  // Wallet — three currencies (Hoby-style, v1.6.0): Coins are the
+  // spend currency, Diamonds (points) are host earnings, Rubies are
+  // the withdrawable currency. Coins remain the source of truth;
+  // Diamonds/Rubies balances are demo balances until the backend
+  // exists. Exchange rates for Rubies are DEMO values.
   int coins = 0;
   int diamonds = 0;
+  int rubies = 0;
   final List<LedgerEntry> ledger = [];
 
   // Catalog
@@ -145,11 +152,13 @@ class AppState extends ChangeNotifier {
     final name = prefs.getString('user_name');
     final id = prefs.getString('user_id');
     if (name != null && id != null) {
-      currentUser = AppUser(id: id, name: name, avatarSeed: name, level: 12, points: 12560, isHost: true, isAgencyOwner: true, verified: true);
+      currentUser = AppUser(id: id, name: name, avatarSeed: name, level: 12, points: 12560, isHost: true, isAgencyOwner: true, verified: true, charmLevel: 5, wealthLevel: 5);
       coins = prefs.getInt('wallet_coins') ?? 1250;
       diamonds = prefs.getInt('wallet_diamonds') ?? 12400;
+      rubies = prefs.getInt('wallet_rubies') ?? 0;
       notifyListeners();
     }
+    await _restoreHobyPhase1(prefs);
     isPkManager = prefs.getBool('pk_manager') ?? false;
     _bannedUserIds
       ..clear()
@@ -164,10 +173,11 @@ class AppState extends ChangeNotifier {
     final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999).toString();
     currentUser = AppUser(
       id: id, name: name, avatarSeed: name, countryName: countryName, countryCode: countryCode,
-      level: 1, points: 0, isHost: true, isAgencyOwner: true,
+      level: 1, points: 0, isHost: true, isAgencyOwner: true, charmLevel: 5, wealthLevel: 5,
     );
     coins = 1250; // welcome balance so first-run flows (gifts/recharge) work
     diamonds = 0;
+    rubies = 0;
     _addLedger(LedgerType.bonus, coinsDelta: 1250, note: 'Welcome bonus');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_name', name);
@@ -193,10 +203,11 @@ class AppState extends ChangeNotifier {
       currentUser = AppUser(
         id: id, name: name.isEmpty ? email.split('@').first : name, avatarSeed: name,
         countryName: 'Pakistan', countryCode: 'PK', level: 1, points: 0,
-        isHost: true, isAgencyOwner: true,
+        isHost: true, isAgencyOwner: true, charmLevel: 5, wealthLevel: 5,
       );
       coins = 1250; // welcome balance so first-run flows (gifts/recharge) work
       diamonds = 0;
+      rubies = 0;
       _addLedger(LedgerType.bonus, coinsDelta: 1250, note: 'Welcome bonus');
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_name', currentUser!.name);
@@ -280,12 +291,13 @@ class AppState extends ChangeNotifier {
     final prefs = p ?? await SharedPreferences.getInstance();
     await prefs.setInt('wallet_coins', coins);
     await prefs.setInt('wallet_diamonds', diamonds);
+    await prefs.setInt('wallet_rubies', rubies);
   }
 
-  void _addLedger(LedgerType type, {int coinsDelta = 0, int diamondsDelta = 0, required String note}) {
+  void _addLedger(LedgerType type, {int coinsDelta = 0, int diamondsDelta = 0, int rubiesDelta = 0, required String note}) {
     ledger.insert(0, LedgerEntry(
       id: 'TX${ledger.length + 1}'.padLeft(8, '0'),
-      type: type, coinsDelta: coinsDelta, diamondsDelta: diamondsDelta,
+      type: type, coinsDelta: coinsDelta, diamondsDelta: diamondsDelta, rubiesDelta: rubiesDelta,
       note: note, time: DateTime.now(),
     ));
   }
@@ -305,6 +317,11 @@ class AppState extends ChangeNotifier {
     if (coins < cost) return 'Not enough coins. Please recharge.';
     coins -= cost;
     _addLedger(LedgerType.giftSent, coinsDelta: -cost, note: 'Sent ${gift.name} x$quantity to ${receiver.name}');
+    giftRecords.insert(0, GiftRecord(
+      id: 'GR${DateTime.now().millisecondsSinceEpoch}',
+      giftName: quantity > 1 ? '${gift.name} x$quantity' : gift.name,
+      otherParty: receiver.name, coins: cost, time: DateTime.now(), sent: true,
+    ));
     // A gift sent while inside a voice room counts towards that room's
     // weekly Room Rewards spend (CP gifts sent outside a room do not).
     if (activeRoom != null && !roomMinimised) {
@@ -746,6 +763,359 @@ class AppState extends ChangeNotifier {
     _persistWallet();
     notifyListeners();
     return null;
+  }
+
+  // ---------------- Hoby Phase 1 (v1.6.0) ----------------
+  // Nobility, Family, Task Center, Daily Rewards, Blind Box, Red
+  // Packets, PK battles, mic skins and room themes — re-implemented
+  // from Hoby's structure in our own code. All prices/rewards are
+  // DEMO values until the client confirms them.
+
+  // ---- Rubies (withdrawable currency) ----
+  /// Exchange coins -> rubies. DEMO rate: 100 coins = 10 rubies.
+  String? exchangeCoinsToRubies(int coinAmount) {
+    if (coinAmount < HobyData.coinsPerRubyPack) return 'Minimum ${HobyData.coinsPerRubyPack} coins per exchange.';
+    if (coinAmount > coins) return 'Insufficient balance.';
+    final packs = coinAmount ~/ HobyData.coinsPerRubyPack;
+    final got = packs * HobyData.rubiesPerPack;
+    final spent = packs * HobyData.coinsPerRubyPack;
+    coins -= spent;
+    rubies += got;
+    _addLedger(LedgerType.adjustment, coinsDelta: -spent, rubiesDelta: got, note: 'Exchange $spent coins to $got rubies (demo rate)');
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  /// Exchange rubies -> coins. DEMO rate: 10 rubies = 90 coins.
+  String? exchangeRubiesToCoins(int rubyAmount) {
+    if (rubyAmount < HobyData.rubiesPerPack) return 'Minimum ${HobyData.rubiesPerPack} rubies per exchange.';
+    if (rubyAmount > rubies) return 'Insufficient balance.';
+    final packs = rubyAmount ~/ HobyData.rubiesPerPack;
+    final got = packs * 90;
+    final spent = packs * HobyData.rubiesPerPack;
+    rubies -= spent;
+    coins += got;
+    _addLedger(LedgerType.adjustment, coinsDelta: got, rubiesDelta: -spent, note: 'Exchange $spent rubies to $got coins (demo rate)');
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  /// Withdraw rubies (the withdrawable currency). Demo flow — the
+  /// request is ledgered as pending admin approval, like Diamonds.
+  String? withdrawRubies(int amount, String method) {
+    if (amount <= 0) return 'Enter an amount.';
+    if (amount > rubies) return 'Amount is more than your balance.';
+    rubies -= amount;
+    _addLedger(LedgerType.withdrawal, rubiesDelta: -amount, note: 'Ruby withdrawal requested via $method — pending admin approval');
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  // ---- Nobility (Aristocracy VIP, 5 levels) ----
+  int nobilityLevel = 0; // 0 = none, 1..5
+  DateTime? nobilityExpiresAt;
+  final List<String> nobilityBackpack = []; // gifted noble cards
+
+  bool get hasActiveNobility => nobilityLevel > 0 && (nobilityExpiresAt == null || nobilityExpiresAt!.isAfter(DateTime.now()));
+
+  /// Renewal discount: within 7 days after expiry, re-buy at 20% off
+  /// (Hoby rule — demo discount value).
+  bool get nobilityRenewalDiscount {
+    if (nobilityLevel == 0 || nobilityExpiresAt == null) return false;
+    final diff = DateTime.now().difference(nobilityExpiresAt!).inDays;
+    return diff >= 0 && diff <= 7;
+  }
+
+  String? buyNobilityLevel(int level) {
+    final def = HobyData.nobilityLevels.firstWhere((n) => n.level == level, orElse: () => HobyData.nobilityLevels.first);
+    if (def.level != level) return 'Unknown nobility level.';
+    var price = def.priceCoins;
+    if (nobilityRenewalDiscount && nobilityLevel == level) price = (price * 0.8).round();
+    final err = spendCoins(price, 'Nobility Lv$level (${def.name}) activated (30 days)');
+    if (err != null) return err;
+    nobilityLevel = level;
+    nobilityExpiresAt = DateTime.now().add(const Duration(days: 30));
+    _persistHobyPhase1();
+    notifyListeners();
+    return null;
+  }
+
+  /// Gift a noble card to another user — it goes into their backpack.
+  /// Here it is stored in my backpack as a sent card (demo).
+  String? giftNobilityCard(int level, String userId) {
+    final def = HobyData.nobilityLevels.firstWhere((n) => n.level == level, orElse: () => HobyData.nobilityLevels.first);
+    if (def.level != level) return 'Unknown nobility level.';
+    final err = spendCoins(def.priceCoins, 'Noble card Lv$level (${def.name}) gifted to User $userId');
+    if (err != null) return err;
+    nobilityBackpack.insert(0, '${def.name} card → User $userId');
+    _persistHobyPhase1();
+    notifyListeners();
+    return null;
+  }
+
+  // ---- Family (guild) ----
+  List<Family> demoFamilies = [];
+  Family? myFamily;
+
+  String? joinFamily(Family family) {
+    final me = currentUser;
+    if (me == null) return 'Not signed in.';
+    if (me.charmLevel < family.requiredCharmLevel || me.wealthLevel < family.requiredWealthLevel) {
+      return 'You do not meet the requirements for joining. This family needs Charm Lv.${family.requiredCharmLevel} and Wealth Lv.${family.requiredWealthLevel}.';
+    }
+    if (myFamily != null && myFamily!.id == family.id) return 'You are already a member of this family.';
+    myFamily = family;
+    if (!family.members.any((m) => m.id == me.id)) family.members.add(me);
+    _persistHobyPhase1();
+    notifyListeners();
+    return null;
+  }
+
+  void leaveFamily() {
+    final me = currentUser;
+    if (myFamily != null && me != null) {
+      myFamily!.members.removeWhere((m) => m.id == me.id);
+    }
+    myFamily = null;
+    _persistHobyPhase1();
+    notifyListeners();
+  }
+
+  String? contributeToFamily(int amount) {
+    if (myFamily == null) return 'Join a family first.';
+    final err = spendCoins(amount, 'Family contribution to ${myFamily!.name}');
+    if (err != null) return err;
+    myFamily!.monthlyContribution += amount;
+    notifyListeners();
+    return null;
+  }
+
+  // ---- Task Center + Daily Rewards sign-in ----
+  List<DailyTask> dailyTasks = HobyData.freshDailyTasks();
+
+  String? completeTask(String taskId) {
+    final task = dailyTasks.firstWhere((t) => t.id == taskId, orElse: () => dailyTasks.first);
+    if (task.id != taskId) return 'Unknown task.';
+    if (task.done) return 'Task already completed today.';
+    task.done = true;
+    coins += task.rewardCoins;
+    _addLedger(LedgerType.bonus, coinsDelta: task.rewardCoins, note: 'Task reward: ${task.title}');
+    _persistWallet();
+    _persistHobyPhase1();
+    notifyListeners();
+    return null;
+  }
+
+  int signInStreak = 0;
+  DateTime? lastSignInDate;
+
+  bool get signedInToday {
+    if (lastSignInDate == null) return false;
+    final now = DateTime.now();
+    return lastSignInDate!.year == now.year && lastSignInDate!.month == now.month && lastSignInDate!.day == now.day;
+  }
+
+  /// Claim today's daily reward. Returns the coins rewarded, or null
+  /// if already claimed today. Streak resets if a day is missed.
+  int? claimDailyReward() {
+    if (signedInToday) return null;
+    final now = DateTime.now();
+    if (lastSignInDate != null) {
+      final gap = DateTime(now.year, now.month, now.day).difference(DateTime(lastSignInDate!.year, lastSignInDate!.month, lastSignInDate!.day)).inDays;
+      signInStreak = gap == 1 ? signInStreak + 1 : 1;
+    } else {
+      signInStreak = 1;
+    }
+    if (signInStreak > 7) signInStreak = 1;
+    lastSignInDate = now;
+    final reward = HobyData.signInRewards[signInStreak - 1];
+    coins += reward;
+    _addLedger(LedgerType.bonus, coinsDelta: reward, note: 'Daily sign-in reward — Day $signInStreak');
+    _persistWallet();
+    _persistHobyPhase1();
+    notifyListeners();
+    return reward;
+  }
+
+  // ---- Gift records ----
+  final List<GiftRecord> giftRecords = [];
+
+  // ---- Blind box (gacha) ----
+  final List<BlindBoxItem> blindBoxCollection = [];
+  BlindBoxItem? lastBlindBoxItem;
+
+  /// Open one blind box (demo logic). Returns an error string, or null
+  /// on success; the won item is in [lastBlindBoxItem]. Rarity is
+  /// weighted: Common 55%, Rare 30%, Epic 12%, Legendary 3% (demo).
+  String? openBlindBox() {
+    final err = spendCoins(HobyData.blindBoxPrice, 'Blind box opened');
+    if (err != null) return err;
+    final roll = math.Random().nextInt(100);
+    final String rarity = roll < 55 ? 'Common' : roll < 85 ? 'Rare' : roll < 97 ? 'Epic' : 'Legendary';
+    final pool = HobyData.blindBoxItems.where((i) => i.rarity == rarity).toList();
+    final item = pool[math.Random().nextInt(pool.length)];
+    lastBlindBoxItem = item;
+    if (!blindBoxCollection.any((i) => i.id == item.id)) blindBoxCollection.add(item);
+    _persistHobyPhase1();
+    notifyListeners();
+    return null;
+  }
+
+  bool get blindBoxCollectionComplete => blindBoxCollection.length >= HobyData.blindBoxItems.length;
+
+  // ---- Red packets ----
+  final List<RedPacket> redPackets = [];
+
+  String? sendRedPacket({required int amount, required int receivers, String message = ''}) {
+    final me = currentUser;
+    if (me == null) return 'Not signed in.';
+    if (amount <= 0 || receivers <= 0) return 'Enter an amount and receivers.';
+    final err = spendCoins(amount, 'Red packet sent ($amount coins for $receivers people)');
+    if (err != null) return err;
+    redPackets.insert(0, RedPacket(
+      id: 'RP${DateTime.now().millisecondsSinceEpoch}',
+      sender: me, amount: amount, totalReceivers: receivers,
+      message: message, time: DateTime.now(),
+    ));
+    if (activeRoom != null) {
+      roomChat.add(RoomChatMessage(me, 'sent a Red Packet of $amount coins for $receivers people!', isSystem: true));
+    }
+    notifyListeners();
+    return null;
+  }
+
+  /// Claim a share of a red packet. Demo split: equal shares.
+  String? claimRedPacket(String packetId) {
+    final packet = redPackets.firstWhere((p) => p.id == packetId, orElse: () => redPackets.first);
+    if (packet.id != packetId) return 'Red packet not found.';
+    if (packet.claimedByMe) return 'You already claimed this red packet.';
+    if (packet.claimedCount >= packet.totalReceivers) return 'This red packet is finished.';
+    final share = packet.amount ~/ packet.totalReceivers;
+    packet.claimedByMe = true;
+    packet.claimedCount += 1;
+    coins += share;
+    _addLedger(LedgerType.bonus, coinsDelta: share, note: 'Red packet from ${packet.sender.name} (+$share coins)');
+    _persistWallet();
+    notifyListeners();
+    return null;
+  }
+
+  // ---- PK battles (demo logic) ----
+  PkBattle? activePk;
+
+  void startPk({required String kind, required String opponentName, required String stakeGift}) {
+    activePk = PkBattle(
+      id: 'PK${DateTime.now().millisecondsSinceEpoch}',
+      kind: kind, opponentName: opponentName, stakeGift: stakeGift,
+      endsAt: DateTime.now().add(const Duration(minutes: 5)),
+    );
+    notifyListeners();
+  }
+
+  /// Add to my PK score by sending gifts during the battle.
+  void pkAddMyScore(int amount) {
+    if (activePk == null) return;
+    activePk!.myScore += amount;
+    notifyListeners();
+  }
+
+  /// Simulated opponent score growth (demo — no real opponent).
+  void pkOpponentTick() {
+    if (activePk == null) return;
+    activePk!.oppScore += 50 + math.Random().nextInt(400);
+    notifyListeners();
+  }
+
+  /// End the battle. Returns the winner's name.
+  String endPk() {
+    final pk = activePk;
+    activePk = null;
+    notifyListeners();
+    if (pk == null) return 'No PK';
+    return pk.myScore >= pk.oppScore ? (currentUser?.name ?? 'You') : pk.opponentName;
+  }
+
+  // ---- Mic skins, room themes, create room ----
+  int micSkinIndex = 0;
+
+  void setMicSkin(int index) {
+    micSkinIndex = index.clamp(0, HobyData.micSkins.length - 1);
+    notifyListeners();
+  }
+
+  void setRoomTheme(String roomId, int index) {
+    roomBgIndex[roomId] = index;
+    notifyListeners();
+  }
+
+  /// Create a room (Hoby-style create-room entry) and enter it.
+  Future<void> createRoom({required String name, String category = 'Chat'}) async {
+    final me = currentUser;
+    if (me == null) return;
+    final room = Room(
+      id: '2001${100 + allRooms.length}',
+      name: name, owner: me, category: category,
+      countryName: me.countryName, online: 1, seatCount: 20,
+    );
+    allRooms.insert(0, room);
+    await enterRoom(room);
+  }
+
+  // ---- Phase 1 persistence ----
+  Future<void> _persistHobyPhase1([SharedPreferences? p]) async {
+    final prefs = p ?? await SharedPreferences.getInstance();
+    await prefs.setInt('hoby_nobility_level', nobilityLevel);
+    await prefs.setString('hoby_nobility_expiry', nobilityExpiresAt?.toIso8601String() ?? '');
+    await prefs.setStringList('hoby_nobility_backpack', nobilityBackpack);
+    await prefs.setString('hoby_family_id', myFamily?.id ?? '');
+    await prefs.setInt('hoby_signin_streak', signInStreak);
+    await prefs.setString('hoby_signin_last', lastSignInDate?.toIso8601String() ?? '');
+    await prefs.setStringList('hoby_tasks_done', dailyTasks.where((t) => t.done).map((t) => t.id).toList());
+    await prefs.setStringList('hoby_blindbox', blindBoxCollection.map((i) => i.id).toList());
+  }
+
+  Future<void> _restoreHobyPhase1(SharedPreferences prefs) async {
+    nobilityLevel = prefs.getInt('hoby_nobility_level') ?? 0;
+    final exp = prefs.getString('hoby_nobility_expiry') ?? '';
+    nobilityExpiresAt = exp.isEmpty ? null : DateTime.tryParse(exp);
+    nobilityBackpack
+      ..clear()
+      ..addAll(prefs.getStringList('hoby_nobility_backpack') ?? <String>[]);
+    demoFamilies = HobyData.demoFamilies(users);
+    final famId = prefs.getString('hoby_family_id') ?? '';
+    if (famId.isNotEmpty) {
+      myFamily = demoFamilies.where((f) => f.id == famId).firstOrNull;
+    }
+    signInStreak = prefs.getInt('hoby_signin_streak') ?? 0;
+    final last = prefs.getString('hoby_signin_last') ?? '';
+    lastSignInDate = last.isEmpty ? null : DateTime.tryParse(last);
+    final doneIds = prefs.getStringList('hoby_tasks_done') ?? <String>[];
+    for (final t in dailyTasks) {
+      t.done = doneIds.contains(t.id);
+    }
+    final bbIds = prefs.getStringList('hoby_blindbox') ?? <String>[];
+    blindBoxCollection
+      ..clear()
+      ..addAll(HobyData.blindBoxItems.where((i) => bbIds.contains(i.id)));
+    // Demo gift history so Gift Records is not empty on first run.
+    if (giftRecords.isEmpty) {
+      final now = DateTime.now();
+      giftRecords.addAll([
+        GiftRecord(id: 'GR-seed-1', giftName: 'Rose', otherParty: 'Mahwish', coins: 10, time: now.subtract(const Duration(hours: 2)), sent: true),
+        GiftRecord(id: 'GR-seed-2', giftName: 'Crown', otherParty: 'Ayesha Noor', coins: 1888, time: now.subtract(const Duration(days: 1)), sent: true),
+        GiftRecord(id: 'GR-seed-3', giftName: 'Heart', otherParty: 'Ali Khan', coins: 25, time: now.subtract(const Duration(days: 1)), sent: false),
+      ]);
+    }
+    // Demo red packets so the screen is not empty on first run.
+    if (redPackets.isEmpty) {
+      redPackets.add(RedPacket(
+        id: 'RP-seed-1', sender: users[0], amount: 1000, totalReceivers: 10,
+        claimedCount: 6, message: 'Welcome to my room!', time: DateTime.now().subtract(const Duration(hours: 3)),
+      ));
+    }
   }
 
   // ---------------- Messages ----------------

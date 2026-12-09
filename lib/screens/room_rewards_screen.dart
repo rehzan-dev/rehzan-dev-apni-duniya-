@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../models/models.dart';
+import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
+import '../widgets/anim_widgets.dart';
 
 /// Room Rewards — weekly task (client request, 2026-12-08).
 /// The room's members jointly spend coins on gifts in one week; hitting
@@ -94,7 +96,12 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 _arrow(Icons.chevron_left, _selected > 0 ? () => setState(() => _selected--) : null),
                 const SizedBox(width: 10),
-                GlossyIcon(icon: Icons.card_giftcard, size: 104, gradient: tier.chestGradient),
+                // Lucky-reward circle PAG (plays natively; cannon Lottie
+                // on web) glowing behind the chest.
+                Stack(alignment: Alignment.center, children: [
+                  const PagAnim(asset: AnimCatalog.pagRewardCircle, size: 150, loop: true, fallbackLottie: AnimCatalog.lottieCannonFire),
+                  GlossyIcon(icon: Icons.card_giftcard, size: 104, gradient: tier.chestGradient),
+                ]),
                 const SizedBox(width: 10),
                 _arrow(Icons.chevron_right, _selected < tiers.length - 1 ? () => setState(() => _selected++) : null),
               ]),
@@ -299,7 +306,24 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
       icon: Icons.card_giftcard,
       onPressed: () {
         final err = state.claimRoomReward(widget.room, tier.level);
-        showToast(context, err ?? 'Reward claimed — ${fmtMoney(tier.sampleRewardCoins)} coins (${AppState.fmtRewardPercent(tier.sampleRewardPercent)}% of target) added to your wallet');
+        if (err != null) {
+          showToast(context, err);
+        } else {
+          // Reward-coin PAG celebration on a successful claim.
+          showDialog(context: context, builder: (ctx) => Dialog(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const PagAnim(asset: AnimCatalog.pagRewardCoin, size: 160, fallbackLottie: AnimCatalog.lottieCannonFire),
+                const SizedBox(height: 8),
+                Text('Reward claimed — ${fmtMoney(tier.sampleRewardCoins)} coins!', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15), textAlign: TextAlign.center),
+                Text('(${AppState.fmtRewardPercent(tier.sampleRewardPercent)}% of the ${fmtMoney(tier.targetCoins)} target) added to your wallet', style: const TextStyle(color: AppColors.textMuted, fontSize: 12), textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                GoldButton(label: 'Awesome', onPressed: () => Navigator.pop(ctx)),
+              ]),
+            ),
+          ));
+        }
       },
     );
   }

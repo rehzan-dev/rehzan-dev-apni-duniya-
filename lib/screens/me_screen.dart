@@ -14,6 +14,13 @@ import 'levels_screen.dart';
 import 'cp_screen.dart';
 import 'profile_settings_screen.dart';
 import 'manager_screen.dart';
+import 'wallet_screen.dart';
+import 'nobility_screen.dart';
+import 'family_screen.dart';
+import 'task_center_screen.dart';
+import 'blind_box_screen.dart';
+import 'gift_records_screen.dart';
+import 'red_packet_screen.dart';
 
 /// Me / Profile section (Structure Module N).
 class MeScreen extends StatelessWidget {
@@ -77,25 +84,47 @@ class MeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
+                // Wallet card — three currencies (Hoby-style, v1.6.0)
+                InkWell(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                    child: Row(children: [
+                      Expanded(child: _walletMini(Icons.monetization_on, AppColors.gold, 'Coins', formatCount(state.coins))),
+                      Expanded(child: _walletMini(Icons.diamond, AppColors.royalBlue, 'Points', formatCount(state.diamonds))),
+                      Expanded(child: _walletMini(Icons.auto_awesome, AppColors.purple, 'Rubies', formatCount(state.rubies))),
+                      const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 // Shortcuts
                 Card(child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                     _shortcut(context, Icons.monetization_on, 'Recharge', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RechargeCenterScreen()))),
                     _shortcut(context, Icons.storefront, 'Mall', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MallScreen()))),
-                    _shortcut(context, Icons.task_alt, 'Task', () => showToast(context, 'Task Center — daily tasks & rewards')),
+                    _shortcut(context, Icons.task_alt, 'Task', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskCenterScreen()))),
                     _shortcut(context, Icons.emoji_events, 'Honor', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HonorScreen()))),
                   ]),
                 )),
                 const SizedBox(height: 12),
                 Card(child: Column(children: [
                   _menu(context, Icons.bar_chart, 'Level', 'Wealth Lv.${me.wealthLevel} · Charm Lv.${me.charmLevel}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen()))),
+                  _menu(context, Icons.workspace_premium, 'Nobility', state.hasActiveNobility ? 'Lv.${state.nobilityLevel} Noble — active' : 'Become a Noble (5 levels)', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NobilityScreen()))),
+                  _menu(context, Icons.calendar_month, 'Daily Rewards', state.signedInToday ? 'Claimed today · Streak ${state.signInStreak} days' : 'Claim today\'s reward', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskCenterScreen()))),
                   _menu(context, Icons.groups, 'Agency', me.isAgencyOwner ? 'My agency dashboard' : 'Join an agency', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen()))),
+                  _menu(context, Icons.group_add, 'Join Agency', 'Apply to join an agency', () => _joinAgencyDialog(context, state)),
                   _menu(context, Icons.mic, 'Host Center', 'My host record & earnings', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen(hostOnly: true)))),
                   // PK Manager entry — only visible to users with PK Manager access.
                   if (state.isPkManager)
                     _menu(context, Icons.admin_panel_settings, 'PK Manager', 'Manager dashboard — agencies, bans, complaints', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerScreen()))),
-                  _menu(context, Icons.family_restroom, 'Family', 'My family', () => showToast(context, 'Family — create or join a family')),
+                  _menu(context, Icons.family_restroom, 'Family', state.myFamily == null ? 'Create or join a family' : state.myFamily!.name, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen()))),
+                  _menu(context, Icons.shield, 'Guardians', 'Top guardians rank', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen(initialTab: 3)))),
+                  _menu(context, Icons.card_giftcard, 'Blind Box', 'Mystery gifts & gallery', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BlindBoxScreen()))),
+                  _menu(context, Icons.receipt_long, 'Gift Records', 'Sent & received gifts', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GiftRecordsScreen()))),
+                  _menu(context, Icons.redeem, 'Red Packets', 'Send & grab red packets', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RedPacketScreen()))),
                   _menu(context, Icons.favorite, 'Relationship (CP)', 'My CP & relationship', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CpScreen()))),
                   _menu(context, Icons.person_add, 'Invite Friends', 'Earn rewards for invites', () => showToast(context, 'Your invite link has been copied')),
                 ])),
@@ -119,6 +148,40 @@ class MeScreen extends StatelessWidget {
         Text(value, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
         Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
       ]);
+
+  Widget _walletMini(IconData icon, Color color, String label, String value) {
+    return Column(children: [
+      GlossyIcon(icon: icon, color: color, size: 34),
+      const SizedBox(height: 4),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+      Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+    ]);
+  }
+
+  /// Agency join flow (Hoby-style, v1.6.0) — apply to join the demo
+  /// agency; the request goes to the existing Agency screen's owner.
+  void _joinAgencyDialog(BuildContext context, AppState state) {
+    final agency = state.myAgency;
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Join an Agency'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Agencies give you a host salary and weekly room rewards. Pick one to apply to:', style: TextStyle(fontSize: 13.5)),
+        const SizedBox(height: 12),
+        Card(child: ListTile(
+          leading: const GlossyIcon(icon: Icons.groups, color: AppColors.purple, size: 40),
+          title: Text(agency?.name ?? 'Mahwish Agency', style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text('${agency?.hosts.length ?? 3} hosts · Owner: ${agency?.owner.name ?? 'Mahwish'}'),
+        )),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        GoldButton(label: 'Apply', onPressed: () {
+          Navigator.pop(ctx);
+          showToast(context, 'Application sent to ${agency?.name ?? 'Mahwish Agency'}');
+        }),
+      ],
+    ));
+  }
 
   Widget _shortcut(BuildContext context, IconData icon, String label, VoidCallback onTap) => InkWell(
         onTap: onTap,

@@ -1,7 +1,7 @@
 name: apni_duniya
 description: Apni Duniya — Social Voice Chat & Entertainment Application
 publish_to: 'none'
-version: 1.5.0+7
+version: 1.6.0+8
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -15,6 +15,9 @@ dependencies:
   file_picker: ^8.1.2
   just_audio: ^0.9.40
   google_sign_in: ^6.2.1
+  lottie: ^3.2.0
+  video_player: ^2.9.5
+  pag: ^1.0.7
 
 dev_dependencies:
   flutter_test:
@@ -25,3 +28,19 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/animations/lottie/
+    - assets/animations/svga/
+    - assets/animations/pag/
+    - assets/animations/videos/
+    - assets/audio/
+    - assets/hoby/
+
+  fonts:
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/BarlowMedium.ttf
+          weight: 500
+    - family: RobotoNumbers
+      fonts:
+        - asset: assets/fonts/RobotoMediumNumbers.ttf
+          weight: 500

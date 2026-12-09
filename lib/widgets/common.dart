@@ -1,22 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../theme/app_theme.dart';
 import '../models/models.dart';
 
-/// Light pastel page background (pearl -> light pink -> lavender) with a
-/// standard app bar. Title and back icon are dark plum — never white,
-/// because the background is light.
+/// Hoby Lottie animation (v1.6.0) with a graceful fallback: if the asset
+/// fails to load, a glossy icon is shown instead so the UI never breaks.
+class LottieAnim extends StatelessWidget {
+  final String asset;
+  final double size;
+  final bool repeat;
+  const LottieAnim({super.key, required this.asset, this.size = 120, this.repeat = true});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size, height: size,
+      child: Lottie.asset(asset, width: size, height: size, repeat: repeat,
+          errorBuilder: (_, __, ___) => GlossyIcon(icon: Icons.auto_awesome, size: size, gradient: AppColors.goldGradient, color: AppColors.deepPurple)),
+    );
+  }
+}
+
+/// Hoby-style page shell (v1.6.0 restyle): red-pink gradient header
+/// strip with WHITE title/back icon, body in a light-grey rounded
+/// container. White-on-red-pink stays readable; body text is dark #333.
 class GradientScaffold extends StatelessWidget {
   final String title;
   final Widget body;
   final List<Widget>? actions;
   final bool showBack;
-  const GradientScaffold({super.key, required this.title, required this.body, this.actions, this.showBack = true});
+  final PreferredSizeWidget? bottom;
+  /// Header gradient/text colour — defaults to the coral-red primary
+  /// gradient with white text; Nobility passes the Hoby gold gradient
+  /// with dark-brown text instead.
+  final Gradient? headerGradient;
+  final Color headerColor;
+  const GradientScaffold({super.key, required this.title, required this.body, this.actions, this.showBack = true, this.bottom, this.headerGradient, this.headerColor = Colors.white});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+        decoration: BoxDecoration(gradient: headerGradient ?? AppColors.primaryGradient),
         child: SafeArea(
           child: Column(
             children: [
@@ -25,14 +50,15 @@ class GradientScaffold extends StatelessWidget {
                 child: Row(
                   children: [
                     if (showBack)
-                      IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.deepPurple, size: 20), onPressed: () => Navigator.pop(context))
+                      IconButton(icon: Icon(Icons.arrow_back_ios_new, color: headerColor, size: 20), onPressed: () => Navigator.pop(context))
                     else
                       const SizedBox(width: 12),
-                    Expanded(child: Text(title, style: const TextStyle(color: AppColors.deepPurple, fontSize: 19, fontWeight: FontWeight.w700))),
+                    Expanded(child: Text(title, style: TextStyle(color: headerColor, fontSize: 19, fontWeight: FontWeight.w700))),
                     ...?actions,
                   ],
                 ),
               ),
+              if (bottom != null) bottom!,
               Expanded(
                 child: Container(
                   decoration: const BoxDecoration(
@@ -60,10 +86,10 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Medium pastel tones — white initials stay readable on all of them.
+    // Hoby tones — white initials stay readable on all of them.
     final colors = [
-      const Color(0xFFE85AA0), const Color(0xFF359DEB), const Color(0xFF8D55CE),
-      const Color(0xFFC2185B), const Color(0xFF0277BD), const Color(0xFFD81B60),
+      const Color(0xFFFF2D55), const Color(0xFF6750A4), const Color(0xFF2F74FB),
+      const Color(0xFFFE2532), const Color(0xFF06997C), const Color(0xFFF4B50B),
     ];
     final c = colors[user.name.hashCode.abs() % colors.length];
     final initials = user.name.trim().isEmpty ? '?' : user.name.trim().split(' ').map((w) => w[0]).take(2).join();
@@ -100,8 +126,8 @@ class GoldButton extends StatelessWidget {
           child: Padding(
             padding: compact ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8) : const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, color: AppColors.deepPurple, size: compact ? 15 : 19), const SizedBox(width: 6)],
-              Text(label, style: TextStyle(color: AppColors.deepPurple, fontWeight: FontWeight.w800, fontSize: compact ? 12.5 : 15)),
+              if (icon != null) ...[Icon(icon, color: AppColors.goldText, size: compact ? 15 : 19), const SizedBox(width: 6)],
+              Text(label, style: TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w800, fontSize: compact ? 12.5 : 15)),
             ]),
           ),
         ),
@@ -118,7 +144,7 @@ class LevelChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(10)),
-      child: Text('Lv.$level', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.deepPurple)),
+      child: Text('Lv.$level', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.goldText)),
     );
   }
 }

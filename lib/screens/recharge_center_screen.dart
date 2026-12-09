@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
+import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
+import '../widgets/anim_widgets.dart';
 import '../data/seed.dart';
 import 'exchange_screen.dart';
 import 'vip_screen.dart';
@@ -62,14 +64,68 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
       // Coin Sheet poster is the banner at the very top of the hub.
       _coinSheetBanner(context),
       const SizedBox(height: 12),
+      // First-recharge banner (Hoby moon-and-gifts video, looped) on a
+      // Hoby violet gradient (v1.6.0 fix) — never a black void if the
+      // video is slow to load or its frames are dark.
+      ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          height: 120,
+          decoration: const BoxDecoration(gradient: AppColors.violetGradient),
+          child: const Row(children: [
+            Expanded(child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('First Recharge', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                SizedBox(height: 2),
+                Text('Moon, gifts and bonus stars await', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              ]),
+            )),
+            Padding(
+              padding: EdgeInsets.only(right: 10),
+              child: SizedBox(height: 104, child: AlphaVideo(asset: AnimCatalog.videoFirstRechargeBg, loop: true)),
+            ),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
-        child: const Column(children: [
-          Text('Apni Duniya', style: TextStyle(color: AppColors.deepPurple, fontSize: 21, fontWeight: FontWeight.w900)),
-          SizedBox(height: 4),
-          Text('RECHARGE • RESELLER • VIP GIFT', style: TextStyle(color: AppColors.goldDark, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+        // First-recharge banner effect (Hoby SVGA, staged).
+        child: const Stack(children: [
+          Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaFirstRechargeBannerEn, size: 60, fallbackIcon: null)),
+          Column(children: [
+            Text('Apni Duniya', style: TextStyle(color: AppColors.deepPurple, fontSize: 21, fontWeight: FontWeight.w900)),
+            SizedBox(height: 4),
+            Text('RECHARGE • RESELLER • VIP GIFT', style: TextStyle(color: AppColors.goldDark, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+          ]),
         ]),
+      ),
+      const SizedBox(height: 12),
+      // First-recharge hanging-stars strip (Hoby bg_top_01 video,
+      // looped) on a Hoby red-pink gradient (v1.6.0 fix) — never a
+      // black void if the video is slow to load or its frames are dark.
+      ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: 90,
+          decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+          child: const Row(children: [
+            Expanded(child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('Bonus Stars', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                SizedBox(height: 2),
+                Text('Extra rewards on every recharge', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+              ]),
+            )),
+            Padding(
+              padding: EdgeInsets.only(right: 10),
+              child: SizedBox(height: 80, child: AlphaVideo(asset: AnimCatalog.videoFirstRechargeTop01, loop: true)),
+            ),
+          ]),
+        ),
       ),
       const SizedBox(height: 12),
       _hubButton(context, Icons.swap_horiz, AppColors.skyBlue, 'Exchange', 'Convert your coins', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExchangeScreen()))),

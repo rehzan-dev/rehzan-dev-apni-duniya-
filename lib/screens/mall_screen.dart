@@ -112,7 +112,7 @@ class _MallScreenState extends State<MallScreen> {
     AppColors.pinkGradient, AppColors.blueGradient, _violetGradient,
     AppColors.pinkGradient, AppColors.blueGradient, _violetGradient,
   ];
-  static const _violetGradient = LinearGradient(colors: [Color(0xFFB388EB), Color(0xFF8D55CE)]);
+  static const _violetGradient = LinearGradient(colors: [Color(0xFFBF94FF), Color(0xFF7F8DF5)]);
 
   Widget _itemCard(BuildContext context, AppState state, MallCategory category, MallItem item, int index) {
     final gradient = _previewGradients[index % _previewGradients.length];

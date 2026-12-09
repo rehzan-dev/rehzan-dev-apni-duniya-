@@ -141,6 +141,7 @@ class LedgerEntry {
   final LedgerType type;
   final int coinsDelta;
   final int diamondsDelta;
+  final int rubiesDelta;
   final String note;
   final DateTime time;
   LedgerEntry({
@@ -148,6 +149,7 @@ class LedgerEntry {
     required this.type,
     this.coinsDelta = 0,
     this.diamondsDelta = 0,
+    this.rubiesDelta = 0,
     required this.note,
     required this.time,
   });
@@ -158,7 +160,112 @@ class RoomChatMessage {
   final String text;
   final DateTime time;
   final bool isSystem;
-  RoomChatMessage(this.sender, this.text, {this.isSystem = false}) : time = DateTime.now();
+  final bool isGift;
+  RoomChatMessage(this.sender, this.text, {this.isSystem = false, this.isGift = false}) : time = DateTime.now();
+}
+
+/// Nobility / Aristocracy VIP level (Hoby-style, 5 levels). Prices are
+/// DEMO values — the client has not confirmed final VIP prices.
+class NobilityLevel {
+  final int level;
+  final String name;
+  final int priceCoins;
+  final List<String> perks;
+  const NobilityLevel({required this.level, required this.name, required this.priceCoins, required this.perks});
+}
+
+/// A Family (guild). Join rules, monthly contribution and ranks follow
+/// the Hoby structure; all values here are demo data.
+class Family {
+  final String id;
+  final String name;
+  final AppUser owner;
+  final List<AppUser> members;
+  int monthlyContribution;
+  final int requiredCharmLevel;
+  final int requiredWealthLevel;
+  Family({
+    required this.id,
+    required this.name,
+    required this.owner,
+    List<AppUser>? members,
+    this.monthlyContribution = 0,
+    this.requiredCharmLevel = 1,
+    this.requiredWealthLevel = 1,
+  }) : members = members ?? [];
+}
+
+/// One daily task in the Task Center. Reward coins are DEMO values.
+class DailyTask {
+  final String id;
+  final String title;
+  final String description;
+  final int rewardCoins;
+  bool done;
+  DailyTask({required this.id, required this.title, required this.description, required this.rewardCoins, this.done = false});
+}
+
+/// One sent/received gift, for the Gift Records list.
+class GiftRecord {
+  final String id;
+  final String giftName;
+  final String otherParty;
+  final int coins;
+  final DateTime time;
+  final bool sent; // true = I sent it, false = I received it
+  GiftRecord({required this.id, required this.giftName, required this.otherParty, required this.coins, required this.time, required this.sent});
+}
+
+/// One blind-box (gacha) collectible item.
+class BlindBoxItem {
+  final String id;
+  final String name;
+  final String rarity; // Common / Rare / Epic / Legendary
+  final IconData icon;
+  const BlindBoxItem({required this.id, required this.name, required this.rarity, required this.icon});
+}
+
+/// A red packet (cash-gift envelope) sent in a room or chat.
+class RedPacket {
+  final String id;
+  final AppUser sender;
+  final int amount;
+  final int totalReceivers;
+  int claimedCount;
+  final String message;
+  final DateTime time;
+  bool claimedByMe;
+  RedPacket({
+    required this.id,
+    required this.sender,
+    required this.amount,
+    required this.totalReceivers,
+    this.claimedCount = 0,
+    this.message = '',
+    required this.time,
+    this.claimedByMe = false,
+  });
+}
+
+/// A live PK battle (demo logic — no real opponent; the opponent's
+/// score is simulated). kind: 'room' = Room PK, 'user' = User PK.
+class PkBattle {
+  final String id;
+  final String kind;
+  final String opponentName;
+  final String stakeGift;
+  int myScore;
+  int oppScore;
+  final DateTime endsAt;
+  PkBattle({
+    required this.id,
+    required this.kind,
+    required this.opponentName,
+    required this.stakeGift,
+    this.myScore = 0,
+    this.oppScore = 0,
+    required this.endsAt,
+  });
 }
 
 class Conversation {

@@ -37,6 +37,20 @@ So compileOptions source/targetCompatibility are set to
 JavaVersion.VERSION_17 and a kotlinOptions block with
 jvmTarget = '17' is added (or updated) inside `android {`. Both
 steps are idempotent and fail loudly on unexpected layouts.
+
+It also raises the plugin's compileSdkVersion from 30 to 34: the
+plugin's own resources use `android:attr/lStar`, which only exists
+from Android API 31 onward, so resource linking
+(`:pag:verifyReleaseResources`) fails when the module compiles
+against SDK 30:
+
+    ERROR: .../build/pag/intermediates/merged_res/release/values/
+    values.xml:195: AAPT: error: resource android:attr/lStar
+    not found.
+
+34 matches the app project's compile SDK (Flutter 3.24.5
+default). This step is idempotent and fails loudly if the
+compileSdkVersion line is missing or says something unexpected.
 """
 
 import os
@@ -242,6 +256,46 @@ def _align_kotlin_options(src, gradle):
     return src[: span[0]] + body + src[span[1]:], True
 
 
+def _raise_compile_sdk(src, gradle):
+    """Set compileSdkVersion 30 -> 34.
+
+    Returns (new_src, changed). The plugin's resources use
+    android:attr/lStar (API 31+), so compiling against SDK 30
+    fails resource linking (:pag:verifyReleaseResources). Fails
+    loudly if the compileSdkVersion line is missing or says
+    something other than 30 or 34.
+    """
+    m = re.search(r"(?m)^(\s*compileSdkVersion\s+)(\d+)\s*$", src)
+    if not m:
+        fail(f"expected 'compileSdkVersion <n>' line not found in {gradle}")
+    ver = m.group(2)
+    if ver == "34":
+        return src, False
+    if ver != "30":
+        fail(
+            f"unexpected compileSdkVersion '{ver}' in {gradle}; "
+            f"expected 30 or 34"
+        )
+    return src[: m.start(2)] + "34" + src[m.end(2):], True
+
+
+def raise_compile_sdk(gradle):
+    """Raise the plugin's compileSdkVersion to 34 (lStar fix).
+
+    Idempotent: a second run changes nothing and exits 0.
+    """
+    src = gradle.read_text(encoding="utf-8")
+    src, changed = _raise_compile_sdk(src, gradle)
+    if changed:
+        if not os.access(gradle, os.W_OK):
+            os.chmod(gradle, 0o644)
+        gradle.write_text(src, encoding="utf-8")
+        print(f"raised compileSdkVersion to 34 in {gradle}")
+    else:
+        print(f"compileSdkVersion already 34 in {gradle}")
+    return 0
+
+
 def align_jvm_targets(gradle):
     """Align the plugin's JVM targets to Java 17 (AGP 8.x / JDK 17 CI).
 
@@ -291,6 +345,7 @@ def main():
         print(f"patched {gradle}: namespace '{namespace}'")
 
     align_jvm_targets(gradle)
+    raise_compile_sdk(gradle)
     return 0
 
 

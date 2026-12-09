@@ -34,6 +34,9 @@ flutter:
     - assets/animations/videos/
     - assets/audio/
     - assets/hoby/
+    - assets/hoby/centerLoadingImages/
+    - assets/hoby/loadingImages/
+    - assets/hoby/luckyImages/
 
   fonts:
     - family: Barlow

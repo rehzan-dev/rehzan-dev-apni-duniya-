@@ -63,6 +63,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Patch pag plugin namespace
+        run: python3 scripts/patch-pag-namespace.py
 
       - name: Analyze
         run: flutter analyze

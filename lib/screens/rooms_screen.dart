@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -55,7 +55,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Container(
             padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
             child: Row(children: [
               Expanded(child: _tabButton('Explore', true)),
               Expanded(child: _tabButton('Me', false)),
@@ -73,7 +73,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
       onTap: () => setState(() => _explore = explore),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(gradient: selected ? AppColors.purpleGradient : null, borderRadius: BorderRadius.circular(20), border: selected ? Border.all(color: AppColors.gold.withOpacity(0.7)) : null),
+        decoration: BoxDecoration(gradient: selected ? AppColors.purpleGradient : null, borderRadius: BorderRadius.circular(20), border: selected ? Border.all(color: AppColors.gold.withValues(alpha: 0.7)) : null),
         child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? AppColors.deepPurple : AppColors.textMuted)),
       ),
     );
@@ -130,7 +130,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomGridScreen(title: 'Country Rooms', rooms: null, countryMode: true))),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 CountryBadge(code: en.value.$1, size: 24),
                 const SizedBox(width: 7),
@@ -172,7 +172,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
       child: ListTile(
         leading: Container(
           width: 46, height: 46,
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(r.name), avatarColor(r.name).withOpacity(0.6)])),
+          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(r.name), avatarColor(r.name).withValues(alpha: 0.6)])),
           child: Icon(r.icon, color: Colors.white, size: 22),
         ),
         title: Text(r.name, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -180,7 +180,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
         trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-            decoration: BoxDecoration(color: AppColors.gold.withOpacity(0.25), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(color: AppColors.gold.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(8)),
             child: Text(r.tag, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: AppColors.goldDark)),
           ),
           const SizedBox(height: 4),
@@ -211,7 +211,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
         },
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
           child: Row(children: [
             const Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 30),
             const SizedBox(width: 12),
@@ -255,7 +255,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
               child: ListTile(
                 leading: Container(
                   width: 44, height: 44,
-                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(p.$1), avatarColor(p.$1).withOpacity(0.6)])),
+                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(p.$1), avatarColor(p.$1).withValues(alpha: 0.6)])),
                   alignment: Alignment.center,
                   child: Text(p.$1[0], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                 ),
@@ -273,7 +273,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
               child: ListTile(
                 leading: Container(
                   width: 44, height: 44,
-                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(p.$1), avatarColor(p.$1).withOpacity(0.6)])),
+                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(p.$1), avatarColor(p.$1).withValues(alpha: 0.6)])),
                   alignment: Alignment.center,
                   child: Text(p.$1[0], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                 ),

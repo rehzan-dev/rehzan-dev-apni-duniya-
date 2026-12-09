@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../models/models.dart';
@@ -79,7 +79,7 @@ class _AdminShellState extends State<AdminShell> {
                   onTap: () => setState(() => _page = i),
                 ),
               )),
-              const Padding(padding: EdgeInsets.all(14), child: Text('Super Admin · v1.6.0', style: TextStyle(color: AppColors.textMuted, fontSize: 11))),
+              const Padding(padding: EdgeInsets.all(14), child: Text('Super Admin · v1.6.1', style: TextStyle(color: AppColors.textMuted, fontSize: 11))),
             ]),
           ),
         ),

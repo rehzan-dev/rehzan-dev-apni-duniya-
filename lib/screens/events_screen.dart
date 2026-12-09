@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -86,7 +86,7 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
         child: Row(children: [
           Icon(icon, color: AppColors.purple, size: 21),
           const SizedBox(width: 9),
@@ -108,7 +108,7 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: e.themeColors),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.gold.withOpacity(0.55)),
+          border: Border.all(color: AppColors.gold.withValues(alpha: 0.55)),
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))],
         ),
         child: Row(children: [
@@ -117,7 +117,7 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
             const SizedBox(height: 3),
             Text(e.title, style: const TextStyle(color: AppColors.textDark, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
             const SizedBox(height: 3),
-            Text(e.subtitle, style: TextStyle(color: AppColors.textDark.withOpacity(0.75), fontSize: 12)),
+            Text(e.subtitle, style: TextStyle(color: AppColors.textDark.withValues(alpha: 0.75), fontSize: 12)),
           ])),
           Icon(e.icon, color: AppColors.goldDark, size: 42),
         ]),

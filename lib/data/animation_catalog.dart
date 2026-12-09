@@ -3,11 +3,10 @@
 ///
 /// Formats: Lottie plays now (lottie package). PAG plays natively on
 /// Android/iOS (pag package) and falls back to a Lottie on web.
-/// SVGA files are COPIED and trigger-wired through SvgaAnim but do NOT
-/// play in this build — no SVGA player works on Flutter 3.24.5 /
-/// Dart 3.5.4 (see anim_widgets.dart); they play after a Flutter
-/// upgrade. MP4s play via video_player, cropped to the left (color)
-/// half of Hoby's side-by-side color+alpha frames.
+/// SVGA plays on Android/iOS via flutter_svga (SvgaAnim, muted) and
+/// shows the glossy-icon fallback on web — flutter_svga has no web
+/// implementation. MP4s play via video_player, cropped to the left
+/// (color) half of Hoby's side-by-side color+alpha frames.
 ///
 /// Sizes: SVGA 60 files ~15.0 MB · PAG 14 files ~2.6 MB · Lottie 22
 /// files ~7.6 MB · MP4 10 files ~8.1 MB — ~33.3 MB of animation assets
@@ -37,7 +36,7 @@ class AnimCatalog {
   // domain/domain.json + domain/domain_ru.json are Hoby app config,
   // not animations.
 
-  // ---- SVGA (assets/animations/svga/) — staged, plays after upgrade ----
+  // ---- SVGA (assets/animations/svga/) — plays on mobile, fallback on web ----
   static const svgaTabRoom = 'assets/animations/svga/ani_tabbar_home_in.svga';
   static const svgaTabMoment = 'assets/animations/svga/ani_tabbar_moment_in.svga';
   static const svgaTabMessage = 'assets/animations/svga/ani_tabbar_message_in.svga';

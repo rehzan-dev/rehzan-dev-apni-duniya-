@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -51,7 +51,7 @@ class SignInScreen extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: AppColors.textDark,
-                        side: BorderSide(color: AppColors.gold.withOpacity(0.9), width: 1.5),
+                        side: BorderSide(color: AppColors.gold.withValues(alpha: 0.9), width: 1.5),
                       ),
                       icon: const Icon(Icons.g_mobiledata, size: 28, color: Colors.red),
                       label: const Text('Sign in with Google'),
@@ -66,7 +66,7 @@ class SignInScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: AppColors.pinkGradient,
                         borderRadius: BorderRadius.circular(28),
-                        boxShadow: [BoxShadow(color: AppColors.pink.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 4))],
+                        boxShadow: [BoxShadow(color: AppColors.pink.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
                       ),
                       child: Material(
                         color: Colors.transparent,

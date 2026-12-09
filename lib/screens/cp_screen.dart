@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -57,7 +57,7 @@ class _CpScreenState extends State<CpScreen> {
         // SVGA, staged) behind the heart.
         Container(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.pink.withValues(alpha: 0.35))),
           child: Stack(children: [
             const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaProfileCp, size: 120, fallbackIcon: null)),
             const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaBankCp, size: 120, fallbackIcon: null)),
@@ -137,7 +137,7 @@ class _CpScreenState extends State<CpScreen> {
   Widget _partnerCard(AppUser u, bool mine) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.pink.withOpacity(0.3))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.pink.withValues(alpha: 0.3))),
       child: Column(children: [
         UserAvatar(user: u, size: 58, showFrame: true),
         const SizedBox(height: 7),
@@ -161,7 +161,7 @@ class _CpScreenState extends State<CpScreen> {
   Widget _emptyCard() {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withOpacity(0.2))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withValues(alpha: 0.2))),
       child: const Column(children: [
         CircleAvatar(radius: 29, backgroundColor: Color(0xFFF3E5F5), child: Icon(Icons.person_add, color: AppColors.purple)),
         SizedBox(height: 7),
@@ -177,7 +177,7 @@ class _CpScreenState extends State<CpScreen> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.pink.withValues(alpha: 0.35))),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, color: AppColors.pink, size: 19),
           const SizedBox(width: 7),

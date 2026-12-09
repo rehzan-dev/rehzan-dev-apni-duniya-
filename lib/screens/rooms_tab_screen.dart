@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -95,7 +95,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                 // Segments: Recommend / My Rooms / Country
                 Container(
                   padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
                   child: Row(children: [
                     _segmentButton('Recommend', 0),
                     _segmentButton('My Rooms', 1),
@@ -132,7 +132,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen())),
                     child: Container(
                       padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+                      decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
                       child: const Row(children: [
                         Icon(Icons.celebration, color: AppColors.goldDark, size: 26),
                         SizedBox(width: 10),
@@ -165,7 +165,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                     },
                     child: Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+                      decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
                       child: Row(children: [
                         const Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 30),
                         const SizedBox(width: 12),
@@ -222,7 +222,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   Widget _pill(BuildContext context, IconData icon, Color color, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, color: color, size: 16),
         const SizedBox(width: 5),
@@ -238,7 +238,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
         onTap: () => setState(() => _segment = index),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(gradient: selected ? AppColors.purpleGradient : null, borderRadius: BorderRadius.circular(20), border: selected ? Border.all(color: AppColors.gold.withOpacity(0.7)) : null),
+          decoration: BoxDecoration(gradient: selected ? AppColors.purpleGradient : null, borderRadius: BorderRadius.circular(20), border: selected ? Border.all(color: AppColors.gold.withValues(alpha: 0.7)) : null),
           child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: selected ? AppColors.deepPurple : AppColors.textMuted)),
         ),
       ),
@@ -251,7 +251,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
       onTap: () => setState(() => _dailyRank = daily),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(gradient: selected ? AppColors.pinkGradient : null, color: selected ? null : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+        decoration: BoxDecoration(gradient: selected ? AppColors.pinkGradient : null, color: selected ? null : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
         child: Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: selected ? Colors.white : AppColors.textDark)),
       ),
     );

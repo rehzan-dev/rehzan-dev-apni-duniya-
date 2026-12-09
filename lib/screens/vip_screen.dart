@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -90,7 +90,7 @@ class _VipScreenState extends State<VipScreen> {
           gradient: selected ? AppColors.pinkGradient : null,
           color: selected ? null : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withOpacity(0.6)),
+          border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withValues(alpha: 0.6)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 15, color: selected ? Colors.white : AppColors.goldDark),
@@ -124,7 +124,7 @@ class _VipScreenState extends State<VipScreen> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+        decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           const Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 24),
           const SizedBox(width: 9),

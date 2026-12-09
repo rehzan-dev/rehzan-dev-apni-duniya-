@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -28,7 +28,7 @@ class _RedPacketScreenState extends State<RedPacketScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+          decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [
               Icon(Icons.redeem, color: AppColors.goldDark, size: 26),
@@ -52,7 +52,7 @@ class _RedPacketScreenState extends State<RedPacketScreen> {
                     gradient: selected ? AppColors.pinkGradient : null,
                     color: selected ? null : Colors.white,
                     borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withOpacity(0.6)),
+                    border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withValues(alpha: 0.6)),
                   ),
                   child: Text('${fmtMoney(a)} coins', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: selected ? Colors.white : AppColors.textDark)),
                 ),

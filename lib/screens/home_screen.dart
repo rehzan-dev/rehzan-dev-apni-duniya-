@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -72,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: () => _languageSheet(context),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
                     child: const Row(children: [Icon(Icons.language, color: AppColors.deepPurple, size: 15), SizedBox(width: 4), Text('EN', style: TextStyle(color: AppColors.textDark, fontSize: 12, fontWeight: FontWeight.w600))]),
                   ),
                 ),
@@ -126,8 +126,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 height: 190,
                                 width: double.infinity,
                                 decoration: BoxDecoration(
-                                  color: AppColors.lightPink.withOpacity(0.5),
-                                  border: Border.all(color: AppColors.gold.withOpacity(0.7)),
+                                  color: AppColors.lightPink.withValues(alpha: 0.5),
+                                  border: Border.all(color: AppColors.gold.withValues(alpha: 0.7)),
                                 ),
                                 alignment: Alignment.center,
                                 child: Image.asset('assets/images/login_logo.jpg', height: 190, fit: BoxFit.contain),
@@ -137,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             // Welcome banner
                             Container(
                               padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                              decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
                               child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text('Welcome to Apni Duniya!', style: TextStyle(color: AppColors.textDark, fontSize: 18, fontWeight: FontWeight.w800)),
                                 SizedBox(height: 4),
@@ -318,8 +318,8 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.gold.withOpacity(0.65)),
-              boxShadow: [BoxShadow(color: AppColors.pink.withOpacity(0.10), blurRadius: 8, offset: const Offset(0, 3))],
+              border: Border.all(color: AppColors.gold.withValues(alpha: 0.65)),
+              boxShadow: [BoxShadow(color: AppColors.pink.withValues(alpha: 0.10), blurRadius: 8, offset: const Offset(0, 3))],
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               GlossyIcon(icon: t.$2, size: 42, gradient: t.$3, color: t.$3 == AppColors.goldGradient ? AppColors.goldText : Colors.white),
@@ -360,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _liveRoomCard(BuildContext context, Room room) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.65))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withValues(alpha: 0.65))),
       child: Row(children: [
         UserAvatar(user: room.owner, size: 46, showFrame: true),
         const SizedBox(width: 12),
@@ -391,7 +391,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withOpacity(0.35))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withValues(alpha: 0.35))),
             child: Column(children: [
               Icon(icon, color: color, size: 21),
               const SizedBox(height: 3),
@@ -406,7 +406,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _balancePill(BuildContext context, IconData icon, Color color, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, color: color, size: 16),
         const SizedBox(width: 5),
@@ -420,7 +420,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(18), border: Border.all(color: color.withOpacity(0.35))),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(18), border: Border.all(color: color.withValues(alpha: 0.35))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [Icon(icon, color: color, size: 17), const SizedBox(width: 5), Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 14.5))]),
           const SizedBox(height: 3),

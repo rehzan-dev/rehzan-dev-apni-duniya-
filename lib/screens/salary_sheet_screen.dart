@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../data/salary.dart';
@@ -27,7 +27,7 @@ class SalarySheetScreen extends StatelessWidget {
             textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
         const SizedBox(height: 14),
         Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(

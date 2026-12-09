@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -64,8 +64,8 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.gold.withOpacity(0.6)),
-              boxShadow: [BoxShadow(color: AppColors.pink.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 3))],
+              border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
+              boxShadow: [BoxShadow(color: AppColors.pink.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 3))],
             ),
             child: Row(children: [
               UserAvatar(user: room.owner, size: 46, showFrame: true),
@@ -89,8 +89,8 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.gold.withOpacity(0.6)),
-              boxShadow: [BoxShadow(color: AppColors.pink.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 3))],
+              border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
+              boxShadow: [BoxShadow(color: AppColors.pink.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 3))],
             ),
             child: Column(children: [
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -174,7 +174,7 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: selected ? AppColors.purple : AppColors.gold.withOpacity(0.6), width: selected ? 2 : 1),
+                    border: Border.all(color: selected ? AppColors.purple : AppColors.gold.withValues(alpha: 0.6), width: selected ? 2 : 1),
                   ),
                   child: Row(children: [
                     GlossyIcon(icon: Icons.card_giftcard, size: 38, gradient: t.chestGradient),
@@ -221,10 +221,10 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.gold.withOpacity(0.7)),
-          boxShadow: [BoxShadow(color: AppColors.pink.withOpacity(0.08), blurRadius: 6, offset: const Offset(0, 2))],
+          border: Border.all(color: AppColors.gold.withValues(alpha: 0.7)),
+          boxShadow: [BoxShadow(color: AppColors.pink.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 2))],
         ),
-        child: Icon(icon, color: onTap == null ? AppColors.textMuted.withOpacity(0.4) : AppColors.deepPurple, size: 26),
+        child: Icon(icon, color: onTap == null ? AppColors.textMuted.withValues(alpha: 0.4) : AppColors.deepPurple, size: 26),
       ),
     );
   }
@@ -266,7 +266,7 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.gold.withOpacity(0.6)),
+            border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
           ),
           child: Row(children: [
             LevelChip(level: c.level),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -91,7 +91,7 @@ class _MomentDetailScreenState extends State<MomentDetailScreen> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           decoration: BoxDecoration(
             color: Colors.white,
-            border: Border(top: BorderSide(color: AppColors.gold.withOpacity(0.4))),
+            border: Border(top: BorderSide(color: AppColors.gold.withValues(alpha: 0.4))),
           ),
           child: SafeArea(
             top: false,

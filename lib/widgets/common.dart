@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lottie/lottie.dart';
 import '../theme/app_theme.dart';
 import '../models/models.dart';
@@ -97,7 +97,7 @@ class UserAvatar extends StatelessWidget {
       width: size, height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(colors: [c, c.withOpacity(0.65)]),
+        gradient: LinearGradient(colors: [c, c.withValues(alpha: 0.65)]),
         border: showFrame ? Border.all(color: AppColors.gold, width: 2.5) : null,
       ),
       alignment: Alignment.center,
@@ -186,14 +186,14 @@ class GlossyIcon extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: gradient ?? AppColors.pinkGradient,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 6, offset: const Offset(0, 3))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))],
       ),
       child: Stack(alignment: Alignment.center, children: [
         Positioned(
           top: size * 0.08,
           child: Container(
             width: size * 0.55, height: size * 0.26,
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.35), borderRadius: BorderRadius.circular(size)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(size)),
           ),
         ),
         Icon(icon, color: color ?? Colors.white, size: size * 0.52),

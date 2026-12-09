@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -164,7 +164,7 @@ class _MusicScreenState extends State<MusicScreen> {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+            decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
             child: Row(children: [
               const Icon(Icons.music_note, color: AppColors.goldDark, size: 20),
               const SizedBox(width: 9),

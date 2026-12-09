@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -91,7 +91,7 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+        decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
         // First-recharge banner effect (Hoby SVGA, staged).
         child: const Stack(children: [
           Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaFirstRechargeBannerEn, size: 60, fallbackIcon: null)),
@@ -147,9 +147,9 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
         child: Row(children: [
-          GlossyIcon(icon: icon, size: 48, gradient: LinearGradient(colors: [color, color.withOpacity(0.65)])),
+          GlossyIcon(icon: icon, size: 48, gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.65)])),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -166,7 +166,7 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
       // Balance panel
       Container(
         padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
         child: Row(children: [
           const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 28),
           const SizedBox(width: 10),
@@ -197,7 +197,7 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: selected ? AppColors.goldDark : AppColors.purple.withOpacity(0.15), width: selected ? 2 : 1),
+                border: Border.all(color: selected ? AppColors.goldDark : AppColors.purple.withValues(alpha: 0.15), width: selected ? 2 : 1),
               ),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(m.$3, color: selected ? AppColors.goldDark : AppColors.purple, size: 26),
@@ -222,7 +222,7 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
           final p = Seed.rechargePackages[i];
           return Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 19),

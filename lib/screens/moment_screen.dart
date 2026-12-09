@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -293,7 +293,7 @@ class _MomentScreenState extends State<MomentScreen> {
             gradient: selected ? AppColors.pinkGradient : null,
             color: selected ? null : Colors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withOpacity(0.6)),
+            border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withValues(alpha: 0.6)),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -411,7 +411,7 @@ class _MomentScreenState extends State<MomentScreen> {
             subtitle: Text(e.subtitle),
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(color: AppColors.gold.withOpacity(0.25), borderRadius: BorderRadius.circular(11)),
+              decoration: BoxDecoration(color: AppColors.gold.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(11)),
               child: Text(daysLeft <= 0 ? 'Ending soon' : '$daysLeft days left', style: const TextStyle(color: AppColors.goldDark, fontSize: 11, fontWeight: FontWeight.w800)),
             ),
             onTap: () => showToast(context, '${e.title} — details coming soon'),

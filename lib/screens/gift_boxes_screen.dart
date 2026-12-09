@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 
@@ -37,7 +37,7 @@ class GiftBoxesScreen extends StatelessWidget {
               child: Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(gradient: LinearGradient(colors: b.$3), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                decoration: BoxDecoration(gradient: LinearGradient(colors: b.$3), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
                 child: Row(children: [
                   GlossyIcon(icon: b.$2, size: 52, gradient: AppColors.goldGradient, color: AppColors.deepPurple),
                   const SizedBox(width: 14),
@@ -78,7 +78,7 @@ class _PrizeScreenState extends State<_PrizeScreen> {
               onTap: () => setState(() => _level = l),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: BoxDecoration(gradient: selected ? AppColors.pinkGradient : null, color: selected ? null : Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.purple.withOpacity(0.2))),
+                decoration: BoxDecoration(gradient: selected ? AppColors.pinkGradient : null, color: selected ? null : Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.purple.withValues(alpha: 0.2))),
                 child: Text('Lv$l', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.textDark)),
               ),
             ),
@@ -93,7 +93,7 @@ class _PrizeScreenState extends State<_PrizeScreen> {
           itemBuilder: (_, i) => InkWell(
             onTap: () => _openBox(context),
             child: Container(
-              decoration: BoxDecoration(gradient: LinearGradient(colors: widget.colors), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+              decoration: BoxDecoration(gradient: LinearGradient(colors: widget.colors), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(widget.icon, color: AppColors.deepPurple, size: 34),
                 const SizedBox(height: 6),

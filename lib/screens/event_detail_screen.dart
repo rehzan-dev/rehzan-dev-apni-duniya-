@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -75,9 +75,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [colors.last.withOpacity(0.85), colors.first]),
+                    gradient: LinearGradient(colors: [colors.last.withValues(alpha: 0.85), colors.first]),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.gold.withOpacity(0.7)),
+                    border: Border.all(color: AppColors.gold.withValues(alpha: 0.7)),
                   ),
                   child: Column(children: [
                     Text(e.tag.toUpperCase(), style: const TextStyle(color: AppColors.goldDark, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 2)),
@@ -101,7 +101,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 // Tabs
                 Container(
                   padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.65), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(14)),
                   child: Row(children: e.tabs.asMap().entries.map((en) {
                     final selected = _tab == en.key;
                     return Expanded(child: InkWell(
@@ -163,7 +163,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget _panel(Widget child) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.65), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.4))),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.4))),
       child: child,
     );
   }
@@ -185,12 +185,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       const SizedBox(height: 14),
       ...eventRanking.asMap().entries.map((en) => Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.gold.withOpacity(0.3)))),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.gold.withValues(alpha: 0.3)))),
             child: Row(children: [
               SizedBox(width: 26, child: Text('${en.key + 1}', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800))),
               Container(
                 width: 34, height: 34,
-                decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(en.value.$1), avatarColor(en.value.$1).withOpacity(0.6)])),
+                decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(en.value.$1), avatarColor(en.value.$1).withValues(alpha: 0.6)])),
                 alignment: Alignment.center,
                 child: Text(en.value.$1[0], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
               ),
@@ -228,7 +228,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       ...tasks.asMap().entries.map((en) => Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.55), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(en.value, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w600)),
@@ -252,7 +252,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       ...rewards.map((r) => Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.55), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(r.$1, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700)),
@@ -295,7 +295,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       ...fests.map((f) => Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.55), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
               Expanded(child: Text(f.$1, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w600))),
               GoldButton(label: 'Open', compact: true, onPressed: () {

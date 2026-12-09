@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -25,7 +25,7 @@ class NotificationsScreen extends StatelessWidget {
                 final n = state.notifications[i];
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
-                  color: n.read ? Colors.white : AppColors.gold.withOpacity(0.12),
+                  color: n.read ? Colors.white : AppColors.gold.withValues(alpha: 0.12),
                   child: ListTile(
                     leading: const Icon(Icons.notifications, color: AppColors.purple),
                     title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w700)),

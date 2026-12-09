@@ -2,7 +2,7 @@
 // These mirror the backend collections (users, rooms, gifts, ledger, ...)
 // defined in the App Structure document, so the local data layer can be
 // swapped for the live API without changing the screens.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppUser {
   final String id; // unique numeric-style user ID shown in app

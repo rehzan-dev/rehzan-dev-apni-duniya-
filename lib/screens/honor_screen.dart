@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
@@ -57,7 +57,7 @@ class HonorScreen extends StatelessWidget {
 
   Widget _badgeCard(HonorBadge b, {bool small = false}) {
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.55))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withValues(alpha: 0.55))),
       padding: const EdgeInsets.all(8),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Container(

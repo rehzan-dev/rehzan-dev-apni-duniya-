@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
@@ -44,7 +44,7 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
           child: const Column(children: [
             Icon(Icons.swap_horiz, color: AppColors.deepPurple, size: 30),
             SizedBox(height: 4),
@@ -109,7 +109,7 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.5))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withValues(alpha: 0.5))),
           child: Row(children: [
             const Icon(Icons.info, color: AppColors.skyBlue, size: 18),
             const SizedBox(width: 8),
@@ -124,7 +124,7 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
   Widget _balanceCard(IconData icon, Color color, String label, String value) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.45))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.45))),
       child: Row(children: [
         Icon(icon, color: color, size: 26),
         const SizedBox(width: 10),
@@ -149,7 +149,7 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
           gradient: selected ? AppColors.pinkGradient : null,
           color: selected ? null : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: selected ? Colors.transparent : AppColors.purple.withOpacity(0.25)),
+          border: Border.all(color: selected ? Colors.transparent : AppColors.purple.withValues(alpha: 0.25)),
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, size: 17, color: selected ? Colors.white : AppColors.purple),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -54,7 +54,7 @@ class _BlindBoxScreenState extends State<BlindBoxScreen> {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+          decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
           // Hoby blind-box broadcast SVGA (staged) behind the card.
           child: Stack(children: [
             const Positioned.fill(child: Center(child: Opacity(opacity: 0.3, child: LottieAnim(asset: AnimCatalog.lottieBlindBoxComboBg, size: 220)))),
@@ -144,9 +144,9 @@ class _BlindBoxScreenState extends State<BlindBoxScreen> {
             };
             return Container(
               decoration: BoxDecoration(
-                color: owned ? Colors.white : Colors.white.withOpacity(0.55),
+                color: owned ? Colors.white : Colors.white.withValues(alpha: 0.55),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: owned ? rarityColor.withOpacity(0.6) : Colors.black12),
+                border: Border.all(color: owned ? rarityColor.withValues(alpha: 0.6) : Colors.black12),
               ),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(item.icon, color: owned ? rarityColor : AppColors.textMuted, size: 30),
@@ -190,7 +190,7 @@ class _BlindBoxScreenState extends State<BlindBoxScreen> {
       )),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
         child: Row(children: [
           GlossyIcon(icon: icon, color: AppColors.purple, size: 34),
           const SizedBox(width: 8),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -20,7 +20,7 @@ class PkScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+          decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
           child: Column(children: [
             const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.flash_on, color: AppColors.goldDark, size: 18), SizedBox(width: 6), Text('LIVE PK', style: TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w800, letterSpacing: 1.5))]),
             const SizedBox(height: 14),

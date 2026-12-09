@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -57,7 +57,7 @@ class RoomToolsScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _status('Charm value', '1,250'),
             _status('Sound', state.roomSoundOn ? 'ON' : 'OFF'),
@@ -85,9 +85,9 @@ class RoomToolsScreen extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
         child: Column(children: [
-          GlossyIcon(icon: icon, size: 46, color: Colors.white, gradient: LinearGradient(colors: [color, color.withOpacity(0.65)])),
+          GlossyIcon(icon: icon, size: 46, color: Colors.white, gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.65)])),
           const SizedBox(height: 7),
           Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
         ]),
@@ -132,7 +132,7 @@ class _LuckyBagScreenState extends State<LuckyBagScreen> {
                   gradient: selected ? AppColors.goldGradient : null,
                   color: selected ? null : Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withOpacity(0.5)),
+                  border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withValues(alpha: 0.5)),
                 ),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.card_giftcard, color: AppColors.deepPurple, size: 21),
@@ -202,7 +202,7 @@ class EffectsScreen extends StatelessWidget {
               title: Text(e.$1, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
               subtitle: Text(e.$2, style: const TextStyle(fontSize: 12)),
               value: state.roomEffects[e.$1] ?? true,
-              activeColor: AppColors.purple,
+              activeThumbColor: AppColors.purple,
               onChanged: (v) {
                 state.setRoomEffect(e.$1, v);
                 showToast(context, '${e.$1} ${v ? 'enabled' : 'disabled'}');

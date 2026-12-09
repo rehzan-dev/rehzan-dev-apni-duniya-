@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -77,7 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Divider(height: 1),
           const ListTile(leading: Icon(Icons.privacy_tip, color: AppColors.purple), title: Text('Privacy Policy'), trailing: Icon(Icons.chevron_right)),
           const Divider(height: 1),
-          const ListTile(leading: Icon(Icons.info, color: AppColors.purple), title: Text('Version'), subtitle: Text('Apni Duniya 1.6.0'), trailing: Icon(Icons.chevron_right)),
+          const ListTile(leading: Icon(Icons.info, color: AppColors.purple), title: Text('Version'), subtitle: Text('Apni Duniya 1.6.1'), trailing: Icon(Icons.chevron_right)),
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.cleaning_services, color: AppColors.purple),

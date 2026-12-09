@@ -1,18 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pag/pag.dart';
 import 'package:video_player/video_player.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
+import 'svga_player.dart';
 
-/// SVGA playback is NOT available in this build (v1.6.0) — there is no
-/// SVGA player package that works on this toolchain (Flutter 3.24.5 /
-/// Dart 3.5.4): svgaplayer_flutter is archived and conflicts with lottie
-/// (it pins http 0.13 while lottie needs http 1.x, and its SDK
-/// constraint is pre-null-safety), and every flutter_svga release needs
-/// Dart >=3.6.1. All 60 SVGA files are copied into
-/// assets/animations/svga/ and wired through this widget, so a Flutter
-/// upgrade only changes this one widget to play them for real. Until
-/// then it renders a glossy fallback icon (or nothing for backgrounds).
+/// SVGA playback (v1.6.1) — real player on mobile, glossy fallback on
+/// web. All 60 SVGA files live in assets/animations/svga/ and are
+/// wired through this widget. On Android/iOS the file actually plays
+/// via flutter_svga ([SvgaPlayerView] in svga_player_io.dart, muted —
+/// the effects are visual garnish and some carry an audio track).
+/// On web flutter_svga cannot compile (dart:io, no web
+/// implementation), so the fallback icon shows instead (see
+/// svga_player_stub.dart). The widget API is unchanged, so no call
+/// site needed editing.
 class SvgaAnim extends StatelessWidget {
   final String asset;
   final double size;
@@ -22,10 +23,12 @@ class SvgaAnim extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // TODO(flutter-upgrade): replace with flutter_svga SVGAImage once
-    // the toolchain is Dart >=3.6.1. Asset path is already wired.
-    if (fallbackIcon == null) return const SizedBox.shrink();
-    return GlossyIcon(icon: fallbackIcon!, color: fallbackColor, size: size);
+    return SvgaPlayerView(
+      asset: asset,
+      size: size,
+      fallbackIcon: fallbackIcon,
+      fallbackColor: fallbackColor,
+    );
   }
 }
 

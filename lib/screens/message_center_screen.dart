@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../data/demo_data.dart';
@@ -29,7 +29,7 @@ class _MessageCenterScreenState extends State<MessageCenterScreen> {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
           child: Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
             child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Message Center', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -61,9 +61,9 @@ class _MessageCenterScreenState extends State<MessageCenterScreen> {
               onTap: () => setState(() => _category = c),
               child: Container(
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.gold.withOpacity(0.25) : Colors.white,
+                  color: selected ? AppColors.gold.withValues(alpha: 0.25) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: selected ? AppColors.goldDark : AppColors.purple.withOpacity(0.15)),
+                  border: Border.all(color: selected ? AppColors.goldDark : AppColors.purple.withValues(alpha: 0.15)),
                 ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(c == 'All' ? Icons.mail : centerCategoryIcon(c), size: 21, color: AppColors.purple),
@@ -90,7 +90,7 @@ class _MessageCenterScreenState extends State<MessageCenterScreen> {
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: AppColors.purple.withOpacity(0.1),
+                          backgroundColor: AppColors.purple.withValues(alpha: 0.1),
                           child: Icon(centerCategoryIcon(m.category), color: AppColors.purple, size: 21),
                         ),
                         title: Text(m.sender, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -127,7 +127,7 @@ class _MessageDetail extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             CircleAvatar(
-              backgroundColor: AppColors.purple.withOpacity(0.1),
+              backgroundColor: AppColors.purple.withValues(alpha: 0.1),
               child: Icon(centerCategoryIcon(message.category), color: AppColors.purple),
             ),
             const SizedBox(width: 10),

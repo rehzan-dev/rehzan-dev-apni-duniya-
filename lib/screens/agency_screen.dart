@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -149,7 +149,7 @@ class _AgencyView extends StatelessWidget {
   Widget _statBox(String value, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
       child: Column(children: [
         Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 2),
@@ -161,7 +161,7 @@ class _AgencyView extends StatelessWidget {
   Widget _salaryTile(String value, String label) {
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
         const SizedBox(height: 2),
@@ -461,7 +461,7 @@ class _HostDataCenterScreen extends StatelessWidget {
   Widget _tile(String value, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 6),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withOpacity(0.1))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withValues(alpha: 0.1))),
       child: Column(children: [
         FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
         const SizedBox(height: 2),
@@ -483,7 +483,7 @@ class GoldSalaryScreen extends StatelessWidget {
       title: 'Gold Salary',
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
           child: Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(vertical: 11),
@@ -555,7 +555,7 @@ class _LevelProgressScreen extends StatelessWidget {
                   Text('${fmtMoney(received)} / ${fmtMoney(l.receivedCoins)}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
                 ]),
                 const SizedBox(height: 6),
-                LinearProgressIndicator(value: p, backgroundColor: AppColors.purple.withOpacity(0.12), color: AppColors.purple, minHeight: 7, borderRadius: BorderRadius.circular(5)),
+                LinearProgressIndicator(value: p, backgroundColor: AppColors.purple.withValues(alpha: 0.12), color: AppColors.purple, minHeight: 7, borderRadius: BorderRadius.circular(5)),
               ]),
             ),
           );
@@ -580,7 +580,7 @@ class _AgencyLivingRecordScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Agency Daily Summary', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             const SizedBox(height: 6),
@@ -622,7 +622,7 @@ class _HostLivingRecordScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withOpacity(0.12))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
           child: _livingTable(const ['Date', 'Received coins', 'Duration on mic'], hostLivingRecord.map((r) => [r.date, r.coins, r.duration]).toList()),
         ),
       ]),
@@ -697,7 +697,7 @@ class _MembersScreenState extends State<_MembersScreen> {
       child: ListTile(
         leading: Container(
           width: 46, height: 46,
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(m.name), avatarColor(m.name).withOpacity(0.6)])),
+          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [avatarColor(m.name), avatarColor(m.name).withValues(alpha: 0.6)])),
           alignment: Alignment.center,
           child: Text(m.name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
         ),

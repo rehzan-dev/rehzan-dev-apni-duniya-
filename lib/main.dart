@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
 import 'state/app_state.dart';
@@ -98,7 +98,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: AppColors.goldGradient,
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 18, offset: const Offset(0, 8))],
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 18, offset: const Offset(0, 8))],
                 ),
                 child: const Icon(Icons.workspace_premium, size: 62, color: AppColors.deepPurple),
               ),
@@ -173,7 +173,7 @@ class _MainShellState extends State<MainShell> {
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             backgroundColor: Colors.white,
-            indicatorColor: AppColors.lightPink.withOpacity(0.8),
+            indicatorColor: AppColors.lightPink.withValues(alpha: 0.8),
             destinations: [
               // Hoby animated tab icons (SVGA, staged until the Flutter
               // upgrade — SvgaAnim shows a glossy icon until then).

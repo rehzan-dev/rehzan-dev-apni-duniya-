@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -70,7 +70,7 @@ class _PkFlowScreenState extends State<PkFlowScreen> {
               gradient: selected ? AppColors.pinkGradient : null,
               color: selected ? null : Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withOpacity(0.6)),
+              border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withValues(alpha: 0.6)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(giftIcon(g), size: 16, color: selected ? Colors.white : AppColors.goldDark),
@@ -110,7 +110,7 @@ class _PkFlowScreenState extends State<PkFlowScreen> {
           gradient: selected ? AppColors.purpleGradient : null,
           color: selected ? null : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? AppColors.gold : AppColors.gold.withOpacity(0.5), width: selected ? 2 : 1),
+          border: Border.all(color: selected ? AppColors.gold : AppColors.gold.withValues(alpha: 0.5), width: selected ? 2 : 1),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, color: AppColors.purple, size: 24),
@@ -126,7 +126,7 @@ class _PkFlowScreenState extends State<PkFlowScreen> {
     final selected = _targetId == id;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      color: selected ? AppColors.purple.withOpacity(0.08) : null,
+      color: selected ? AppColors.purple.withValues(alpha: 0.08) : null,
       child: ListTile(
         leading: UserAvatar(user: user, size: 42),
         title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -227,7 +227,7 @@ class _PkBattleViewState extends State<_PkBattleView> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+        decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
         child: Column(children: [
           Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.flash_on, color: AppColors.goldDark, size: 18), const SizedBox(width: 6), Text('${pk.kind == 'room' ? 'ROOM' : 'USER'} PK LIVE', style: const TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w800, letterSpacing: 1.5))]),
           const SizedBox(height: 6),
@@ -265,7 +265,7 @@ class _PkBattleViewState extends State<_PkBattleView> {
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(giftIcon(g), size: 16, color: AppColors.goldDark),
                 const SizedBox(width: 5),

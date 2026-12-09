@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -70,7 +70,7 @@ class MeScreen extends StatelessWidget {
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen())),
                   child: Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+                    decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
                     child: Row(children: [
                       const Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 30),
                       const SizedBox(width: 12),
@@ -89,7 +89,7 @@ class MeScreen extends StatelessWidget {
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
                   child: Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                    decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
                     child: Row(children: [
                       Expanded(child: _walletMini(Icons.monetization_on, AppColors.gold, 'Coins', formatCount(state.coins))),
                       Expanded(child: _walletMini(Icons.diamond, AppColors.royalBlue, 'Points', formatCount(state.diamonds))),
@@ -186,7 +186,7 @@ class MeScreen extends StatelessWidget {
   Widget _shortcut(BuildContext context, IconData icon, String label, VoidCallback onTap) => InkWell(
         onTap: onTap,
         child: Column(children: [
-          Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: AppColors.purple.withOpacity(0.09), shape: BoxShape.circle), child: Icon(icon, color: AppColors.purple, size: 22)),
+          Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: AppColors.purple.withValues(alpha: 0.09), shape: BoxShape.circle), child: Icon(icon, color: AppColors.purple, size: 22)),
           const SizedBox(height: 5),
           Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
         ]),

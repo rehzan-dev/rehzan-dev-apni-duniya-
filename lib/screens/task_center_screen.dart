@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -22,7 +22,7 @@ class TaskCenterScreen extends StatelessWidget {
         // 7-day Daily Rewards
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+          decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               const Icon(Icons.calendar_month, color: AppColors.goldDark, size: 24),
@@ -84,7 +84,7 @@ class TaskCenterScreen extends StatelessWidget {
                 child: Row(children: [
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: task.done ? AppColors.success.withOpacity(0.15) : AppColors.purple.withOpacity(0.1), shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: task.done ? AppColors.success.withValues(alpha: 0.15) : AppColors.purple.withValues(alpha: 0.1), shape: BoxShape.circle),
                     child: Icon(task.done ? Icons.check_circle : Icons.task_alt, color: task.done ? AppColors.success : AppColors.purple, size: 22),
                   ),
                   const SizedBox(width: 12),
@@ -120,7 +120,7 @@ class TaskCenterScreen extends StatelessWidget {
         gradient: claimed ? AppColors.goldGradient : (isToday ? AppColors.pinkGradient : null),
         color: claimed || isToday ? null : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.gold.withOpacity(0.6)),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
       ),
       child: Column(children: [
         Icon(day == 7 ? Icons.card_giftcard : Icons.monetization_on, size: 17, color: claimed ? AppColors.deepPurple : (isToday ? Colors.white : AppColors.goldDark)),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -63,7 +63,7 @@ class _MallScreenState extends State<MallScreen> {
                     gradient: selected ? AppColors.pinkGradient : null,
                     color: selected ? null : Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: selected ? Colors.transparent : AppColors.purple.withOpacity(0.2)),
+                    border: Border.all(color: selected ? Colors.transparent : AppColors.purple.withValues(alpha: 0.2)),
                   ),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(c.icon, color: selected ? Colors.white : AppColors.purple, size: 24),
@@ -90,7 +90,7 @@ class _MallScreenState extends State<MallScreen> {
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.purple.withOpacity(0.2))),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.purple.withValues(alpha: 0.2))),
               child: Text('Total ${mallCatalog.fold(0, (s, c) => s + c.items.length)} Items', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
             ),
           ]),
@@ -117,7 +117,7 @@ class _MallScreenState extends State<MallScreen> {
   Widget _itemCard(BuildContext context, AppState state, MallCategory category, MallItem item, int index) {
     final gradient = _previewGradients[index % _previewGradients.length];
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withOpacity(0.15))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
       child: Column(children: [
         Expanded(
           child: Stack(children: [
@@ -127,7 +127,7 @@ class _MallScreenState extends State<MallScreen> {
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.22), shape: BoxShape.circle, border: Border.all(color: Colors.white.withOpacity(0.5), width: 1.5)),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 1.5)),
                   child: Icon(item.icon, color: Colors.white, size: 44),
                 ),
               ),

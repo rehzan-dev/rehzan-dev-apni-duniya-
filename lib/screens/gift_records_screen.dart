@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -66,7 +66,7 @@ class _GiftRecordsScreenState extends State<GiftRecordsScreen> {
             gradient: selected ? AppColors.pinkGradient : null,
             color: selected ? null : Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withOpacity(0.6)),
+            border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withValues(alpha: 0.6)),
           ),
           child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: selected ? Colors.white : AppColors.textDark)),
         ),

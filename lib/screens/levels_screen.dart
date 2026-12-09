@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -33,7 +33,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
         // Tabs
         Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26), border: Border.all(color: AppColors.pink.withOpacity(0.4))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26), border: Border.all(color: AppColors.pink.withValues(alpha: 0.4))),
           child: Row(children: [
             Expanded(child: _tab('Wealth', true)),
             Expanded(child: _tab('Charm', false)),
@@ -43,7 +43,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
         // User card
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
           // Top-1 background effect (Hoby bank_top1 SVGA, staged).
           child: Stack(children: [
             const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaBankTop1, size: 120, fallbackIcon: null)),
@@ -65,7 +65,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
               Text('${(progress * 100).toStringAsFixed(3)}%', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ]),
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: progress == 0 ? 0.0002 : progress, backgroundColor: AppColors.pink.withOpacity(0.15), color: AppColors.pink, minHeight: 7, borderRadius: BorderRadius.circular(5)),
+            LinearProgressIndicator(value: progress == 0 ? 0.0002 : progress, backgroundColor: AppColors.pink.withValues(alpha: 0.15), color: AppColors.pink, minHeight: 7, borderRadius: BorderRadius.circular(5)),
             ]),
           ]),
         ),
@@ -78,7 +78,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
         const SizedBox(height: 10),
         // Privileges table
         Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.pink.withOpacity(0.35))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.pink.withValues(alpha: 0.35))),
           child: Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(vertical: 11),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -115,7 +115,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.75), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
                 child: Stack(children: [
                   const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaLuckyBroadcastCustomize, size: 40, fallbackIcon: null)),
                   Row(children: [
@@ -133,7 +133,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.75), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
                     child: Row(children: [
                       Container(
                         padding: const EdgeInsets.all(6),
@@ -197,7 +197,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       child: Container(
                         width: 62,
                         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
                         child: const Column(children: [
                           Icon(Icons.card_giftcard, color: AppColors.goldDark, size: 19),
                           SizedBox(height: 2),
@@ -223,7 +223,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomMembersScreen())),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.white.withOpacity(0.8), borderRadius: BorderRadius.circular(11), border: Border.all(color: AppColors.gold.withOpacity(0.5))),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(11), border: Border.all(color: AppColors.gold.withValues(alpha: 0.5))),
                       child: Row(children: [const Icon(Icons.group, size: 14, color: AppColors.deepPurple), Text(' ${room.online} online', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700))]),
                     ),
                   ),
@@ -237,7 +237,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                 height: 190,
                 child: Container(
                   margin: const EdgeInsets.fromLTRB(14, 0, 14, 0),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.6), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.45))),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.45))),
                   child: Builder(builder: (_) {
                     final shown = state.roomChat.where((m) {
                       if (_chatTab == 1) return !m.isSystem && !m.isGift;
@@ -304,7 +304,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                         hintText: 'Type a message...',
                         hintStyle: const TextStyle(color: AppColors.textMuted),
                         filled: true, fillColor: Colors.white,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: AppColors.gold.withOpacity(0.6))),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: AppColors.gold.withValues(alpha: 0.6))),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                       ),
                       onSubmitted: (_) => _sendChat(state),
@@ -335,7 +335,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   child: Center(
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(gradient: AppColors.primaryGradient, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 8, offset: const Offset(0, 3))]),
+                      decoration: BoxDecoration(gradient: AppColors.primaryGradient, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 8, offset: const Offset(0, 3))]),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         const SvgaAnim(asset: AnimCatalog.svgaSignEnter, size: 28, fallbackIcon: Icons.auto_awesome, fallbackColor: Colors.white),
                         const SizedBox(width: 8),
@@ -395,7 +395,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           decoration: BoxDecoration(
             gradient: rose ? AppColors.pinkGradient : AppColors.goldGradient,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: AppColors.pink.withOpacity(0.15), blurRadius: 5, offset: const Offset(0, 2))],
+            boxShadow: [BoxShadow(color: AppColors.pink.withValues(alpha: 0.15), blurRadius: 5, offset: const Offset(0, 2))],
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 15, color: rose ? Colors.white : AppColors.deepPurple),
@@ -486,7 +486,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   gradient: selected ? [AppColors.chestGreenGradient, AppColors.blueGradient, AppColors.pinkGradient, AppColors.chestRedGoldGradient][l - 1] : null,
                   color: selected ? null : Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.gold.withOpacity(0.6)),
+                  border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
                 ),
                 child: Column(children: [
                   Text('Lv$l', style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.textDark)),
@@ -550,9 +550,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
           gradient: selected ? AppColors.pinkGradient : null,
-          color: selected ? null : Colors.white.withOpacity(0.8),
+          color: selected ? null : Colors.white.withValues(alpha: 0.8),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.gold.withOpacity(0.5)),
+          border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
         ),
         child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.textDark)),
       ),
@@ -600,7 +600,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     Widget inner;
     if (seat.state == SeatState.locked) {
       inner = Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: AppColors.gold.withOpacity(0.7))), child: const Icon(Icons.lock, color: AppColors.textMuted, size: 20)),
+        Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))), child: const Icon(Icons.lock, color: AppColors.textMuted, size: 20)),
         const SizedBox(height: 3),
         const Text('Locked', style: TextStyle(color: AppColors.textMuted, fontSize: 9.5)),
       ]);
@@ -630,7 +630,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       ]);
     } else {
       inner = Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(0.7), border: Border.all(color: AppColors.gold.withOpacity(0.7))), child: const Icon(Icons.mic_none, color: AppColors.textMuted, size: 20)),
+        Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.7), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))), child: const Icon(Icons.mic_none, color: AppColors.textMuted, size: 20)),
         const SizedBox(height: 3),
         Text('Mic ${seat.index + 1}', style: const TextStyle(color: AppColors.textMuted, fontSize: 9.5)),
       ]);
@@ -713,7 +713,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               onTap: () { Navigator.pop(ctx); Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())); },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: AppColors.gold.withOpacity(0.25), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: AppColors.gold.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(12)),
                 child: Row(children: [const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 16), Text(' ${state.coins}', style: const TextStyle(fontWeight: FontWeight.w700))]),
               ),
             ),
@@ -735,7 +735,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                         gradient: selCat ? AppColors.pinkGradient : null,
                         color: selCat ? null : Colors.white,
                         borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: AppColors.gold.withOpacity(0.6)),
+                        border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
                       ),
                       child: Text(cat, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: selCat ? Colors.white : AppColors.textDark)),
                     ),
@@ -766,7 +766,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               return InkWell(
                 onTap: () => setSheet(() => selected = g),
                 child: Container(
-                  decoration: BoxDecoration(color: sel ? AppColors.purple.withOpacity(0.1) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? AppColors.purple : Colors.black12, width: sel ? 2 : 1)),
+                  decoration: BoxDecoration(color: sel ? AppColors.purple.withValues(alpha: 0.1) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? AppColors.purple : Colors.black12, width: sel ? 2 : 1)),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     GlossyIcon(icon: giftIcon(g), size: 44, gradient: giftGradient(g)),
                     Text(g.name, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),

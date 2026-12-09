@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -208,7 +208,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
           gradient: selected ? AppColors.goldGradient : null,
           color: selected ? null : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.gold.withOpacity(0.65)),
+          border: Border.all(color: AppColors.gold.withValues(alpha: 0.65)),
         ),
         child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: selected ? AppColors.deepPurple : AppColors.textMuted)),
       ),
@@ -218,7 +218,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
   Widget _statBox(String value, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 6),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
       child: Column(children: [
         FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AppColors.textDark))),
         const SizedBox(height: 2),

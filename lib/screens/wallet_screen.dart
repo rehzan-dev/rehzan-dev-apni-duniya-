@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -89,7 +89,7 @@ class _WalletScreenState extends State<WalletScreen> {
           return InkWell(
             onTap: () => _confirmRecharge(context, state, p['coins']!, p['rs']!),
             child: Container(
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 28),
                 Text(fmtMoney(p['coins']!), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -167,7 +167,7 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget _balanceCard(IconData icon, Color color, String label, String value) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.6))),
+      decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
         Row(children: [Icon(icon, color: color, size: 22), Text(' $value', style: const TextStyle(color: AppColors.textDark, fontSize: 22, fontWeight: FontWeight.w800))]),

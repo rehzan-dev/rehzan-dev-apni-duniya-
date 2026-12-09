@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
@@ -24,7 +24,7 @@ class RoomThemesScreen extends StatelessWidget {
         // Live preview
         Container(
           height: 150,
-          decoration: BoxDecoration(gradient: LinearGradient(colors: roomBackgrounds[selected].$2, begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withOpacity(0.7))),
+          decoration: BoxDecoration(gradient: LinearGradient(colors: roomBackgrounds[selected].$2, begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
           child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.meeting_room, color: AppColors.deepPurple, size: 34),
             const SizedBox(height: 6),
@@ -46,7 +46,7 @@ class RoomThemesScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(colors: en.value.$2),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: selected == en.key ? AppColors.purple : AppColors.gold.withOpacity(0.5), width: selected == en.key ? 2.5 : 1),
+                  border: Border.all(color: selected == en.key ? AppColors.purple : AppColors.gold.withValues(alpha: 0.5), width: selected == en.key ? 2.5 : 1),
                 ),
                 child: Row(children: [
                   Expanded(child: Text(en.value.$1, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
@@ -69,9 +69,9 @@ class RoomThemesScreen extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: selectedSkin ? en.value.$2.withOpacity(0.2) : Colors.white,
+                color: selectedSkin ? en.value.$2.withValues(alpha: 0.2) : Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: selectedSkin ? en.value.$2 : AppColors.gold.withOpacity(0.5), width: selectedSkin ? 2 : 1),
+                border: Border.all(color: selectedSkin ? en.value.$2 : AppColors.gold.withValues(alpha: 0.5), width: selectedSkin ? 2 : 1),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 16, height: 16, decoration: BoxDecoration(color: en.value.$2, shape: BoxShape.circle)),

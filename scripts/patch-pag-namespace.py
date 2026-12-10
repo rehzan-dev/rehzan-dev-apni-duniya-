@@ -39,10 +39,13 @@ so a single CI run is not burned per legacy item:
 3. compileSdkVersion 30: the plugin's own resources use
    `android:attr/lStar`, which only exists from Android API 31
    onward, so resource linking (`:pag:verifyReleaseResources`)
-   fails when the module compiles against SDK 30. Raised to 34.
-   AGP 9 states no higher compileSdk floor, and its consumer rule
+   fails when the module compiles against SDK 30. Raised to 36:
+   the lStar fix needs >= 31, and
+   flutter_plugin_android_lifecycle 2.0.26 requires its consumers
+   to compile against 36+, so 36 keeps the AGP consumer rule
    (consumers must use the same or higher compile SDK than the
-   library) is satisfied because the app compiles against SDK 36.
+   library) satisfied for every plugin. The app itself compiles
+   against SDK 36 (Flutter 3.50 template).
 
 4. `jcenter()` in the buildscript `repositories` block and in the
    `rootProject.allprojects` `repositories` block: JCenter was
@@ -79,6 +82,19 @@ so a single CI run is not burned per legacy item:
    buildToolsVersion at all and lets AGP pick its default, so the
    line is removed.
 
+8. Every other hosted plugin that hardcodes a compileSdk below
+   36: CI run #50 failed on `:file_picker:checkReleaseAarMetadata`
+   because flutter_plugin_android_lifecycle 2.0.26 requires its
+   consumers to compile against Android 36+, while file_picker
+   compiled against 34. The same check fails for any plugin below
+   36, so the script sweeps every hosted package in pubspec.lock
+   with an android/build.gradle and raises a hardcoded numeric
+   compileSdk (any of `compileSdk`, `compileSdkVersion`, with or
+   without `=`) below 36 to 36. Plugins already at 36+, plugins
+   that follow the app via `flutter.compileSdkVersion`, and
+   pure-Dart plugins are left alone; an unrecognised compileSdk
+   form fails loudly instead of guessing.
+
 Deliberately NOT changed: `minSdkVersion 19` and the absent
 `targetSdkVersion`. The AGP 9.0 release notes state no minimum
 minSdk build requirement (the only minSdk < 24 item is an R8
@@ -94,9 +110,10 @@ can make it compile under Flutter 3.29+. The plugin is therefore
 vendored into the repo at plugins/pag/ with its Java migrated to
 the v2 embedding and the AGP 9 fixes baked into its build.gradle.
 When the app's pubspec declares pag as that local path plugin,
-this script has no pub-cache copy to patch: it prints
-"pag is a local path plugin, nothing to patch" and exits 0, so
-the unchanged CI workflow step stays green.
+there is no pub-cache copy to patch: the script raises the
+vendored copy's compileSdk to 36 (step 3) and then runs the
+generic sweep (step 8), so the unchanged CI workflow step stays
+green.
 
 Every step is idempotent: re-running the script after a successful
 patch exits 0 without changing the file, and it fails loudly if
@@ -125,6 +142,15 @@ PLUGIN = "pag"
 # future Flutter upgrade can never silently patch for the wrong AGP.
 EXPECTED_AGP_VERSION = "9.3.1"
 EXPECTED_KOTLIN_VERSION = "2.4.20"
+
+# Every Android plugin must compile against at least this API
+# level: flutter_plugin_android_lifecycle 2.0.26 requires its
+# consumers to compile against 36+ (CI run #50 failed on
+# ":file_picker is currently compiled against android-34" in its
+# checkReleaseAarMetadata task). The app itself compiles against
+# 36 (Flutter 3.50 template), so 36 also satisfies the AGP
+# consumer rule for every plugin.
+TARGET_COMPILE_SDK = 36
 
 
 def fail(msg):
@@ -469,27 +495,76 @@ def _migrate_kotlin_options(src, gradle):
     return src[: span[1]] + block + src[span[1]:], True
 
 
-def _raise_compile_sdk(src, gradle):
-    """Set compileSdkVersion 30 -> 34.
+def _raise_compile_sdk_in_text(src, gradle):
+    """Raise a hardcoded numeric compileSdk to TARGET_COMPILE_SDK.
 
-    Returns (new_src, changed). The plugin's resources use
-    android:attr/lStar (API 31+), so compiling against SDK 30
-    fails resource linking (:pag:verifyReleaseResources). Fails
-    loudly if the compileSdkVersion line is missing or says
-    something other than 30 or 34.
+    Handles `compileSdk 34`, `compileSdkVersion 34`,
+    `compileSdk = 34` and `compileSdkVersion = 34`. A value that
+    follows the app (`flutter.compileSdkVersion`) is left alone;
+    a value already >= TARGET_COMPILE_SDK is a no-op. Returns
+    (new_src, changed). Fails loudly on more than one compileSdk
+    line, or on a value in a form this function does not
+    understand. A file with no compileSdk line at all is left
+    untouched (some plugins set it elsewhere, or not at all).
     """
-    m = re.search(r"(?m)^(\s*compileSdkVersion\s+)(\d+)\s*$", src)
-    if not m:
-        fail(f"expected 'compileSdkVersion <n>' line not found in {gradle}")
-    ver = m.group(2)
-    if ver == "34":
+    pattern = re.compile(
+        r"(?m)^(\s*compileSdk(?:Version)?\s*=?\s*)(.+?)\s*$"
+    )
+    matches = list(pattern.finditer(src))
+    if not matches:
         return src, False
-    if ver != "30":
+    if len(matches) > 1:
         fail(
-            f"unexpected compileSdkVersion '{ver}' in {gradle}; "
-            f"expected 30 or 34"
+            f"more than one compileSdk line in {gradle}; "
+            f"refusing to guess"
         )
-    return src[: m.start(2)] + "34" + src[m.end(2):], True
+    m = matches[0]
+    value = m.group(2).strip()
+    vm = re.fullmatch(r'"?(\d+)"?', value)
+    if vm:
+        ver = int(vm.group(1))
+        if ver >= TARGET_COMPILE_SDK:
+            return src, False
+        return (
+            src[: m.start(2)] + str(TARGET_COMPILE_SDK) + src[m.end(2):],
+            True,
+        )
+    if value.startswith("flutter."):
+        return src, False
+    fail(
+        f"unexpected compileSdk value '{value}' in {gradle}; "
+        f"expected a number, or flutter.compileSdkVersion"
+    )
+
+
+def _raise_compile_sdk(src, gradle):
+    """Set compileSdkVersion to TARGET_COMPILE_SDK (lStar + lifecycle).
+
+    The plugin's resources use android:attr/lStar (API 31+), so
+    compiling against SDK 30 fails resource linking
+    (:pag:verifyReleaseResources); flutter_plugin_android_lifecycle
+    2.0.26 additionally requires consumers to compile against 36+.
+    Delegates to the generic raiser: any hardcoded number below
+    TARGET_COMPILE_SDK goes to TARGET_COMPILE_SDK.
+    """
+    return _raise_compile_sdk_in_text(src, gradle)
+
+
+def raise_compile_sdk_file(gradle):
+    """Raise the compileSdk in one build.gradle(.kts) to TARGET_COMPILE_SDK.
+
+    Returns True when the file changed. Idempotent: a second run
+    changes nothing.
+    """
+    src = gradle.read_text(encoding="utf-8")
+    new_src, changed = _raise_compile_sdk_in_text(src, gradle)
+    if not changed:
+        return False
+    _write_if_changed(
+        gradle, src, new_src,
+        f"raised compileSdk to {TARGET_COMPILE_SDK}",
+    )
+    return True
 
 
 def _write_if_changed(gradle, src, new_src, message):
@@ -503,7 +578,7 @@ def _write_if_changed(gradle, src, new_src, message):
 
 
 def raise_compile_sdk(gradle):
-    """Raise the plugin's compileSdkVersion to 34 (lStar fix).
+    """Raise the plugin's compileSdkVersion to TARGET_COMPILE_SDK.
 
     Idempotent: a second run changes nothing and exits 0.
     """
@@ -511,9 +586,88 @@ def raise_compile_sdk(gradle):
     src, changed = _raise_compile_sdk(src, gradle)
     if changed:
         _write_if_changed(gradle, gradle.read_text(encoding="utf-8"), src,
-                          "raised compileSdkVersion to 34")
+                          f"raised compileSdkVersion to {TARGET_COMPILE_SDK}")
     else:
-        print(f"compileSdkVersion already 34 in {gradle}")
+        print(f"compileSdk already >= {TARGET_COMPILE_SDK} in {gradle}")
+    return 0
+
+
+def locked_hosted_plugins(app_dir):
+    """(name, version) for every hosted package in pubspec.lock.
+
+    Returns a sorted list of unique pairs. Fails loudly if
+    pubspec.lock is missing (the sweep needs resolved versions;
+    run `flutter pub get` first).
+    """
+    lock = app_dir / "pubspec.lock"
+    if not lock.is_file():
+        fail(f"pubspec.lock not found at {lock}; run `flutter pub get` first")
+    plugins = []
+    in_packages = False
+    name = None
+    source = None
+    version = None
+    for line in lock.read_text(encoding="utf-8").splitlines():
+        if line == "packages:":
+            in_packages = True
+            continue
+        if not in_packages:
+            continue
+        m = re.match(r"  ([A-Za-z0-9_]+):$", line)
+        if m:
+            if name and source == "hosted" and version:
+                plugins.append((name, version))
+            name, source, version = m.group(1), None, None
+            continue
+        if name is None:
+            continue
+        sm = re.match(r"    source: (\S+)\s*$", line)
+        if sm:
+            source = sm.group(1)
+            continue
+        vm = re.match(r'    version: "([^"]+)"\s*$', line)
+        if vm:
+            version = vm.group(1)
+    if name and source == "hosted" and version:
+        plugins.append((name, version))
+    return sorted(set(plugins))
+
+
+def sweep_plugins_compile_sdk(app_dir):
+    """Raise every lagging hosted plugin's compileSdk to TARGET_COMPILE_SDK.
+
+    CI run #50 failed on `:file_picker:checkReleaseAarMetadata`
+    because flutter_plugin_android_lifecycle 2.0.26 requires its
+    consumers to compile against Android 36+, while file_picker
+    compiled against 34. The same check fails for any plugin below
+    36, so every hosted package in pubspec.lock with an
+    android/build.gradle (or build.gradle.kts) is checked and a
+    hardcoded numeric compileSdk below 36 is raised. Plugins
+    already at 36+, plugins that follow the app via
+    flutter.compileSdkVersion, and pure-Dart plugins (no android/
+    dir) are left alone. Idempotent: a second run changes nothing.
+    """
+    cache = pub_cache_dir()
+    hosted = cache / "hosted" / "pub.dev"
+    raised = []
+    checked = 0
+    for name, version in locked_hosted_plugins(app_dir):
+        gradle = None
+        for fname in ("build.gradle", "build.gradle.kts"):
+            candidate = hosted / f"{name}-{version}" / "android" / fname
+            if candidate.is_file():
+                gradle = candidate
+                break
+        if gradle is None:
+            continue
+        checked += 1
+        if raise_compile_sdk_file(gradle):
+            raised.append(f"{name}-{version}")
+    print(
+        f"compileSdk sweep: checked {checked} Android plugin(s), "
+        f"raised {len(raised)} to {TARGET_COMPILE_SDK}"
+        + (f": {', '.join(raised)}" if raised else "")
+    )
     return 0
 
 
@@ -687,7 +841,19 @@ def is_path_plugin(app_dir):
 def main():
     app_dir = Path.cwd()
     if is_path_plugin(app_dir):
-        print("pag is a local path plugin, nothing to patch")
+        # No pub-cache pag copy to patch, but the vendored copy's
+        # compileSdk (34) is below the 36 floor that
+        # flutter_plugin_android_lifecycle requires of consumers,
+        # so raise the vendored copy too, then sweep the rest.
+        vendored = app_dir / "plugins" / "pag" / "android" / "build.gradle"
+        if raise_compile_sdk_file(vendored):
+            print(f"raised vendored pag compileSdk to {TARGET_COMPILE_SDK}")
+        else:
+            print(
+                f"vendored pag compileSdk already >= {TARGET_COMPILE_SDK}; "
+                f"pub-cache pag steps skipped (path plugin)"
+            )
+        sweep_plugins_compile_sdk(app_dir)
         return 0
     plugin = plugin_dir(pub_cache_dir())
     gradle = plugin / "android" / "build.gradle"
@@ -723,6 +889,7 @@ def main():
     align_jvm_targets(gradle)
     remove_build_tools_version(gradle)
     raise_compile_sdk(gradle)
+    sweep_plugins_compile_sdk(app_dir)
     return 0
 
 

@@ -24,7 +24,7 @@ apply plugin: 'com.android.library'
 
 android {
     namespace 'com.example.flutter_pag_plugin'
-    compileSdkVersion 34
+    compileSdkVersion 36
 
     defaultConfig {
         minSdkVersion 19

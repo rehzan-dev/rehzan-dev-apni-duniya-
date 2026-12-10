@@ -1,0 +1,315 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
+import '../state/app_state.dart';
+import '../models/models.dart';
+import '../data/hoby_data.dart';
+import 'common.dart';
+import '../screens/chat_screen.dart';
+
+/// Image from assets/generated/ — graphics are created in parallel by
+/// other agents and may not exist yet, so every use falls back to a
+/// GlossyIcon and the app still builds/runs without the file.
+class GeneratedImage extends StatelessWidget {
+  final String asset;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final IconData fallbackIcon;
+  const GeneratedImage({super.key, required this.asset, this.width, this.height, this.fit = BoxFit.cover, this.fallbackIcon = Icons.auto_awesome});
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      asset,
+      width: width,
+      height: height,
+      fit: fit,
+      errorBuilder: (_, __, ___) => GlossyIcon(icon: fallbackIcon, size: (width ?? 48) < (height ?? 48) ? (width ?? 48) : (height ?? 48)),
+    );
+  }
+}
+
+/// Daily Rewards popup (v1.7.0): 7 day cells with the sign-in rewards
+/// from HobyData, gold Sign in button claims via the existing daily
+/// sign-in state. Shown once per launch if not claimed today.
+class DailyRewardsPopup extends StatelessWidget {
+  const DailyRewardsPopup({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final claimed = state.signedInToday;
+    final streak = state.signInStreak;
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFF8E1), Color(0xFFF7E7B8)],
+              ),
+              border: Border.all(color: AppColors.gold, width: 2),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ClipRRect(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                  child: GeneratedImage(asset: 'assets/generated/daily_rewards_bg.webp', width: double.infinity, height: 120, fallbackIcon: Icons.calendar_month),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                  child: Column(
+                    children: [
+                      const Text('Daily Rewards', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.goldDark)),
+                      const SizedBox(height: 4),
+                      const Text('Sign in every day to claim your reward', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: List.generate(7, (i) {
+                          final day = i + 1;
+                          final done = claimed && day <= streak;
+                          final today = !claimed && day == streak + 1;
+                          return Expanded(
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: done || today ? AppColors.gold.withValues(alpha: 0.3) : Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: today ? AppColors.goldDark : AppColors.divider),
+                              ),
+                              child: Column(
+                                children: [
+                                  Text('0$day', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+                                  const SizedBox(height: 3),
+                                  Icon(done ? Icons.check_circle : Icons.monetization_on, size: 18, color: done ? AppColors.success : AppColors.goldDark),
+                                  const SizedBox(height: 2),
+                                  Text('${HobyData.signInRewards[i]}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: GoldButton(
+                          label: claimed ? 'Claimed Today' : 'Sign in',
+                          icon: Icons.calendar_month,
+                          onPressed: claimed
+                              ? null
+                              : () {
+                                  final reward = state.claimDailyReward();
+                                  Navigator.pop(context);
+                                  showToast(context, reward == null ? 'Already claimed today' : 'Daily reward claimed: $reward coins');
+                                },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: -10,
+            right: -6,
+            child: InkWell(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: const Icon(Icons.close, size: 18, color: AppColors.textDark),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Event popup (v1.7.0): own art + own event title, Learn More goes to
+/// the Event tab. Shown once per launch after the Daily Rewards popup.
+class EventPopup extends StatelessWidget {
+  final VoidCallback onLearnMore;
+  const EventPopup({super.key, required this.onLearnMore});
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.gold, width: 2),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ClipRRect(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                  child: GeneratedImage(asset: 'assets/generated/event_popup.webp', width: double.infinity, height: 180, fallbackIcon: Icons.card_giftcard),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                  child: Column(
+                    children: [
+                      const Text('Treasure Chest Week', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.goldDark), textAlign: TextAlign.center),
+                      const SizedBox(height: 4),
+                      const Text('Open treasure chests in your room and win coin rewards all week.', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5), textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: GoldButton(
+                          label: 'Learn More',
+                          onPressed: () {
+                            Navigator.pop(context);
+                            onLearnMore();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: -10,
+            right: -6,
+            child: InkWell(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: const Icon(Icons.close, size: 18, color: AppColors.textDark),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tags shown on a user profile card, derived from existing flags
+/// (client meeting 2026-12-10 §7): Host / Agency / PK Manager /
+/// Official. No emojis — text chips only.
+List<String> profileTags(AppState state, AppUser user) {
+  final tags = <String>[];
+  if (user.isHost) tags.add('Host');
+  if (user.isAgencyOwner) tags.add('Agency');
+  if (state.isPkManager && state.currentUser?.id == user.id) tags.add('PK Manager');
+  if (user.verified) tags.add('Official');
+  return tags;
+}
+
+/// Profile card popup (v1.7.0): tapping any user (seat, member list,
+/// chat name) opens this — avatar, name, ID, tag chips, bio rows
+/// (From / Room / Agency / Level / Received / Sent), Send / Message /
+/// Follow buttons, and CP status when set.
+void showUserProfileCard(BuildContext context, AppUser user, {VoidCallback? onSendGift}) {
+  final state = context.read<AppState>();
+  final tags = profileTags(state, user);
+  final roomName = state.activeRoom?.name ?? '—';
+  final agency = user.agencyName;
+  showDialog(
+    context: context,
+    builder: (ctx) => Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                UserAvatar(user: user, size: 64, showFrame: true),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(user.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17), overflow: TextOverflow.ellipsis),
+                      Text('ID: ${user.id}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 5,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(10)),
+                            child: Text(user.countryCode, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.goldText)),
+                          ),
+                          ...tags.map((t) => Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(color: AppColors.purple.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                                child: Text(t, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.purple)),
+                              )),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _bioRow('From', user.countryName),
+            _bioRow('Room', roomName),
+            _bioRow('Agency', agency),
+            _bioRow('Level', 'Lv.${user.level} · Wealth Lv.${user.wealthLevel} · Charm Lv.${user.charmLevel}'),
+            _bioRow('Received / Sent', '${formatCount(user.points)} / —'),
+            if (state.cpPartner?.id == user.id)
+              _bioRow('CP', '${user.name} · Level ${state.cpLevel}'),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(child: GoldButton(label: 'Send', icon: Icons.card_giftcard, compact: true, onPressed: () {
+                  Navigator.pop(ctx);
+                  onSendGift?.call();
+                })),
+                const SizedBox(width: 8),
+                Expanded(child: GoldButton(label: 'Message', icon: Icons.chat, compact: true, onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peer: user)));
+                })),
+                const SizedBox(width: 8),
+                Expanded(child: GoldButton(label: 'Follow', icon: Icons.person_add, compact: true, onPressed: () {
+                  Navigator.pop(ctx);
+                  showToast(context, 'You are now following ${user.name}');
+                })),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _bioRow(String label, String value) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        SizedBox(width: 110, child: Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5))),
+        Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5), overflow: TextOverflow.ellipsis)),
+      ],
+    ),
+  );
+}

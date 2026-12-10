@@ -25,9 +25,27 @@ class _Song {
 
 class _MusicScreenState extends State<MusicScreen> {
   final List<_Song> _songs = [];
+  final Set<int> _selected = {};
   final AudioPlayer _player = AudioPlayer();
   int _current = -1;
   bool _playing = false;
+
+  /// Add Music (v1.7.0 top button): adds a demo track row.
+  void _addDemoTrack() {
+    setState(() => _songs.add(_Song('Demo Track ${_songs.length + 1}', '', 0)));
+    _save();
+    showToast(context, 'Demo track added');
+  }
+
+  void _selectAll() {
+    setState(() {
+      if (_selected.length == _songs.length) {
+        _selected.clear();
+      } else {
+        _selected.addAll(List.generate(_songs.length, (i) => i));
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -111,6 +129,14 @@ class _MusicScreenState extends State<MusicScreen> {
           SvgaAnim(asset: AnimCatalog.svgaMusicEffect, size: 30, fallbackIcon: Icons.graphic_eq, fallbackColor: AppColors.purple),
         ]),
         const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: GoldButton(label: 'Add Music', icon: Icons.add, compact: true, onPressed: _addDemoTrack)),
+          const SizedBox(width: 8),
+          Expanded(child: GoldButton(label: _selected.length == _songs.length && _songs.isNotEmpty ? 'Deselect All' : 'Select All', icon: Icons.select_all, compact: true, onPressed: _selectAll)),
+          const SizedBox(width: 8),
+          Expanded(child: GoldButton(label: 'Upload', icon: Icons.upload, compact: true, onPressed: _addMusic)),
+        ]),
+        const SizedBox(height: 12),
         Card(child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -141,10 +167,22 @@ class _MusicScreenState extends State<MusicScreen> {
           ..._songs.asMap().entries.map((en) => Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
-                  leading: IconButton(
-                    icon: Icon(_current == en.key && _playing ? Icons.pause_circle : Icons.play_circle, color: AppColors.pink, size: 32),
-                    onPressed: () => _play(en.key),
-                  ),
+                  leading: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Checkbox(
+                      value: _selected.contains(en.key),
+                      onChanged: (v) => setState(() {
+                        if (v == true) {
+                          _selected.add(en.key);
+                        } else {
+                          _selected.remove(en.key);
+                        }
+                      }),
+                    ),
+                    IconButton(
+                      icon: Icon(_current == en.key && _playing ? Icons.pause_circle : Icons.play_circle, color: AppColors.pink, size: 32),
+                      onPressed: () => _play(en.key),
+                    ),
+                  ]),
                   title: Text(en.value.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                   subtitle: Text(_sizeText(en.value.size)),
                   trailing: IconButton(

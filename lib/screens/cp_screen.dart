@@ -32,8 +32,10 @@ class _CpScreenState extends State<CpScreen> {
     final state = context.watch<AppState>();
     final me = state.currentUser;
     if (me == null) return const SizedBox();
-    _partner ??= state.users.length > 1 ? state.users[1] : null;
-    final partner = _partner;
+    // v1.7.0: an accepted CP request sets state.cpPartner; fall back
+    // to the demo partner only when no CP is set yet.
+    _partner ??= state.cpPartner ?? (state.users.length > 1 ? state.users[1] : null);
+    final partner = state.cpPartner ?? _partner;
     return GradientScaffold(
       title: 'Couple Partner',
       actions: [
@@ -146,7 +148,7 @@ class _CpScreenState extends State<CpScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
           decoration: BoxDecoration(gradient: AppColors.pinkGradient, borderRadius: BorderRadius.circular(11)),
-          child: const Text('CP Lv.1', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+          child: Text('CP Lv.${context.watch<AppState>().cpLevel}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
         ),
         const SizedBox(height: 5),
         const Row(mainAxisAlignment: MainAxisAlignment.center, children: [

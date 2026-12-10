@@ -19,10 +19,11 @@ import 'nobility_screen.dart';
 import 'family_screen.dart';
 import 'task_center_screen.dart';
 import 'blind_box_screen.dart';
+import '../widgets/popups.dart';
 import 'gift_records_screen.dart';
 import 'red_packet_screen.dart';
 
-/// Me / Profile section (Structure Module N).
+/// Me / Profile section (Structure Module N) — v1.7.0 Hoby-style restyle.
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
 
@@ -32,7 +33,7 @@ class MeScreen extends StatelessWidget {
     final me = state.currentUser;
     if (me == null) return const SizedBox();
     return Container(
-      decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+      decoration: const BoxDecoration(color: Color(0xFFFFF9EC)),
       child: SafeArea(
         child: Column(children: [
           // Profile header
@@ -45,9 +46,24 @@ class MeScreen extends StatelessWidget {
                 Row(children: [
                   Flexible(child: Text(me.name, style: const TextStyle(color: AppColors.textDark, fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
                   if (me.verified) const Icon(Icons.verified, color: AppColors.goldDark, size: 17),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(10)),
+                    child: Text(me.countryCode, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppColors.goldText)),
+                  ),
                 ]),
                 const SizedBox(height: 3),
-                Text('ID: ${me.id} · ${me.countryName}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                Row(children: [
+                  Text('ID: ${me.id} · ${me.countryName}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                  InkWell(onTap: () => showToast(context, 'ID ${me.id} copied'), child: const Icon(Icons.copy, size: 13, color: AppColors.textMuted)),
+                ]),
+                const SizedBox(height: 5),
+                Row(children: [
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: AppColors.purple.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)), child: Text('Wealth Lv.${me.wealthLevel}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.purple))),
+                  const SizedBox(width: 5),
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: AppColors.pink.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)), child: Text('Charm Lv.${me.charmLevel}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.pink))),
+                ]),
                 const SizedBox(height: 5),
                 Row(children: [LevelChip(level: me.level), const SizedBox(width: 6), const Icon(Icons.star, color: AppColors.goldDark, size: 13), Text(' ${me.points} points', style: const TextStyle(color: AppColors.textMuted, fontSize: 12))]),
               ])),
@@ -55,9 +71,10 @@ class MeScreen extends StatelessWidget {
             ]),
           ),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            _stat('Following', '${me.following}'),
-            _stat('Followers', '${me.followers}'),
-            _stat('Visitors', '0'),
+            _stat('Followings', '${me.following}'),
+            _stat('Follower', '${me.followers}'),
+            // Visitor count is a demo value (3, badge 2) — to confirm.
+            _statWithBadge('Visitor', '3', '2'),
             _stat('Gifts', '${state.ledger.where((e) => e.type.name == 'giftSent').length}'),
           ]),
           const SizedBox(height: 10),
@@ -65,22 +82,30 @@ class MeScreen extends StatelessWidget {
             child: Container(
               decoration: const BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
               child: ListView(padding: const EdgeInsets.all(16), children: [
-                // VIP card
+                // VIP banner (generated art, own crest — no Hoby logo)
                 InkWell(
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen())),
                   child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
-                    child: Row(children: [
-                      const Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 30),
-                      const SizedBox(width: 12),
-                      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('VIP Privileges', style: TextStyle(color: AppColors.deepPurple, fontWeight: FontWeight.w800, fontSize: 15)),
-                        Text('Recharge and purchase to unlock', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                      ])),
-                      Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(14)),
-                          child: const Text('View VIP', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.deepPurple))),
-                    ]),
+                    height: 84,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(17),
+                      child: Stack(fit: StackFit.expand, children: [
+                        const GeneratedImage(asset: 'assets/generated/vip_banner.webp', fallbackIcon: Icons.workspace_premium),
+                        Container(color: Colors.black.withValues(alpha: 0.25)),
+                        const Positioned(
+                          left: 16, top: 14,
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('VIP', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black54, blurRadius: 4)])),
+                            Text('Unlock exclusive privileges', style: TextStyle(color: Colors.white, fontSize: 12)),
+                          ]),
+                        ),
+                        const Positioned(
+                          right: 14, top: 30,
+                          child: Text('Unlock Now >', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                        ),
+                      ]),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -103,29 +128,30 @@ class MeScreen extends StatelessWidget {
                 Card(child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                    _shortcut(context, Icons.monetization_on, 'Recharge', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RechargeCenterScreen()))),
-                    _shortcut(context, Icons.storefront, 'Mall', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MallScreen()))),
-                    _shortcut(context, Icons.task_alt, 'Task', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskCenterScreen()))),
-                    _shortcut(context, Icons.emoji_events, 'Honor', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HonorScreen()))),
+                    _shortcutImage(context, 'assets/generated/icon_recharge.webp', Icons.monetization_on, 'Recharge', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RechargeCenterScreen()))),
+                    _shortcutImage(context, 'assets/generated/icon_mall.webp', Icons.storefront, 'Mall', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MallScreen()))),
+                    _shortcutImage(context, 'assets/generated/icon_task.webp', Icons.task_alt, 'Task', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskCenterScreen()))),
+                    _shortcutImage(context, 'assets/generated/icon_honor.webp', Icons.emoji_events, 'Honor', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HonorScreen()))),
                   ]),
                 )),
                 const SizedBox(height: 12),
                 Card(child: Column(children: [
                   _menu(context, Icons.bar_chart, 'Level', 'Wealth Lv.${me.wealthLevel} · Charm Lv.${me.charmLevel}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen()))),
+                  _menu(context, Icons.groups, 'Agency', me.isAgencyOwner ? 'My agency dashboard' : 'Join an agency', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen()))),
+                  _menu(context, Icons.family_restroom, 'Family', state.myFamily == null ? 'Create or join a family' : state.myFamily!.name, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen()))),
+                  _menu(context, Icons.favorite, 'Relationship', state.cpPartner == null ? 'My CP & relationship' : 'CP: ${state.cpPartner!.name} · Level ${state.cpLevel}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CpScreen()))),
+                  _menu(context, Icons.person_add, 'Invite', 'Invite friends', () => showToast(context, 'Your invite link has been copied')),
                   _menu(context, Icons.workspace_premium, 'Nobility', state.hasActiveNobility ? 'Lv.${state.nobilityLevel} Noble — active' : 'Become a Noble (5 levels)', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NobilityScreen()))),
                   _menu(context, Icons.calendar_month, 'Daily Rewards', state.signedInToday ? 'Claimed today · Streak ${state.signInStreak} days' : 'Claim today\'s reward', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskCenterScreen()))),
-                  _menu(context, Icons.groups, 'Agency', me.isAgencyOwner ? 'My agency dashboard' : 'Join an agency', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen()))),
                   _menu(context, Icons.group_add, 'Join Agency', 'Apply to join an agency', () => _joinAgencyDialog(context, state)),
                   _menu(context, Icons.mic, 'Host Center', 'My host record & earnings', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen(hostOnly: true)))),
                   // PK Manager entry — only visible to users with PK Manager access.
                   if (state.isPkManager)
                     _menu(context, Icons.admin_panel_settings, 'PK Manager', 'Manager dashboard — agencies, bans, complaints', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerScreen()))),
-                  _menu(context, Icons.family_restroom, 'Family', state.myFamily == null ? 'Create or join a family' : state.myFamily!.name, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen()))),
                   _menu(context, Icons.shield, 'Guardians', 'Top guardians rank', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen(initialTab: 3)))),
                   _menu(context, Icons.card_giftcard, 'Blind Box', 'Mystery gifts & gallery', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BlindBoxScreen()))),
                   _menu(context, Icons.receipt_long, 'Gift Records', 'Sent & received gifts', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GiftRecordsScreen()))),
                   _menu(context, Icons.redeem, 'Red Packets', 'Send & grab red packets', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RedPacketScreen()))),
-                  _menu(context, Icons.favorite, 'Relationship (CP)', 'My CP & relationship', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CpScreen()))),
                   _menu(context, Icons.person_add, 'Invite Friends', 'Earn rewards for invites', () => showToast(context, 'Your invite link has been copied')),
                 ])),
                 const SizedBox(height: 12),
@@ -148,6 +174,30 @@ class MeScreen extends StatelessWidget {
         Text(value, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
         Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
       ]);
+
+  Widget _statWithBadge(String label, String value, String badge) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          _stat(label, value),
+          Positioned(
+            top: -6, right: -14,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+              child: Text(badge, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ],
+      );
+
+  Widget _shortcutImage(BuildContext context, String asset, IconData fallback, String label, VoidCallback onTap) => InkWell(
+        onTap: onTap,
+        child: Column(children: [
+          ClipOval(child: GeneratedImage(asset: asset, width: 44, height: 44, fallbackIcon: fallback)),
+          const SizedBox(height: 5),
+          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+        ]),
+      );
 
   Widget _walletMini(IconData icon, Color color, String label, String value) {
     return Column(children: [
@@ -182,15 +232,6 @@ class MeScreen extends StatelessWidget {
       ],
     ));
   }
-
-  Widget _shortcut(BuildContext context, IconData icon, String label, VoidCallback onTap) => InkWell(
-        onTap: onTap,
-        child: Column(children: [
-          Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: AppColors.purple.withValues(alpha: 0.09), shape: BoxShape.circle), child: Icon(icon, color: AppColors.purple, size: 22)),
-          const SizedBox(height: 5),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-        ]),
-      );
 
   Widget _menu(BuildContext context, IconData icon, String title, String sub, VoidCallback onTap) => ListTile(
         leading: Icon(icon, color: AppColors.purple),

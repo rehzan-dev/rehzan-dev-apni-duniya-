@@ -61,14 +61,46 @@ class HobyData {
   /// Blind-box open price (demo value).
   static const int blindBoxPrice = 500;
 
-  /// Gift categories for the gift bottom sheet (Hoby-style tabs).
-  /// Gift ids come from Seed.gifts.
+  /// Gift categories for the gift bottom sheet (Hoby-style tabs,
+  /// v1.7.0). Prices as shown in client meeting videos 2026-12-10 —
+  /// to confirm with client. BlindBox tab shows blind-box items;
+  /// Custom tab shows the Microphone + Backpack sub-view.
   static const Map<String, List<String>> giftCategories = {
-    'All': ['rose', 'heart', 'teddy', 'ring', 'perfume', 'car', 'crown', 'castle', 'rocket', 'yacht'],
-    'Popular': ['rose', 'heart', 'teddy', 'ring'],
-    'Luxury': ['car', 'crown', 'castle', 'rocket', 'yacht'],
-    'Special': ['perfume', 'ring', 'heart'],
+    'Gift': ['lion_crown', 'golden_apple', 'gem_scepter', 'crown_gold', 'lion_king', 'bb_gun', 'anubis', 'birthday'],
+    'Activity': ['cyber_car', 'knight', 'sky_city', 'gift_box', 'diamond_gift', 'winter_tree', 'workshop', 'flame_feast'],
+    'Lucky': ['orange_juice', 'coconut', 'popsicle', 'swim_ring', 'mask', 'ice_sword', 'ice_totem', 'ice_wand'],
+    'Relationship': ['cp_ring', 'spring', 'magic', 'moon', 'rose_vow', 'flower_sea'],
+    'BlindBox': [],
+    'Custom': ['microphone'],
   };
+
+  /// Treasure-chest boxes (Room Rewards). Targets/prizes as shown in
+  /// client meeting 2026-12-10 — to confirm with client. Lv3/Lv4
+  /// targets were not shown in the videos.
+  static const List<TreasureChestBox> treasureChestBoxes = [
+    TreasureChestBox(level: 1, targetCoins: 400000, prizeCoins: 7560),
+    TreasureChestBox(level: 2, targetCoins: 2000000, prizeCoins: 37800),
+    TreasureChestBox(level: 3, targetCoins: null, prizeCoins: null),
+    TreasureChestBox(level: 4, targetCoins: null, prizeCoins: null),
+    TreasureChestBox(level: 5, targetCoins: 12000000, prizeCoins: 226800),
+  ];
+
+  /// Home banner carousel (v1.7.0): generated art + titles overlaid
+  /// in code. Tap goes to the Event tab.
+  static const List<(String, String)> homeBanners = [
+    ('assets/generated/banner_stars.webp', 'Hall of Stars'),
+    ('assets/generated/banner_chest.webp', 'Treasure Chest Week'),
+    ('assets/generated/banner_spin.webp', 'Lucky Spin'),
+  ];
+
+  /// Room-cover art cycled by room category (v1.7.0 §0.2):
+  /// the FRAMED versions (ornate gold frame baked in), NOT the
+  /// plain covers.
+  static String coverAssetFor(String category) => switch (category) {
+        'Music' => 'assets/generated/cover_music_framed.webp',
+        'Games' => 'assets/generated/cover_party_framed.webp',
+        _ => 'assets/generated/cover_chat_framed.webp',
+      };
 
   /// In-room game entries. PLACEHOLDER ONLY — the user instructed that
   /// no games are to be built until the client names them. These entries

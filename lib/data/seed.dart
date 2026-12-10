@@ -17,6 +17,10 @@ class Seed {
     Country('Sri Lanka', 'LK', '+94'),
   ];
 
+  // Gift catalog — old ids kept (admin_state / other screens use
+  // them), extended in v1.7.0 with the meeting gift tabs. All prices
+  // below are as shown in client meeting videos 2026-12-10 — to
+  // confirm with client. Some names were truncated in the videos.
   static const gifts = <Gift>[
     Gift('rose', 'Rose', 10, false),
     Gift('heart', 'Heart', 25, false),
@@ -28,6 +32,42 @@ class Seed {
     Gift('castle', 'Castle', 3999, true),
     Gift('rocket', 'Rocket', 5200, true),
     Gift('yacht', 'Yacht', 9999, true),
+    // Activity tab
+    Gift('cyber_car', 'Cyberpunk Car', 140389, true, imageAsset: 'assets/generated/gift_cyber_car.webp', isPremium: true),
+    Gift('knight', 'Knights Templar', 1727989, true, imageAsset: 'assets/generated/gift_knight.webp', isPremium: true),
+    Gift('sky_city', 'Sky City', 453589, true, imageAsset: 'assets/generated/gift_sky_city.webp', isPremium: true),
+    Gift('gift_box', 'Gift Box', 40000, false, imageAsset: 'assets/generated/gift_box_gold.webp'),
+    Gift('diamond_gift', 'Diamond Gift', 80000, true, imageAsset: 'assets/generated/gift_diamond.webp', isPremium: true),
+    Gift('winter_tree', 'Yuletide Card', 80000, false, imageAsset: 'assets/generated/gift_winter_tree.webp'),
+    Gift('workshop', 'Workshop Gift', 200000, true, imageAsset: 'assets/generated/gift_workshop.webp', isPremium: true),
+    Gift('flame_feast', 'Flame Grill', 200000, true, imageAsset: 'assets/generated/gift_flame_feast.webp', isPremium: true),
+    // Lucky tab
+    Gift('orange_juice', 'Orange Juice', 200, false, imageAsset: 'assets/generated/gift_orange_juice.webp'),
+    Gift('coconut', 'Coconut Water', 300, false, imageAsset: 'assets/generated/gift_coconut.webp'),
+    Gift('popsicle', 'Popsicle', 400, false, imageAsset: 'assets/generated/gift_popsicle.webp'),
+    Gift('swim_ring', 'Swimming Ring', 800, false, imageAsset: 'assets/generated/gift_swim_ring.webp'),
+    Gift('mask', 'Mystery Gift', 8400, false, imageAsset: 'assets/generated/gift_mask.webp'),
+    Gift('ice_sword', 'Ice Sword', 77, false, imageAsset: 'assets/generated/gift_ice_sword.webp'),
+    Gift('ice_totem', 'Ice Totem', 177, false, imageAsset: 'assets/generated/gift_ice_totem.webp'),
+    Gift('ice_wand', 'Ice Magic Wand', 277, false, imageAsset: 'assets/generated/gift_ice_wand.webp'),
+    // Gift tab
+    Gift('lion_crown', 'Lion Crown', 12949, true, imageAsset: 'assets/generated/gift_lion_crown.webp', isPremium: true),
+    Gift('golden_apple', 'Golden Apple', 23589, true, imageAsset: 'assets/generated/gift_golden_apple.webp', isPremium: true),
+    Gift('gem_scepter', 'Gem Scepter', 32905, true, imageAsset: 'assets/generated/gift_gem_scepter.webp', isPremium: true),
+    Gift('crown_gold', 'Crown', 32589, true, imageAsset: 'assets/generated/gift_crown.webp', isPremium: true),
+    Gift('lion_king', 'Lion King', 67789, true, imageAsset: 'assets/generated/gift_lion_king.webp', isPremium: true),
+    Gift('bb_gun', 'BB Gun', 91591, true, imageAsset: 'assets/generated/gift_bb_gun.webp', isPremium: true),
+    Gift('anubis', 'Anubis', 107989, true, imageAsset: 'assets/generated/gift_anubis.webp', isPremium: true),
+    Gift('birthday', 'Happy Birthday', 107989, true, imageAsset: 'assets/generated/gift_birthday.webp', isPremium: true),
+    // Relationship tab
+    Gift('cp_ring', 'CP Ring', 50000, true, imageAsset: 'assets/generated/gift_cp_ring.webp', isPremium: true),
+    Gift('spring', 'Spring Gift', 800000, true, imageAsset: 'assets/generated/gift_spring.webp', isPremium: true),
+    Gift('magic', 'Magic Gift', 1200000, true, imageAsset: 'assets/generated/gift_magic.webp', isPremium: true),
+    Gift('moon', 'Moon Gift', 2400000, true, imageAsset: 'assets/generated/gift_moon.webp', isPremium: true),
+    Gift('rose_vow', 'Rose Vow', 3111108, true, imageAsset: 'assets/generated/gift_rose_vow.webp', isPremium: true),
+    Gift('flower_sea', 'Sea of Flowers', 3111108, true, imageAsset: 'assets/generated/gift_flower_sea.webp', isPremium: true),
+    // Custom tab
+    Gift('microphone', 'Microphone', 3240, false, imageAsset: 'assets/generated/gift_microphone.webp'),
   ];
 
   /// Coin packages — CLIENT-CONFIRMED rates (Coin Sheet, 2026-12-04):
@@ -60,12 +100,12 @@ class Seed {
       );
 
   static List<Room> rooms(List<AppUser> u) => [
-        Room(id: '2001001', name: "Mahwish's Room", owner: u[0], category: 'Music', online: 128, seatCount: 20),
-        Room(id: '2001002', name: 'Evening Hangout — Urdu Chit Chat', owner: u[1], category: 'Chat', online: 86, seatCount: 20),
-        Room(id: '2001003', name: 'Gaming Lounge — PUBG Squad', owner: u[5], category: 'Games', online: 64, seatCount: 20),
-        Room(id: '2001004', name: 'Music & Fun', owner: u[6], category: 'Music', online: 210, seatCount: 20),
-        Room(id: '2001005', name: 'Love & Poetry', owner: u[4], category: 'Love', online: 45, seatCount: 20),
-        Room(id: '2001006', name: 'Late Night Talks', owner: u[7], category: 'Chat', online: 33, seatCount: 20),
+        Room(id: '2001001', name: "Mahwish's Room", owner: u[0], category: 'Music', online: 128, seatCount: 30, level: 36, totalCoins: 100100000),
+        Room(id: '2001002', name: 'Evening Hangout — Urdu Chit Chat', owner: u[1], category: 'Chat', online: 86, seatCount: 30),
+        Room(id: '2001003', name: 'Gaming Lounge — PUBG Squad', owner: u[5], category: 'Games', online: 64, seatCount: 30),
+        Room(id: '2001004', name: 'Music & Fun', owner: u[6], category: 'Music', online: 210, seatCount: 30),
+        Room(id: '2001005', name: 'Love & Poetry', owner: u[4], category: 'Love', online: 45, seatCount: 30),
+        Room(id: '2001006', name: 'Late Night Talks', owner: u[7], category: 'Chat', online: 33, seatCount: 30),
       ];
 
   static List<AppEvent> events() {

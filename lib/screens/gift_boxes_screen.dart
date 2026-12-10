@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../state/app_state.dart';
+import '../models/models.dart';
 import '../widgets/common.dart';
 
 /// Gift & Reward page (demo §3.6): five gift boxes, each opening a prize
@@ -7,6 +10,54 @@ import '../widgets/common.dart';
 /// the prize boxes empty on purpose — its own Urdu note says so.
 class GiftBoxesScreen extends StatelessWidget {
   const GiftBoxesScreen({super.key});
+
+  /// My Pocket (v1.7.0): pocket rewards won from treasure chests,
+  /// with a Send action to gift the coins to a user.
+  Widget _myPocket(BuildContext context, AppState state) {
+    final pocket = state.pocketRewards;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('My Pocket', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      const SizedBox(height: 8),
+      if (pocket.isEmpty)
+        const Card(child: Padding(
+          padding: EdgeInsets.all(18),
+          child: Center(child: Text('Backpack is empty', style: TextStyle(color: AppColors.textMuted))),
+        ))
+      else
+        ...pocket.map((r) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const GlossyIcon(icon: Icons.card_giftcard, size: 42, gradient: AppColors.goldGradient, color: AppColors.deepPurple),
+                title: Text(r.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('${fmtMoney(r.coins)} coins'),
+                trailing: GoldButton(
+                  label: 'Send', compact: true,
+                  onPressed: () => _sendPocketSheet(context, state, r),
+                ),
+              ),
+            )),
+      const SizedBox(height: 14),
+    ]);
+  }
+
+  void _sendPocketSheet(BuildContext context, AppState state, PocketReward reward) {
+    showModalBottomSheet(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        child: Text('Send ${reward.label} (${fmtMoney(reward.coins)} coins) to:', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+      ),
+      ...state.users.take(8).map((u) => ListTile(
+            leading: UserAvatar(user: u, size: 38),
+            title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('ID: ${u.id}'),
+            onTap: () {
+              Navigator.pop(ctx);
+              final err = state.sendPocketReward(reward, u);
+              showToast(context, err ?? 'Sent ${fmtMoney(reward.coins)} coins to ${u.name}');
+            },
+          )),
+    ])));
+  }
 
   // Light pastel box gradients (v1.3.0) — dark text on them.
   static const _boxes = <(String, IconData, List<Color>)>[
@@ -27,7 +78,10 @@ class GiftBoxesScreen extends StatelessWidget {
           child: const Text('My Pocket', style: TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700)),
         ),
       ],
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: Builder(builder: (context) {
+        final state = context.watch<AppState>();
+        return ListView(padding: const EdgeInsets.all(16), children: [
+        _myPocket(context, state),
         const Text('Apni Duniya — Gift • Coins • Rewards', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 6),
         const Text('Choose Your Gift', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
@@ -47,7 +101,8 @@ class GiftBoxesScreen extends StatelessWidget {
                 ]),
               ),
             )),
-      ]),
+        ]);
+      }),
     );
   }
 }

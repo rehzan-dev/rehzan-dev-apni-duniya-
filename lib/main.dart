@@ -9,10 +9,11 @@ import 'widgets/common.dart';
 import 'widgets/anim_widgets.dart';
 import 'screens/auth_screens.dart';
 import 'screens/rooms_tab_screen.dart';
-import 'screens/moment_screen.dart';
+import 'screens/events_screen.dart';
 import 'screens/messages_screen.dart';
 import 'screens/me_screen.dart';
 import 'screens/voice_room_screen.dart';
+import 'widgets/popups.dart';
 
 void main() {
   runApp(
@@ -125,10 +126,9 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 }
 
-/// Main shell with bottom navigation (Hoby-style, v1.6.0):
-/// Room / Moment / Message / Me. The old Event tab lives on via the
-/// Events link in the Room tab. Shows a floating mini-bar while a room
-/// is minimised (background mode).
+/// Main shell with bottom navigation (v1.7.0):
+/// Room / Event / Message / Me. Moment lives inside the Event tab.
+/// Shows a floating mini-bar while a room is minimised (background mode).
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
   @override
@@ -137,13 +137,33 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tab = 0;
+  bool _popupsShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // v1.7.0: once per launch after sign-in, show the Daily Rewards
+    // popup (if not claimed today), then the event popup.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showLaunchPopups());
+  }
+
+  Future<void> _showLaunchPopups() async {
+    if (_popupsShown || !mounted) return;
+    _popupsShown = true;
+    final state = context.read<AppState>();
+    if (!state.signedInToday) {
+      await showDialog(context: context, barrierDismissible: true, builder: (_) => const DailyRewardsPopup());
+      if (!mounted) return;
+    }
+    await showDialog(context: context, barrierDismissible: true, builder: (_) => EventPopup(onLearnMore: () => setState(() => _tab = 1)));
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final pages = [
       const RoomsTabScreen(),
-      const MomentScreen(),
+      const EventsScreen(),
       const MessagesScreen(),
       const MeScreen(),
     ];
@@ -183,9 +203,9 @@ class _MainShellState extends State<MainShell> {
                 label: 'Room',
               ),
               const NavigationDestination(
-                icon: Icon(Icons.auto_awesome_outlined),
-                selectedIcon: SvgaAnim(asset: AnimCatalog.svgaTabMoment, size: 26, fallbackIcon: Icons.auto_awesome, fallbackColor: AppColors.pink),
-                label: 'Moment',
+                icon: Icon(Icons.explore_outlined),
+                selectedIcon: Icon(Icons.explore, color: AppColors.goldDark, size: 26),
+                label: 'Event',
               ),
               NavigationDestination(
                 icon: Badge(isLabelVisible: state.unreadMessages > 0, label: Text('${state.unreadMessages}'), child: const Icon(Icons.chat_bubble_outline)),

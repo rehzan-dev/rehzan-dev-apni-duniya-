@@ -153,6 +153,48 @@ EXPECTED_KOTLIN_VERSION = "2.4.20"
 TARGET_COMPILE_SDK = 36
 
 
+def decode_generated_assets(app_dir):
+    """Decode generated artwork for the release build (v1.7.0).
+
+    The generated .webp images (assets/generated/*.webp) are binary
+    and cannot travel through the text-only push route, so the repo
+    stores them as base64 text in assets/generated-b64/*.b64. This
+    step (run in CI after `flutter pub get`, before
+    `flutter build apk`) decodes each .b64 back to
+    assets/generated/<name>.webp. Idempotent: a .webp that already
+    decodes to the same bytes is left alone; a missing
+    assets/generated-b64/ directory (e.g. a local checkout that
+    already has the .webp files) is a silent no-op. Fails loudly on
+    a corrupt base64 file instead of shipping a broken image.
+    """
+    import base64
+
+    src_dir = app_dir / "assets" / "generated-b64"
+    dst_dir = app_dir / "assets" / "generated"
+    if not src_dir.is_dir():
+        print("no assets/generated-b64/ directory; skipping artwork decode")
+        return 0
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    decoded = 0
+    for b64_path in sorted(src_dir.glob("*.b64")):
+        # "gift_x.b64" -> "gift_x.webp" (strip ".b64", add ".webp").
+        dst_path = dst_dir / (b64_path.name[:-4] + ".webp")
+        try:
+            data = base64.b64decode(
+                b64_path.read_text(encoding="utf-8"), validate=True
+            )
+        except Exception as exc:
+            fail(f"cannot base64-decode {b64_path}: {exc}")
+        if dst_path.is_file() and dst_path.read_bytes() == data:
+            continue
+        dst_path.write_bytes(data)
+        decoded += 1
+    print(
+        f"decoded generated artwork: {decoded} file(s) written to {dst_dir}"
+    )
+    return 0
+
+
 def fail(msg):
     print(f"ERROR: {msg}", file=sys.stderr)
     sys.exit(1)
@@ -840,6 +882,9 @@ def is_path_plugin(app_dir):
 
 def main():
     app_dir = Path.cwd()
+    # Generated artwork (v1.7.0): decode the base64 .webp images first
+    # so the rest of the build sees the real asset files.
+    decode_generated_assets(app_dir)
     if is_path_plugin(app_dir):
         # No pub-cache pag copy to patch, but the vendored copy's
         # compileSdk (34) is below the 36 floor that

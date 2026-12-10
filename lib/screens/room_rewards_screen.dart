@@ -6,15 +6,16 @@ import '../models/models.dart';
 import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
 import '../widgets/anim_widgets.dart';
+import '../widgets/popups.dart';
+import '../data/hoby_data.dart';
 
-/// Room Rewards — weekly task (client request, 2026-12-08).
-/// The room's members jointly spend coins on gifts in one week; hitting
-/// a coin target unlocks a chest level, and the room owner claims the
-/// reward. Progress resets every Monday. Targets are the REAL KolaParty
-/// tiers from the client's screenshots (Lv1 2M, Lv2 7M, Lv3 20M,
-/// Lv4 40M, Lv5 60M), each with its own chest colour (green, blue,
-/// pink, purple, red/gold). Reward PERCENTAGES are SAMPLES (Lv1 2% ...
-/// Lv5 5%), not confirmed by the client yet.
+/// Room Rewards — weekly task (v1.7.0, client meeting 2026-12-10).
+/// Tiers are 5M / 10M / 15M / 30M / 60M. ONLY Lv1 has a confirmed
+/// percentage: 10% (reward 500,000 coins). Other tiers show
+/// "Pending confirmation" and cannot be claimed. Progress resets
+/// every Monday; claiming pays into the owner's wallet with a
+/// notification. Treasure-chest boxes below use Hoby chest targets
+/// (Lv1 400K / Lv2 2M / Lv5 12M; Lv3/Lv4 to be confirmed).
 class RoomRewardsScreen extends StatefulWidget {
   final Room room;
   const RoomRewardsScreen({super.key, required this.room});
@@ -108,7 +109,12 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
               const SizedBox(height: 12),
               Text('Level ${tier.level}', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 20)),
               const SizedBox(height: 2),
-              Text('Reward: ${AppState.fmtRewardPercent(tier.sampleRewardPercent)}% of ${fmtMoney(tier.targetCoins)} = ${fmtMoney(tier.sampleRewardCoins)} coins', style: const TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700, fontSize: 13)),
+              Text(
+                tier.confirmedRewardPercent == null
+                    ? 'Reward: Pending confirmation'
+                    : 'Reward: ${AppState.fmtRewardPercent(tier.confirmedRewardPercent!)}% of ${fmtMoney(tier.targetCoins)} = ${fmtMoney(tier.confirmedRewardCoins!)} coins (confirmed 10%)',
+                style: const TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700, fontSize: 13),
+              ),
               const SizedBox(height: 14),
               // Current progress for the selected level
               Padding(
@@ -184,7 +190,12 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Target: ${fmtMoney(t.targetCoins)} coins', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 13)),
                       const SizedBox(height: 2),
-                      Text('Reward: ${AppState.fmtRewardPercent(t.sampleRewardPercent)}% of ${fmtMoney(t.targetCoins)} = ${fmtMoney(t.sampleRewardCoins)} coins (sample)', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                      Text(
+                        t.confirmedRewardPercent == null
+                            ? 'Reward: Pending confirmation'
+                            : 'Reward: ${AppState.fmtRewardPercent(t.confirmedRewardPercent!)}% of ${fmtMoney(t.targetCoins)} = ${fmtMoney(t.confirmedRewardCoins!)} coins (confirmed 10%)',
+                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                      ),
                     ])),
                     _statusChip(tClaimed: tClaimed, reached: tReached),
                   ]),
@@ -194,10 +205,19 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
           }),
           const SizedBox(height: 6),
           const Text(
-            'Reward percentages are samples (Lv1 2%, Lv2 2.5%, Lv3 3%, Lv4 4%, Lv5 5%) and not yet confirmed by the client.',
+            'Only Lv1 (5M) has a confirmed reward: 10% = 500,000 coins. Other tiers are pending confirmation — client must confirm the percentages and the tier mapping.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textMuted, fontSize: 11),
           ),
+          const SizedBox(height: 16),
+          // Treasure Chest boxes (v1.7.0)
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text('Treasure Chest', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
+          ),
+          const SizedBox(height: 8),
+          ...HobyData.treasureChestBoxes.map((box) => _chestBox(context, state, room, box)),
+          const SizedBox(height: 16),
           const SizedBox(height: 16),
           // This week's claims for this room, newest first.
           const Align(
@@ -206,6 +226,50 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
           ),
           const SizedBox(height: 8),
           ..._claimsSection(state, room),
+        ]),
+      ),
+    );
+  }
+
+  Widget _chestBox(BuildContext context, AppState state, Room room, TreasureChestBox box) {
+    final spend = state.roomRewardSpendFor(room.id);
+    final opened = state.chestOpened(box.level);
+    final target = box.targetCoins;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
+        ),
+        child: Row(children: [
+          ClipRRect(borderRadius: BorderRadius.circular(10), child: const GeneratedImage(asset: 'assets/generated/chest_art.webp', width: 52, height: 52, fallbackIcon: Icons.card_giftcard)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Chest Lv${box.level}', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 13)),
+            const SizedBox(height: 2),
+            Text(
+              target == null
+                  ? 'Target to be confirmed'
+                  : 'Target: ${fmtMoney(target)} coins · Prize: ${box.prizeCoins == null ? '—' : '${fmtMoney(box.prizeCoins!)} coins'}',
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+            ),
+            Text('Progress: ${fmtMoney(spend)} / ${target == null ? '—' : fmtMoney(target)}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+          ])),
+          GoldButton(
+            label: opened ? 'Opened' : 'Open',
+            compact: true,
+            icon: Icons.card_giftcard,
+            onPressed: opened
+                ? null
+                : () {
+                    // Chest opening needs the active room for weekly spend.
+                    final err = state.openTreasureChest(box.level);
+                    showToast(context, err ?? 'Chest Lv${box.level} opened — reward is in My Pocket');
+                  },
+          ),
         ]),
       ),
     );
@@ -292,6 +356,9 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
   }
 
   Widget _claimButton(BuildContext context, AppState state, RoomRewardTier tier, {required bool reached, required bool claimed, required bool iAmOwner}) {
+    if (tier.confirmedRewardPercent == null) {
+      return const GoldButton(label: 'Pending confirmation', icon: Icons.hourglass_empty);
+    }
     if (claimed) {
       return const GoldButton(label: 'Claimed', icon: Icons.check);
     }
@@ -302,7 +369,7 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
       return const GoldButton(label: 'For Room owner only', icon: Icons.lock);
     }
     return GoldButton(
-      label: 'Claim ${fmtMoney(tier.sampleRewardCoins)} Coins',
+      label: tier.confirmedRewardCoins == null ? 'Pending confirmation' : 'Claim ${fmtMoney(tier.confirmedRewardCoins!)} Coins',
       icon: Icons.card_giftcard,
       onPressed: () {
         final err = state.claimRoomReward(widget.room, tier.level);
@@ -316,8 +383,8 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const PagAnim(asset: AnimCatalog.pagRewardCoin, size: 160, fallbackLottie: AnimCatalog.lottieCannonFire),
                 const SizedBox(height: 8),
-                Text('Reward claimed — ${fmtMoney(tier.sampleRewardCoins)} coins!', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15), textAlign: TextAlign.center),
-                Text('(${AppState.fmtRewardPercent(tier.sampleRewardPercent)}% of the ${fmtMoney(tier.targetCoins)} target) added to your wallet', style: const TextStyle(color: AppColors.textMuted, fontSize: 12), textAlign: TextAlign.center),
+                Text('Reward claimed — ${fmtMoney(tier.confirmedRewardCoins ?? 0)} coins!', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15), textAlign: TextAlign.center),
+                Text('(confirmed ${tier.confirmedRewardPercent == null ? '—' : AppState.fmtRewardPercent(tier.confirmedRewardPercent!)}% of the ${fmtMoney(tier.targetCoins)} target) added to your wallet', style: const TextStyle(color: AppColors.textMuted, fontSize: 12), textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 GoldButton(label: 'Awesome', onPressed: () => Navigator.pop(ctx)),
               ]),

@@ -1,21 +1,24 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../models/models.dart';
-import '../widgets/common.dart';
 import '../data/animation_catalog.dart';
-import '../widgets/anim_widgets.dart';
+import '../data/hoby_data.dart';
+import '../widgets/common.dart';
+import '../widgets/popups.dart';
 import 'voice_room_screen.dart';
 import 'search_screen.dart';
 import 'events_screen.dart';
 import 'home_screen.dart';
+import 'games_entry_screen.dart';
 
-/// Room tab (Hoby-style, v1.6.0) — the app's home tab.
-/// Segments: Recommend / My Rooms / Country, plus search, Daily/Weekly
-/// ranks, create-room entry and an Events link. The old Home screen's
-/// menu, banners and coin-seller card live on via HomeScreen, reachable
-/// from the "More" entry in the Room tab's header menu.
+/// Room tab / Home (v1.7.0 Hoby-style rewrite).
+/// Header: Mine / Recommend tabs, home + search icons, dismissible
+/// lucky-gift ticker, Weekly Reward pill, search bar, slim balance
+/// pills, 3-banner carousel. Recommend segments: Hot / New / Country /
+/// Games. Room cards are 2-column gold-frame cards.
 class RoomsTabScreen extends StatefulWidget {
   const RoomsTabScreen({super.key});
   @override
@@ -23,8 +26,37 @@ class RoomsTabScreen extends StatefulWidget {
 }
 
 class _RoomsTabScreenState extends State<RoomsTabScreen> {
-  int _segment = 0; // 0 Recommend, 1 My Rooms, 2 Country
-  bool _dailyRank = true;
+  bool _mine = false; // false = Recommend, true = Mine
+  int _segment = 0; // 0 Hot, 1 New, 2 Country, 3 Games
+  bool _tickerVisible = true;
+  int _tickerIndex = 0;
+  Timer? _tickerTimer;
+  Timer? _bannerTimer;
+  final PageController _bannerCtrl = PageController();
+  int _bannerIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Ticker rotates demo messages every ~5s. Ticker content is demo
+    // (names from seed users) — comment only, not real events.
+    _tickerTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted && _tickerVisible) setState(() => _tickerIndex++);
+    });
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted) return;
+      final next = (_bannerIndex + 1) % HobyData.homeBanners.length;
+      _bannerCtrl.animateToPage(next, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tickerTimer?.cancel();
+    _bannerTimer?.cancel();
+    _bannerCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,47 +65,79 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
     if (me == null) return const SizedBox();
     final rooms = List<Room>.of(state.allRooms)..sort((a, b) => b.online.compareTo(a.online));
     final myRooms = state.allRooms.where((r) => r.owner.id == me.id).toList();
-    final ranked = List<AppUser>.of(state.users)..sort((a, b) => b.points.compareTo(a.points));
 
     return Container(
       decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
       child: SafeArea(
         child: Column(children: [
-          // Header
+          // Header: Mine / Recommend + home + search icons
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
             child: Row(children: [
-              UserAvatar(user: me, size: 42, showFrame: true),
-              const SizedBox(width: 10),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(me.name, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 16), overflow: TextOverflow.ellipsis),
-                Text('ID: ${me.id}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
-              ])),
+              _topTab('Mine', _mine, () => setState(() => _mine = true)),
+              const SizedBox(width: 18),
+              _topTab('Recommend', !_mine, () => setState(() => _mine = false)),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.home, color: AppColors.deepPurple),
+                tooltip: 'Classic Home',
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeScreen())),
+              ),
+              IconButton(
+                icon: const Icon(Icons.search, color: AppColors.deepPurple),
+                tooltip: 'Search',
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
+              ),
               IconButton(
                 icon: const Icon(Icons.add_circle, color: AppColors.pink, size: 28),
                 tooltip: 'Create Room',
                 onPressed: () => _createRoomDialog(context, state),
               ),
-              IconButton(
-                icon: const Icon(Icons.apps, color: AppColors.deepPurple),
-                tooltip: 'Classic Home',
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeScreen())),
-              ),
-              IconButton(
-                icon: Badge(isLabelVisible: state.unreadNotifications > 0, label: Text('${state.unreadNotifications}'), child: const Icon(Icons.notifications_outlined, color: AppColors.deepPurple)),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen())),
-              ),
             ]),
           ),
-          // Balance pills
+          // Lucky-gift ticker (dismissible, session only)
+          if (_tickerVisible)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(14)),
+                child: Row(children: [
+                  const Icon(Icons.card_giftcard, color: AppColors.goldText, size: 16),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(_tickerText(state), style: const TextStyle(color: AppColors.goldText, fontSize: 11.5, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9)),
+                    child: const Text('100 Times', style: TextStyle(color: AppColors.goldDark, fontSize: 10, fontWeight: FontWeight.w900)),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(onTap: () => setState(() => _tickerVisible = false), child: const Icon(Icons.close, size: 15, color: AppColors.goldText)),
+                ]),
+              ),
+            ),
+          // Weekly Reward pill + balance pills
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
             child: Row(children: [
-              Expanded(child: _pill(context, Icons.monetization_on, AppColors.gold, '${formatCount(state.coins)} Coins')),
+              InkWell(
+                onTap: () => showDialog(context: context, builder: (_) => const DailyRewardsPopup()),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(16)),
+                  child: const Row(children: [
+                    Icon(Icons.emoji_events, color: AppColors.goldText, size: 15),
+                    SizedBox(width: 5),
+                    Text('Weekly Reward', style: TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w800, fontSize: 12)),
+                  ]),
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _pill(context, Icons.diamond, AppColors.skyBlue, '${formatCount(state.diamonds)} Points')),
-              const SizedBox(width: 8),
-              Expanded(child: _pill(context, Icons.auto_awesome, AppColors.purple, '${formatCount(state.rubies)} Rubies')),
+              Expanded(child: _pill(Icons.monetization_on, AppColors.gold, '${formatCount(state.coins)} Coins')),
+              const SizedBox(width: 6),
+              Expanded(child: _pill(Icons.diamond, AppColors.skyBlue, '${formatCount(state.diamonds)} Points')),
+              const SizedBox(width: 6),
+              Expanded(child: _pill(Icons.auto_awesome, AppColors.purple, '${formatCount(state.rubies)} Rubies')),
             ]),
           ),
           // Search bar
@@ -92,71 +156,92 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
             child: Container(
               decoration: const BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 16), children: [
-                // Segments: Recommend / My Rooms / Country
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
-                  child: Row(children: [
-                    _segmentButton('Recommend', 0),
-                    _segmentButton('My Rooms', 1),
-                    _segmentButton('Country', 2),
-                  ]),
-                ),
-                const SizedBox(height: 14),
-                if (_segment == 0) ...[
-                  // Daily / Weekly ranks
-                  Row(children: [
-                    const Expanded(child: Text('Top Rooms', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-                    // Hot-rooms flame, second variant (Hoby hot1 Lottie).
-                    const LottieAnim(asset: AnimCatalog.lottieHot1, size: 24),
-                    const SizedBox(width: 4),
-                    _rankChip('Daily', true),
-                    const SizedBox(width: 6),
-                    _rankChip('Weekly', false),
-                  ]),
-                  const SizedBox(height: 8),
-                  // Rank background effect (Hoby rankBg SVGA, staged).
-                  Stack(children: [
-                    const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaRankBg, size: 92, fallbackIcon: null)),
-                    SizedBox(
-                      height: 92,
-                      child: Row(children: [
-                        for (int i = 0; i < 3 && i < ranked.length; i++)
-                          Expanded(child: _rankCard(ranked[i], i + 1)),
-                      ]),
-                    ),
-                  ]),
-                  const SizedBox(height: 12),
-                  // Events link
-                  InkWell(
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen())),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
-                      child: const Row(children: [
-                        Icon(Icons.celebration, color: AppColors.goldDark, size: 26),
-                        SizedBox(width: 10),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Events & Rewards', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
-                          Text('Running events, PK battles and lucky draws', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                        ])),
-                        Icon(Icons.chevron_right, color: AppColors.textMuted),
-                      ]),
-                    ),
+                // Banner carousel
+                SizedBox(
+                  height: 150,
+                  child: PageView.builder(
+                    controller: _bannerCtrl,
+                    itemCount: HobyData.homeBanners.length,
+                    onPageChanged: (i) => setState(() => _bannerIndex = i),
+                    itemBuilder: (_, i) {
+                      final banner = HobyData.homeBanners[i];
+                      return InkWell(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen())),
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 4),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(17),
+                            child: Stack(fit: StackFit.expand, children: [
+                              GeneratedImage(asset: banner.$1, fallbackIcon: Icons.celebration),
+                              Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)]))),
+                              Positioned(
+                                left: 14, bottom: 12,
+                                child: Text(banner.$2, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+                              ),
+                            ]),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 12),
-                  const Row(children: [
-                    Text('Recommended Rooms', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    SizedBox(width: 6),
-                    // Hot-rooms flame (Hoby hot Lottie).
-                    LottieAnim(asset: AnimCatalog.lottieHot, size: 24),
+                ),
+                const SizedBox(height: 8),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(HobyData.homeBanners.length, (i) => Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: _bannerIndex == i ? 18 : 7, height: 7,
+                      decoration: BoxDecoration(color: _bannerIndex == i ? AppColors.goldDark : AppColors.divider, borderRadius: BorderRadius.circular(4)),
+                    ))),
+                const SizedBox(height: 12),
+                if (!_mine) ...[
+                  // Recommend segments: Hot / New / Country / Games
+                  Row(children: [
+                    _segmentTab('Hot', 0, showFlame: true),
+                    _segmentTab('New', 1),
+                    _segmentTab('Country', 2),
+                    _segmentTab('Games', 3),
                   ]),
-                  const SizedBox(height: 8),
-                  ...rooms.map((r) => _roomTile(context, r)),
-                ],
-                if (_segment == 1) ...[
-                  const Text('My Rooms', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
+                  if (_segment == 0) _roomGrid(context, rooms),
+                  if (_segment == 1) _roomGrid(context, List<Room>.of(state.allRooms)..sort((a, b) => b.id.compareTo(a.id))),
+                  if (_segment == 2)
+                    ..._countryGroups(rooms).entries.map((en) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            CountryBadge(code: en.value.$1, size: 26),
+                            const SizedBox(width: 8),
+                            Text(en.key, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                            Text(' · ${en.value.$2.length} rooms', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                          ]),
+                          const SizedBox(height: 8),
+                          _roomGrid(context, en.value.$2),
+                          const SizedBox(height: 12),
+                        ])),
+                  if (_segment == 3)
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 1.6),
+                      itemCount: HobyData.gameEntries.length,
+                      itemBuilder: (_, i) {
+                        final g = HobyData.gameEntries[i];
+                        return InkWell(
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GamesEntryScreen())),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              GlossyIcon(icon: g.$2, size: 34, gradient: AppColors.blueGradient),
+                              const SizedBox(height: 6),
+                              Text(g.$1, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                              const SizedBox(height: 2),
+                              Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2), decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(9)), child: const Text('Coming soon', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.goldDark))),
+                            ]),
+                          ),
+                        );
+                      },
+                    ),
+                ] else ...[
+                  // Mine tab: My Personal Room + Recent + Follow
                   InkWell(
                     onTap: () async {
                       final mine = myRooms.isNotEmpty ? myRooms.first : state.allRooms.first;
@@ -178,33 +263,58 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                       ]),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
+                  const Text('Recent', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  const SizedBox(height: 8),
+                  _roomGrid(context, rooms.take(3).toList()),
+                  const SizedBox(height: 14),
+                  const Text('Follow', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  const SizedBox(height: 8),
                   if (myRooms.isEmpty)
                     const Card(child: Padding(padding: EdgeInsets.all(18), child: Center(child: Text('You have no rooms yet — create one!', style: TextStyle(color: AppColors.textMuted)))))
                   else
-                    ...myRooms.map((r) => _roomTile(context, r)),
-                  const SizedBox(height: 12),
-                  const Text('Recently visited', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  const SizedBox(height: 8),
-                  ...rooms.take(3).map((r) => _roomTile(context, r)),
-                ],
-                if (_segment == 2) ...[
-                  const Text('Rooms by Country', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  const SizedBox(height: 8),
-                  ..._countryGroups(rooms).entries.map((en) => Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ExpansionTile(
-                          leading: CountryBadge(code: en.value.$1),
-                          title: Text(en.key, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text('${en.value.$2.length} rooms'),
-                          children: en.value.$2.map((r) => _roomTile(context, r, inCard: true)).toList(),
-                        ),
-                      )),
+                    _roomGrid(context, myRooms),
                 ],
                 const SizedBox(height: 84),
               ]),
             ),
           ),
+        ]),
+      ),
+    );
+  }
+
+  String _tickerText(AppState state) {
+    // Demo ticker content — rotating lucky-gift messages.
+    final users = state.users;
+    if (users.isEmpty) return 'Welcome to Apni Duniya';
+    final u = users[_tickerIndex % users.length];
+    return '${u.name} send lucky gift Pigeon won a 100X times bonus';
+  }
+
+  Widget _topTab(String label, bool active, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Column(children: [
+        Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: active ? AppColors.textDark : AppColors.textMuted)),
+        const SizedBox(height: 3),
+        Container(height: 3, width: 34, decoration: BoxDecoration(color: active ? AppColors.goldDark : Colors.transparent, borderRadius: BorderRadius.circular(2))),
+      ]),
+    );
+  }
+
+  Widget _segmentTab(String label, int index, {bool showFlame = false}) {
+    final selected = _segment == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _segment = index),
+        child: Column(children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (showFlame) ...[const LottieAnim(asset: AnimCatalog.lottieHot, size: 20), const SizedBox(width: 2)],
+            Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: selected ? AppColors.textDark : AppColors.textMuted)),
+          ]),
+          const SizedBox(height: 3),
+          Container(height: 3, width: 30, decoration: BoxDecoration(color: selected ? AppColors.goldDark : Colors.transparent, borderRadius: BorderRadius.circular(2))),
         ]),
       ),
     );
@@ -219,75 +329,79 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
     return map;
   }
 
-  Widget _pill(BuildContext context, IconData icon, Color color, String label) {
+  Widget _pill(IconData icon, Color color, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, color: color, size: 16),
-        const SizedBox(width: 5),
-        Flexible(child: Text(label, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 12), overflow: TextOverflow.ellipsis)),
+        Icon(icon, color: color, size: 15),
+        const SizedBox(width: 4),
+        Flexible(child: Text(label, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 11), overflow: TextOverflow.ellipsis)),
       ]),
     );
   }
 
-  Widget _segmentButton(String label, int index) {
-    final selected = _segment == index;
-    return Expanded(
-      child: InkWell(
-        onTap: () => setState(() => _segment = index),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(gradient: selected ? AppColors.purpleGradient : null, borderRadius: BorderRadius.circular(20), border: selected ? Border.all(color: AppColors.gold.withValues(alpha: 0.7)) : null),
-          child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: selected ? AppColors.deepPurple : AppColors.textMuted)),
-        ),
-      ),
-    );
-  }
-
-  Widget _rankChip(String label, bool daily) {
-    final selected = _dailyRank == daily;
-    return InkWell(
-      onTap: () => setState(() => _dailyRank = daily),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(gradient: selected ? AppColors.pinkGradient : null, color: selected ? null : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
-        child: Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: selected ? Colors.white : AppColors.textDark)),
-      ),
-    );
-  }
-
-  Widget _rankCard(AppUser user, int rank) {
-    final color = rank == 1 ? AppColors.gold : rank == 2 ? const Color(0xFF90A4AE) : const Color(0xFFBCAAA4);
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: color, width: 1.6)),
-      child: Column(children: [
-        UserAvatar(user: user, size: 40, showFrame: rank == 1),
-        const SizedBox(height: 4),
-        Text('TOP $rank', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5, color: color)),
-        Text(user.name.split(' ').first, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12), overflow: TextOverflow.ellipsis),
-      ]),
-    );
-  }
-
-  Widget _roomTile(BuildContext context, Room room, {bool inCard = false}) {
-    final tile = ListTile(
-      leading: UserAvatar(user: room.owner, size: 46, showFrame: true),
-      title: Text(room.name, style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text('ID: ${room.id} · ${room.online} online · ${room.category} · ${room.countryName}'),
-      trailing: GoldButton(label: 'Join', compact: true, onPressed: () async {
-        await context.read<AppState>().enterRoom(room);
-        if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
-      }),
-      onTap: () async {
-        await context.read<AppState>().enterRoom(room);
-        if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
+  /// 2-column gold-frame room card (v1.7.0): cover art, name in white
+  /// bold with shadow, country text chip, avatar row + online count.
+  Widget _roomGrid(BuildContext context, List<Room> rooms) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.82),
+      itemCount: rooms.length,
+      itemBuilder: (_, i) {
+        final room = rooms[i];
+        final state = context.read<AppState>();
+        final seated = [room.owner, ...state.users.where((u) => u.id != room.owner.id).take(3)];
+        return InkWell(
+          onTap: () async {
+            await state.enterRoom(room);
+            if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.gold, width: 2),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 6, offset: const Offset(0, 3))],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Stack(fit: StackFit.expand, children: [
+                GeneratedImage(asset: HobyData.coverAssetFor(room.category), fallbackIcon: Icons.music_note),
+                Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withValues(alpha: 0.65)]))),
+                Positioned(
+                  left: 10, right: 10, bottom: 10,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(room.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5, shadows: [Shadow(color: Colors.black54, blurRadius: 4)]), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 5),
+                    Row(children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(9)),
+                        child: Text(room.owner.countryCode, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: SizedBox(
+                          height: 20,
+                          child: Stack(children: [
+                            for (var j = 0; j < seated.length && j < 4; j++)
+                              Positioned(left: j * 14, child: UserAvatar(user: seated[j], size: 20)),
+                          ]),
+                        ),
+                      ),
+                      const Icon(Icons.group, size: 13, color: Colors.white),
+                      const SizedBox(width: 2),
+                      Text(formatCount(room.online), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                    ]),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        );
       },
     );
-    if (inCard) return tile;
-    return Card(margin: const EdgeInsets.only(bottom: 10), child: tile);
   }
 
   void _createRoomDialog(BuildContext context, AppState state) {

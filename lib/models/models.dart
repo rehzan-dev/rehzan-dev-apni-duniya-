@@ -22,6 +22,7 @@ class AppUser {
   String? agencyId;
   int following;
   int followers;
+  String agencyName; // agency the user joined, or '—' when none
 
   AppUser({
     required this.id,
@@ -41,6 +42,7 @@ class AppUser {
     this.agencyId,
     this.following = 0,
     this.followers = 0,
+    this.agencyName = '—',
   });
 }
 
@@ -66,6 +68,8 @@ class Room {
   int seatCount;
   bool isPrivate;
   String announcement;
+  int level; // room level (demo)
+  int totalCoins; // room total coins (demo)
 
   Room({
     required this.id,
@@ -75,9 +79,11 @@ class Room {
     this.category = 'Chat',
     this.countryName = 'Pakistan',
     this.online = 0,
-    this.seatCount = 20,
+    this.seatCount = 30,
     this.isPrivate = false,
     this.announcement = 'Welcome to Apni Duniya. Please obey the platform rules.',
+    this.level = 14,
+    this.totalCoins = 0,
   });
 }
 
@@ -86,27 +92,61 @@ class Gift {
   final String name;
   final int coinPrice;
   final bool hasFullAnimation;
-  const Gift(this.id, this.name, this.coinPrice, this.hasFullAnimation);
+  final String? imageAsset; // assets/generated/<file>.webp, null = GlossyIcon fallback
+  final bool isPremium; // shows a gold 'Star' badge in the gift panel
+  const Gift(this.id, this.name, this.coinPrice, this.hasFullAnimation, {this.imageAsset, this.isPremium = false});
 }
 
 /// One Room Rewards tier: a weekly coin-spend target and its reward.
-/// The reward is a PERCENTAGE of the target (client direction, voice
-/// notes 2026-12-08): the room owner gets `sampleRewardPercent` % of
-/// the target coins when the room hits it. The percentages are SAMPLES
-/// — the client has NOT confirmed them yet. Replace them once the
-/// client sets the real percentages. Never present these values to the
-/// client as confirmed. Each level has its own chest colour, as in the
-/// client's KolaParty screenshots (Lv1 green, Lv2 blue, Lv3 pink,
-/// Lv4 purple, Lv5 red/gold).
+/// v1.7.0 (client meeting 2026-12-10): tiers are 5M / 10M / 15M / 30M /
+/// 60M. ONLY the 5M tier has a confirmed percentage: 10% (reward
+/// 500,000 coins). All other tiers have a null confirmed percent —
+/// "Pending confirmation" — and cannot be claimed. Do NOT invent
+/// percentages for them. NOTE: this replaces the earlier KolaParty
+/// tiers (2M/7M/20M/40M/60M, client-confirmed 2026-12-08); the
+/// meeting also mentions a "2 million target" (v3 8:40) and Hoby
+/// chest Lv1 400K / Lv2 2M / Lv5 12M, so the client must confirm
+/// the tier mapping. Each level keeps its own chest colour
+/// (Lv1 green, Lv2 blue, Lv3 pink, Lv4 purple, Lv5 red/gold).
 class RoomRewardTier {
   final int level;
   final int targetCoins;
-  final double sampleRewardPercent;
+  final double? confirmedRewardPercent; // null = pending confirmation
   final LinearGradient chestGradient;
-  const RoomRewardTier({required this.level, required this.targetCoins, required this.sampleRewardPercent, required this.chestGradient});
+  const RoomRewardTier({required this.level, required this.targetCoins, required this.confirmedRewardPercent, required this.chestGradient});
 
-  /// Reward coins for this tier at the sample percentage.
-  int get sampleRewardCoins => (targetCoins * sampleRewardPercent / 100).round();
+  /// Reward coins for this tier at the confirmed percentage, or null
+  /// when the percentage is still pending confirmation.
+  int? get confirmedRewardCoins => confirmedRewardPercent == null ? null : (targetCoins * confirmedRewardPercent! / 100).round();
+}
+
+/// One treasure-chest box on the Room Rewards screen (Hoby chest).
+/// Targets/prizes as shown in client meeting 2026-12-10 — to confirm
+/// with client. Lv3/Lv4 targets were not shown in the videos.
+class TreasureChestBox {
+  final int level;
+  final int? targetCoins; // null = target to be confirmed
+  final int? prizeCoins; // coin prize only; Hoby VIP-day items not implemented
+  const TreasureChestBox({required this.level, required this.targetCoins, required this.prizeCoins});
+}
+
+/// One reward won by opening a treasure chest, held in My Pocket
+/// until the user sends it to someone as a gift.
+class PocketReward {
+  final String label;
+  final int coins;
+  final DateTime time;
+  const PocketReward({required this.label, required this.coins, required this.time});
+
+  String encode() => '${label.replaceAll('|', ' ')}|$coins|${time.toIso8601String()}';
+  static PocketReward? decode(String s) {
+    final p = s.split('|');
+    if (p.length != 3) return null;
+    final coins = int.tryParse(p[1]);
+    final time = DateTime.tryParse(p[2]);
+    if (coins == null || time == null) return null;
+    return PocketReward(label: p[0], coins: coins, time: time);
+  }
 }
 
 /// One claimed Room Reward (this week). The room name is stored with

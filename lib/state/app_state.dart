@@ -167,6 +167,7 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(prefs.getStringList('manager_resolved_complaints') ?? <String>[]);
     await _restoreRoomRewards(prefs);
+    await _restorePocketRewards(prefs);
   }
 
   Future<void> signIn({required String name, String countryName = 'Pakistan', String countryCode = 'PK'}) async {
@@ -327,6 +328,11 @@ class AppState extends ChangeNotifier {
     if (activeRoom != null && !roomMinimised) {
       _addRoomRewardSpend(activeRoom!.id, cost);
     }
+    // CP Ring: sending it creates a CP request for the receiver
+    // (client meeting 2026-12-10 — CP request in System Notification).
+    if (gift.id == 'cp_ring' && currentUser != null) {
+      requestCp(currentUser!, receiver);
+    }
     if (receiver.isHost) {
       final earned = (cost * exchangeRate).round();
       _addLedger(LedgerType.giftReceived, diamondsDelta: earned, note: '${receiver.name} earned points from ${gift.name} (20% exchange)');
@@ -401,6 +407,7 @@ class AppState extends ChangeNotifier {
   final Map<String, bool> roomEffects = {
     'Entry Effect': true, 'Gift Effect': true, 'Sound Effect': true, 'Gift Message': true,
     'Noise Reduction': true, 'Lucky Bag Effects': true, 'PK Effects': true, 'Lucky Play Effects': true,
+    'Entrance Effect Sound': false, 'Entrance Effect Animation': false, 'Gift Sounds': true, 'Crystal Boom Message': false,
   };
   bool roomSoundOn = true;
 
@@ -467,7 +474,7 @@ class AppState extends ChangeNotifier {
     });
     roomChat
       ..clear()
-      ..add(RoomChatMessage(room.owner, 'Welcome to ${room.name}. Please obey the platform rules.', isSystem: true))
+      ..add(RoomChatMessage(room.owner, 'Welcome to Apni Duniya, please obey the platform rules', isSystem: true))
       ..add(RoomChatMessage(users[1], 'Assalam o Alaikum everyone!'));
     await voice.joinChannel(room.id, currentUser?.id ?? 'guest');
     notifyListeners();
@@ -572,29 +579,22 @@ class AppState extends ChangeNotifier {
   /// in one week; hitting a coin target unlocks a chest level, and the
   /// room owner claims the reward. Progress resets every Monday.
   ///
-  /// Targets are CLIENT-CONFIRMED (client message, 2026-12-08):
-  /// Lv1 5M, Lv2 10M, Lv3 15M, Lv4 30M, Lv5 60M coins per week.
-  ///
-  /// Reward PERCENTAGES are SAMPLE PLACEHOLDERS ONLY — the client
-  /// confirmed the reward is a percentage of the tier target (voice
-  /// notes, 2026-12-08) but has NOT confirmed the percentages yet.
-  /// Replace `sampleRewardPercent` with the real percentages once the
-  /// client sets them. Never present these values to the client as
-  /// confirmed.
-  ///
-  /// Targets are the REAL KolaParty tiers from the client's own
-  /// screenshots (2026-12-08): Lv1 2M, Lv2 7M, Lv3 20M, Lv4 40M,
-  /// Lv5 60M — corrected from the earlier 5M/10M/15M/30M/60M the user
-  /// first dictated. Chest colours also follow the screenshots
+  /// v1.7.0 tiers (client meeting 2026-12-10): Lv1 5M, Lv2 10M,
+  /// Lv3 15M, Lv4 30M, Lv5 60M coins per week. ONLY Lv1 has a
+  /// confirmed percentage: 10% (reward 500,000 coins). Other tiers
+  /// show "Pending confirmation" and cannot be claimed — percentages
+  /// were NOT stated in the meeting. NOTE: previous tiers were
+  /// 2M/7M/20M/40M/60M (KolaParty, client-confirmed 2026-12-08);
+  /// the meeting also says "2 million target" (v3 8:40) and Hoby
+  /// chest Lv1 400K / Lv2 2M / Lv5 12M — client must confirm the
+  /// tier mapping. Chest colours follow the screenshots
   /// (Lv1 green, Lv2 blue, Lv3 pink, Lv4 purple, Lv5 red/gold).
-  /// Computed rewards at the sample percentages: Lv1 40,000 /
-  /// Lv2 175,000 / Lv3 600,000 / Lv4 1,600,000 / Lv5 3,000,000 coins.
   static const List<RoomRewardTier> roomRewardTiers = [
-    RoomRewardTier(level: 1, targetCoins: 2000000, sampleRewardPercent: 2, chestGradient: AppColors.chestGreenGradient),
-    RoomRewardTier(level: 2, targetCoins: 7000000, sampleRewardPercent: 2.5, chestGradient: AppColors.blueGradient),
-    RoomRewardTier(level: 3, targetCoins: 20000000, sampleRewardPercent: 3, chestGradient: AppColors.pinkGradient),
-    RoomRewardTier(level: 4, targetCoins: 40000000, sampleRewardPercent: 4, chestGradient: AppColors.chestPurpleGradient),
-    RoomRewardTier(level: 5, targetCoins: 60000000, sampleRewardPercent: 5, chestGradient: AppColors.chestRedGoldGradient),
+    RoomRewardTier(level: 1, targetCoins: 5000000, confirmedRewardPercent: 10, chestGradient: AppColors.chestGreenGradient),
+    RoomRewardTier(level: 2, targetCoins: 10000000, confirmedRewardPercent: null, chestGradient: AppColors.blueGradient),
+    RoomRewardTier(level: 3, targetCoins: 15000000, confirmedRewardPercent: null, chestGradient: AppColors.pinkGradient),
+    RoomRewardTier(level: 4, targetCoins: 30000000, confirmedRewardPercent: null, chestGradient: AppColors.chestPurpleGradient),
+    RoomRewardTier(level: 5, targetCoins: 60000000, confirmedRewardPercent: null, chestGradient: AppColors.chestRedGoldGradient),
   ];
 
   /// SAMPLE starting progress (demo data only, so the screen is not
@@ -753,16 +753,100 @@ class AppState extends ChangeNotifier {
     if (roomRewardClaimed(room.id, level)) return 'Already claimed this week.';
     final spend = roomRewardSpendFor(room.id);
     if (spend < tier.targetCoins) return 'Target not reached yet.';
-    final reward = tier.sampleRewardCoins;
+    // Only tiers with a confirmed percentage can be claimed.
+    final reward = tier.confirmedRewardCoins;
+    if (reward == null || tier.confirmedRewardPercent == null) {
+      return 'Pending confirmation — the reward percentage for this tier is not confirmed yet.';
+    }
     coins += reward;
-    _addLedger(LedgerType.bonus, coinsDelta: reward, note: 'Room Rewards Lv$level claimed — ${room.name} (${fmtRewardPercent(tier.sampleRewardPercent)}% of target, sample reward)');
+    _addLedger(LedgerType.bonus, coinsDelta: reward, note: 'Room Rewards Lv$level claimed — ${room.name} (confirmed ${fmtRewardPercent(tier.confirmedRewardPercent!)}% of target)');
     _roomRewardClaimed.putIfAbsent(room.id, () => <int>{}).add(level);
-    _roomRewardClaims.add(RoomRewardClaim(roomId: room.id, roomName: room.name, level: level, percent: tier.sampleRewardPercent, coins: reward, time: DateTime.now()));
+    _roomRewardClaims.add(RoomRewardClaim(roomId: room.id, roomName: room.name, level: level, percent: tier.confirmedRewardPercent!, coins: reward, time: DateTime.now()));
+    notifications.insert(0, AppNotification('rr${DateTime.now().millisecondsSinceEpoch}', 'Room Reward', 'Room Reward ke coins aapke wallet mein aagaye hain', DateTime.now()));
     _persistRoomReward(room.id);
     _persistRoomRewardClaims();
     _persistWallet();
     notifyListeners();
     return null;
+  }
+
+  // ---- Treasure Chest boxes + My Pocket (v1.7.0) ----
+  // Opening a chest puts its coin prize into My Pocket; the user can
+  // then send a pocket reward to someone as a gift. Prizes as shown
+  // in client meeting 2026-12-10 — to confirm with client.
+  final List<PocketReward> pocketRewards = [];
+  final Set<int> _openedChestLevels = {};
+
+  bool chestOpened(int level) => _openedChestLevels.contains(level);
+
+  /// Open a treasure chest for the active room's weekly spend.
+  /// Returns an error string, or null on success.
+  String? openTreasureChest(int level) {
+    final room = activeRoom;
+    if (room == null) return 'Join a room first.';
+    final box = HobyData.treasureChestBoxes.firstWhere((b) => b.level == level, orElse: () => HobyData.treasureChestBoxes.first);
+    if (box.level != level) return 'Unknown chest level.';
+    if (box.targetCoins == null || box.prizeCoins == null) return 'Target to be confirmed — this chest cannot be opened yet.';
+    if (_openedChestLevels.contains(level)) return 'This chest is already opened.';
+    if (roomRewardSpendFor(room.id) < box.targetCoins!) return 'Room weekly spend has not reached this chest target yet.';
+    _openedChestLevels.add(level);
+    pocketRewards.insert(0, PocketReward(label: 'Treasure Chest Lv$level', coins: box.prizeCoins!, time: DateTime.now()));
+    _persistPocketRewards();
+    notifyListeners();
+    return null;
+  }
+
+  /// Send a pocket reward to a user as a gift (ledger giftSent).
+  String? sendPocketReward(PocketReward reward, AppUser receiver) {
+    if (!pocketRewards.contains(reward)) return 'Reward not found in your pocket.';
+    pocketRewards.remove(reward);
+    _addLedger(LedgerType.giftSent, coinsDelta: -reward.coins, note: 'Sent ${reward.label} (${reward.coins} coins) to ${receiver.name} from My Pocket');
+    giftRecords.insert(0, GiftRecord(id: 'GR${DateTime.now().millisecondsSinceEpoch}', giftName: reward.label, otherParty: receiver.name, coins: reward.coins, time: DateTime.now(), sent: true));
+    _persistPocketRewards();
+    notifyListeners();
+    return null;
+  }
+
+  Future<void> _persistPocketRewards([SharedPreferences? p]) async {
+    final prefs = p ?? await SharedPreferences.getInstance();
+    await prefs.setStringList('pocket_rewards', pocketRewards.map((r) => r.encode()).toList());
+    await prefs.setStringList('opened_chests', _openedChestLevels.map((l) => '$l').toList());
+  }
+
+  Future<void> _restorePocketRewards(SharedPreferences prefs) async {
+    pocketRewards
+      ..clear()
+      ..addAll((prefs.getStringList('pocket_rewards') ?? <String>[]).map(PocketReward.decode).whereType<PocketReward>());
+    _openedChestLevels
+      ..clear()
+      ..addAll((prefs.getStringList('opened_chests') ?? <String>[]).map(int.tryParse).whereType<int>());
+  }
+
+  // ---- CP / Relationship (v1.7.0) ----
+  // Sending a CP Ring gift creates a CP request; the other user sees
+  // it in the Message Center / System Notification and can accept or
+  // decline. Accept sets cpPartner + cpLevel 1.
+  AppUser? cpPartner;
+  int cpLevel = 1;
+  AppUser? cpRequestFrom;
+
+  void requestCp(AppUser from, AppUser to) {
+    cpRequestFrom = from;
+    notifications.insert(0, AppNotification('cp${DateTime.now().millisecondsSinceEpoch}', 'CP Request', '${from.name} wants to be your CP with you', DateTime.now()));
+    notifyListeners();
+  }
+
+  void acceptCp() {
+    if (cpRequestFrom == null) return;
+    cpPartner = cpRequestFrom;
+    cpLevel = 1;
+    cpRequestFrom = null;
+    notifyListeners();
+  }
+
+  void declineCp() {
+    cpRequestFrom = null;
+    notifyListeners();
   }
 
   // ---------------- Hoby Phase 1 (v1.6.0) ----------------
@@ -1058,7 +1142,7 @@ class AppState extends ChangeNotifier {
     final room = Room(
       id: '2001${100 + allRooms.length}',
       name: name, owner: me, category: category,
-      countryName: me.countryName, online: 1, seatCount: 20,
+      countryName: me.countryName, online: 1, seatCount: 30,
     );
     allRooms.insert(0, room);
     await enterRoom(room);

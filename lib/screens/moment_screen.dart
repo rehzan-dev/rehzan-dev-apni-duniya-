@@ -166,17 +166,17 @@ class _MomentAction extends StatelessWidget {
 
 enum _MomentFilter { all, following, events }
 
-/// Moment tab root (Hoby-style social feed). Tab-root pattern copied from
-/// [MessagesScreen]: a plain Container with the pastel gradient, sitting
-/// inside the main shell's IndexedStack — no Scaffold of its own.
-class MomentScreen extends StatefulWidget {
-  const MomentScreen({super.key});
+/// Reusable Moment feed (v1.7.0): the feed body (filter chips,
+/// composer, posts) used both by [MomentScreen] and by the Event
+/// tab's Moment tab. No page header of its own.
+class MomentFeed extends StatefulWidget {
+  const MomentFeed({super.key});
 
   @override
-  State<MomentScreen> createState() => _MomentScreenState();
+  State<MomentFeed> createState() => _MomentFeedState();
 }
 
-class _MomentScreenState extends State<MomentScreen> {
+class _MomentFeedState extends State<MomentFeed> {
   _MomentFilter _filter = _MomentFilter.all;
 
   /// Extra demo posts shown above the user's own moments. Authors come
@@ -321,47 +321,30 @@ class _MomentScreenState extends State<MomentScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final posts = _visiblePosts(state);
-    return Container(
-      decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
-      child: SafeArea(
-        child: Column(children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Moment', style: TextStyle(color: AppColors.textDark, fontSize: 20, fontWeight: FontWeight.w800)),
-                Text('Share moments with friends', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-              ])),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-            child: Row(children: [
-              _filterChip('All', _MomentFilter.all),
-              const SizedBox(width: 8),
-              _filterChip('Following', _MomentFilter.following),
-              const SizedBox(width: 8),
-              _filterChip('Events', _MomentFilter.events),
-            ]),
-          ),
-          Expanded(
-            child: Container(
-              decoration: const BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-              child: _filter == _MomentFilter.events
-                  ? _buildEventsList(state)
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(12),
-                      itemCount: posts.length + 1,
-                      itemBuilder: (_, i) {
-                        if (i == 0) return _buildComposer(context, state);
-                        return MomentPostCard(post: posts[i - 1]);
-                      },
-                    ),
-            ),
-          ),
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        child: Row(children: [
+          _filterChip('All', _MomentFilter.all),
+          const SizedBox(width: 8),
+          _filterChip('Following', _MomentFilter.following),
+          const SizedBox(width: 8),
+          _filterChip('Events', _MomentFilter.events),
         ]),
       ),
-    );
+      Expanded(
+        child: _filter == _MomentFilter.events
+            ? _buildEventsList(state)
+            : ListView.builder(
+                padding: const EdgeInsets.all(12),
+                itemCount: posts.length + 1,
+                itemBuilder: (_, i) {
+                  if (i == 0) return _buildComposer(context, state);
+                  return MomentPostCard(post: posts[i - 1]);
+                },
+              ),
+      ),
+    ]);
   }
 
   Widget _buildComposer(BuildContext context, AppState state) {
@@ -418,6 +401,39 @@ class _MomentScreenState extends State<MomentScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Moment tab root (Hoby-style social feed). Tab-root pattern copied from
+/// [MessagesScreen]: a plain Container with the pastel gradient, sitting
+/// inside the main shell's IndexedStack — no Scaffold of its own.
+class MomentScreen extends StatelessWidget {
+  const MomentScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+      child: SafeArea(
+        child: Column(children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Moment', style: TextStyle(color: AppColors.textDark, fontSize: 20, fontWeight: FontWeight.w800)),
+                Text('Share moments with friends', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              ])),
+            ]),
+          ),
+          Expanded(
+            child: Container(
+              decoration: const BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+              child: const MomentFeed(),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }

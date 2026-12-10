@@ -17,7 +17,8 @@ dependencies:
   google_sign_in: ^6.2.1
   lottie: ^3.2.0
   video_player: ^2.9.5
-  pag: ^1.0.7
+  pag:
+    path: plugins/pag
   flutter_svga: ^0.0.14
   material_ui: ^1.13.0
 dev_dependencies:

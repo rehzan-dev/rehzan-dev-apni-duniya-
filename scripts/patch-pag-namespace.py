@@ -87,6 +87,17 @@ plugin), and a library's lower minSdk merges cleanly under the
 app's minSdk 24. If a future CI run proves otherwise, raising
 minSdkVersion 19 -> 24 is the one-line follow-up.
 
+Vendored path plugin: since the pag 1.0.7 Java source itself uses
+the removed v1 embedding API (PluginRegistry.Registrar,
+FlutterNativeView, ViewDestroyListener), no build.gradle patch
+can make it compile under Flutter 3.29+. The plugin is therefore
+vendored into the repo at plugins/pag/ with its Java migrated to
+the v2 embedding and the AGP 9 fixes baked into its build.gradle.
+When the app's pubspec declares pag as that local path plugin,
+this script has no pub-cache copy to patch: it prints
+"pag is a local path plugin, nothing to patch" and exits 0, so
+the unchanged CI workflow step stays green.
+
 Every step is idempotent: re-running the script after a successful
 patch exits 0 without changing the file, and it fails loudly if
 the plugin or the expected content is not found, so a future pag
@@ -664,7 +675,20 @@ def remove_build_tools_version(gradle):
     return 0
 
 
+def is_path_plugin(app_dir):
+    """True when pag is vendored as a local path plugin (plugins/pag).
+
+    The vendored plugin already carries the AGP 9 fixes and the v2
+    embedding, so there is no pub-cache copy to patch.
+    """
+    return (app_dir / "plugins" / "pag" / "android" / "build.gradle").is_file()
+
+
 def main():
+    app_dir = Path.cwd()
+    if is_path_plugin(app_dir):
+        print("pag is a local path plugin, nothing to patch")
+        return 0
     plugin = plugin_dir(pub_cache_dir())
     gradle = plugin / "android" / "build.gradle"
     namespace = plugin_namespace(plugin)

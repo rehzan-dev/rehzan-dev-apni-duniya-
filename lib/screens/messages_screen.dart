@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
+import 'friend_profile_screen.dart';
 import 'message_center_screen.dart';
 
 /// Message tab (v1.7.0 restyle): cream background, top tabs
@@ -76,6 +77,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
   Widget _messageTab(BuildContext context, AppState state) {
     // CP request (if any) surfaces as a System Notification row.
     final cpFrom = state.cpRequestFrom;
+    // v1.8.0 order (client): 1. Apni Duniya Official at the very top,
+    // 2. Message Center, 3. System Notification, then friends' messages.
     return ListView.builder(
       padding: const EdgeInsets.all(12),
       itemCount: state.conversations.length + 3,
@@ -85,14 +88,30 @@ class _MessagesScreenState extends State<MessagesScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
               leading: Container(padding: const EdgeInsets.all(10), decoration: const BoxDecoration(color: Colors.orange, shape: BoxShape.circle), child: const Icon(Icons.local_fire_department, color: Colors.white, size: 20)),
-              title: const Text('Official Announcement', style: TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: const Text('No announcement'),
+              title: const Text('Apni Duniya Official', style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text('Official Announcement'),
               trailing: const Text('10:25 PM', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MessageCenterScreen())),
             ),
           );
         }
         if (i == 1) {
+          return Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              leading: const CircleAvatar(backgroundColor: AppColors.purple, child: Icon(Icons.mail, color: Colors.white, size: 21)),
+              title: const Text('Message Center', style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text('System, coins, target, events & level messages'),
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(11)),
+                child: const Text('15', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+              ),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MessageCenterScreen())),
+            ),
+          );
+        }
+        if (i == 2) {
           return Card(
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
@@ -121,22 +140,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
             ),
           );
         }
-        if (i == 2) {
-          return Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              leading: const CircleAvatar(backgroundColor: AppColors.purple, child: Icon(Icons.mail, color: Colors.white, size: 21)),
-              title: const Text('Message Center', style: TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: const Text('System, coins, target, events & level messages'),
-              trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(11)),
-                child: const Text('15', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
-              ),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MessageCenterScreen())),
-            ),
-          );
-        }
         final c = state.conversations[i - 3];
         return Card(
           margin: const EdgeInsets.only(bottom: 8),
@@ -156,7 +159,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
             ]),
             onTap: () {
               state.openConversation(c);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peer: c.peer)));
+              // v1.8.0 — a friend's message opens their profile detail
+              // (DP, name, ID, Follow/Unfollow, then their messages).
+              Navigator.push(context, MaterialPageRoute(builder: (_) => FriendProfileScreen(peer: c.peer)));
             },
           ),
         );
@@ -190,7 +195,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
               title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('ID: ${u.id}'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                TextButton(onPressed: () => showToast(context, 'You are now following ${u.name}'), child: const Text('Follow')),
+                // v1.8.0 — real Follow/Unfollow state (was a toast only).
+                TextButton(
+                  onPressed: () {
+                    state.toggleFollow(u.id);
+                    showToast(context, state.isFollowing(u.id) ? 'You are now following ${u.name}' : 'Unfollowed ${u.name}');
+                  },
+                  child: Text(state.isFollowing(u.id) ? 'Unfollow' : 'Follow'),
+                ),
                 IconButton(icon: const Icon(Icons.chat_bubble_outline, color: AppColors.purple), onPressed: () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peer: u)));
                 }),

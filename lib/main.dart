@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +10,7 @@ import 'widgets/common.dart';
 import 'widgets/anim_widgets.dart';
 import 'screens/auth_screens.dart';
 import 'screens/rooms_tab_screen.dart';
-import 'screens/events_screen.dart';
+import 'screens/moment_screen.dart';
 import 'screens/messages_screen.dart';
 import 'screens/me_screen.dart';
 import 'screens/voice_room_screen.dart';
@@ -77,6 +78,14 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _boot() async {
     final state = context.read<AppState>();
     await state.restoreSession();
+    // v1.8.0 QA fix — start decoding the login artwork during the splash
+    // (fire-and-forget, so the splash is not delayed) so the AD logo and
+    // girls strip are already painted when the sign-in screen appears
+    // instead of arriving blank over a slow link.
+    if (mounted) {
+      unawaited(precacheImage(const AssetImage('assets/images/login_logo.jpg'), context));
+      unawaited(precacheImage(const AssetImage('assets/images/login_girls.png'), context));
+    }
     await Future.delayed(const Duration(milliseconds: 1400));
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -155,7 +164,11 @@ class _MainShellState extends State<MainShell> {
       await showDialog(context: context, barrierDismissible: true, builder: (_) => const DailyRewardsPopup());
       if (!mounted) return;
     }
-    await showDialog(context: context, barrierDismissible: true, builder: (_) => EventPopup(onLearnMore: () => setState(() => _tab = 1)));
+    // v1.8.0 — "Learn More" opens the Room tab's Events top tab.
+    await showDialog(context: context, barrierDismissible: true, builder: (_) => EventPopup(onLearnMore: () {
+          context.read<AppState>().requestRoomTab(2);
+          setState(() => _tab = 0);
+        }));
   }
 
   @override
@@ -163,7 +176,7 @@ class _MainShellState extends State<MainShell> {
     final state = context.watch<AppState>();
     final pages = [
       const RoomsTabScreen(),
-      const EventsScreen(),
+      const MomentScreen(),
       const MessagesScreen(),
       const MeScreen(),
     ];
@@ -203,9 +216,9 @@ class _MainShellState extends State<MainShell> {
                 label: 'Room',
               ),
               const NavigationDestination(
-                icon: Icon(Icons.explore_outlined),
-                selectedIcon: Icon(Icons.explore, color: AppColors.goldDark, size: 26),
-                label: 'Event',
+                icon: Icon(Icons.photo_camera_outlined),
+                selectedIcon: Icon(Icons.photo_camera, color: AppColors.goldDark, size: 26),
+                label: 'Moment',
               ),
               NavigationDestination(
                 icon: Badge(isLabelVisible: state.unreadMessages > 0, label: Text('${state.unreadMessages}'), child: const Icon(Icons.chat_bubble_outline)),

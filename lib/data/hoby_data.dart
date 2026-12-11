@@ -9,6 +9,18 @@ import '../models/models.dart';
 /// Structure, levels and mechanics follow Hoby's own structure (see
 /// HOBY-APK-INVENTORY.md §2), re-implemented in our own code with our
 /// pastel theme.
+/// One item of the Popular tab banner carousel (v1.8.0). See
+/// HobyData.popularBanners for the sequence and the meaning of kind.
+class PopularBanner {
+  final String asset;
+  final String title;
+  final String subtitle;
+  final String kind;
+  final String payload;
+  final bool showLabel;
+  const PopularBanner(this.asset, this.title, this.subtitle, this.kind, [this.payload = '', this.showLabel = true]);
+}
+
 class HobyData {
   /// Nobility / Aristocracy — 5 levels, as in Hoby (giftable cards,
   /// renewal discount within 7 days of expiry, cards go to backpack).
@@ -91,6 +103,25 @@ class HobyData {
     ('assets/generated/banner_stars.webp', 'Hall of Stars'),
     ('assets/generated/banner_chest.webp', 'Treasure Chest Week'),
     ('assets/generated/banner_spin.webp', 'Lucky Spin'),
+  ];
+
+  /// Popular tab banner carousel (v1.8.0): data-driven sequence per the
+  /// client's message — Coin Seller, Asia Faisal, Mr. Ali PK Manager,
+  /// Join Our Team (stays in rotation), then events, then toppers
+  /// Top 1/2/3. Any new update (a new Coin Seller, a new topper) is
+  /// added here and appears in the rotation. kind: 'coins' | 'asia' |
+  /// 'pk' | 'join' | 'event' | 'toppers'. payload: event key for kind
+  /// 'event' (empty = open the Events tab). showLabel: the three
+  /// client banners already carry their own names/text, so no label is
+  /// overlaid on them; the generated banners get the title in code.
+  static const List<PopularBanner> popularBanners = [
+    PopularBanner('assets/generated/banner_mehwish_coins.webp', 'Mehwish — Coin Seller', 'Coin packages · 1 USD = 280 PKR', 'coins', '', false),
+    PopularBanner('assets/generated/banner_asia.webp', 'Asia Faisal', 'Asia Official · Play · Earn · Grow', 'asia', '', false),
+    PopularBanner('assets/generated/banner_ali_pk.webp', 'Mr. Ali — PK Manager', 'Apni Duniya Live Chat & Voice Room', 'pk', '', false),
+    PopularBanner('assets/generated/banner_join_team.webp', 'Join Our Team', 'Manager, SA, Admin · Contact: Apni Duniya Official', 'join', '', true),
+    PopularBanner('assets/generated/banner_stars.webp', 'Lucky Star', 'Your lucky moment starts here', 'event', 'lucky_star', true),
+    PopularBanner('assets/generated/banner_chest.webp', 'Treasure Chest Week', 'Open chests, win coins', 'event', '', true),
+    PopularBanner('assets/generated/banner_toppers.webp', 'Top 1 · 2 · 3', 'This week’s top rooms', 'toppers', '', true),
   ];
 
   /// Room-cover art, one distinct cover per room (v1.7.0 QA fix,

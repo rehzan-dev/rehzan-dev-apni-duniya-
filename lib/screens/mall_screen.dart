@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import '../widgets/common.dart';
 import '../data/demo_data.dart';
 import 'wallet_screen.dart';
+import 'my_pocket_screen.dart';
 
 /// Mall (demo §6.5): 6 categories x 6 items, every item 7 days,
 /// Send / Purchase with real coin balance + ledger.
@@ -43,6 +44,19 @@ class _MallScreenState extends State<MallScreen> {
         const Padding(
           padding: EdgeInsets.only(top: 12),
           child: Text('Buy • Send • Use', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+        ),
+        // v1.8.0 — My Pocket button BEFORE the Frames category: the
+        // user's owned frames / entry effects / sound room cards
+        // (free rewards + purchases) live here.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+          child: SizedBox(
+            width: double.infinity,
+            child: GoldButton(
+              label: 'My Pocket (${state.ownedMallItems.length + state.myPocket.length + state.nobilityBackpack.length})',
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPocketScreen())),
+            ),
+          ),
         ),
         // Category tabs
         SizedBox(
@@ -156,7 +170,7 @@ class _MallScreenState extends State<MallScreen> {
             Row(children: [
               Expanded(child: _smallButton('Send', AppColors.skyBlue, () => _send(context, category, item))),
               const SizedBox(width: 8),
-              Expanded(child: _smallButton('Purchase', AppColors.goldDark, () => _purchase(context, state, item))),
+              Expanded(child: _smallButton('Purchase', AppColors.goldDark, () => _purchase(context, state, category, item))),
             ]),
           ]),
         ),
@@ -175,9 +189,10 @@ class _MallScreenState extends State<MallScreen> {
     );
   }
 
-  void _purchase(BuildContext context, AppState state, MallItem item) {
-    final err = state.spendCoins(item.price, 'Mall purchase: ${item.name} (7 days)');
-    showToast(context, err ?? '${item.name} purchased for ${fmtMoney(item.price)} coins (7 days)');
+  void _purchase(BuildContext context, AppState state, MallCategory category, MallItem item) {
+    // v1.8.0 — a purchase lands in My Pocket so the user can see it.
+    final err = state.buyMallItem(category.name, item.name, item.price);
+    showToast(context, err ?? '${item.name} purchased for ${fmtMoney(item.price)} coins (7 days) — added to My Pocket');
   }
 
   void _send(BuildContext context, MallCategory category, MallItem item) {

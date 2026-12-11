@@ -246,6 +246,12 @@ const eventCatalog = <EventDef>[
   EventDef('diwali', 'Festival Event', 'DIWALI', 'Festival of Lights', Icons.lightbulb, 'gold', ['Activities', 'Tasks', 'Rewards'], 'A Festival of Lights celebration with suitable festive artwork.', 'Worldwide Top Ranking'),
   EventDef('world_festivals', 'Festival Events', 'WORLD FESTIVALS', 'Celebrations around the world', Icons.celebration, 'pink', ['Activities', 'Calendar', 'Rewards'], 'A flexible festival collection for different countries and communities.', 'Worldwide Top Ranking'),
   EventDef('room_activities', 'Community Rooms', 'ROOM ACTIVITIES', 'Explore room events', Icons.mic, 'battle', ['Activities', 'Ranking', 'Rewards'], 'Community room events and activities.', 'Worldwide Top Ranking'),
+  // v1.8.0 — banners from the client's HTML demo (no prices/dates: the
+  // client supplied titles only).
+  EventDef('customized_gift_battle', 'Gift Competition', 'CUSTOMIZED GIFT BATTLE', 'Battle with custom gifts', Icons.emoji_events, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'Customized Gift Battle is a gift competition between rooms. Send custom gifts to climb the ranking.', 'Gift Battle Ranking'),
+  EventDef('royal_glory', 'Honor & Glory', 'ROYAL GLORY', 'Honor and glory leaderboard', Icons.auto_awesome, 'royal', ['Ranking', 'Tasks', 'Rewards'], 'Royal Glory celebrates honor and glory — the most prestigious ranking in the community.', 'Royal Glory Ranking'),
+  EventDef('room_party', 'Live Room Event', 'ROOM PARTY', 'Join the room party', Icons.celebration, 'pink', ['Activities', 'Ranking', 'Rewards'], 'Room Party brings live room activities, music and games to the whole community.', 'Room Party Ranking'),
+  EventDef('room_star', 'Featured Rooms', 'ROOM STAR', 'Featured room stars', Icons.star, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'Room Star features the most popular rooms and their hosts.', 'Room Star Ranking'),
 ];
 
 /// Shared event ranking sample (demo §4.2.1 — same list on every event).

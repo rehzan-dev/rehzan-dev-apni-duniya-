@@ -9,14 +9,17 @@ import '../data/demo_data.dart';
 
 /// Level (demo §6.6): Wealth / Charm tabs, user Exp card and the
 /// Privileges table (level band -> medal label 10..100).
+/// v1.8.0 — Wealth is DARKER (deep purple), Charm is LIGHTER (pink),
+/// clearly different from each other.
 class LevelsScreen extends StatefulWidget {
-  const LevelsScreen({super.key});
+  final bool initialWealth;
+  const LevelsScreen({super.key, this.initialWealth = true});
   @override
   State<LevelsScreen> createState() => _LevelsScreenState();
 }
 
 class _LevelsScreenState extends State<LevelsScreen> {
-  bool _wealth = true;
+  late bool _wealth = widget.initialWealth;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +30,8 @@ class _LevelsScreenState extends State<LevelsScreen> {
     // Demo: Lv.1 needs 53,990 Exp (Wealth) / 53,988 Exp (Charm) from Lv.0.
     final need = _wealth ? 53990 : 53988;
     final progress = (level / 100).clamp(0, 1).toDouble();
+    // v1.8.0 — Wealth darker (deep purple), Charm lighter (pink).
+    final accent = _wealth ? AppColors.deepPurple : AppColors.pink;
     return GradientScaffold(
       title: 'Apni Duniya',
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -65,7 +70,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
               Text('${(progress * 100).toStringAsFixed(3)}%', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ]),
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: progress == 0 ? 0.0002 : progress, backgroundColor: AppColors.pink.withValues(alpha: 0.15), color: AppColors.pink, minHeight: 7, borderRadius: BorderRadius.circular(5)),
+            LinearProgressIndicator(value: progress == 0 ? 0.0002 : progress, backgroundColor: accent.withValues(alpha: 0.15), color: accent, minHeight: 7, borderRadius: BorderRadius.circular(5)),
             ]),
           ]),
         ),
@@ -110,7 +115,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
       onTap: () => setState(() => _wealth = wealth),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(gradient: selected ? AppColors.pinkGradient : null, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(gradient: selected ? (wealth ? const LinearGradient(colors: [Color(0xFF472AB5), Color(0xFF6750A4)]) : AppColors.pinkGradient) : null, borderRadius: BorderRadius.circular(22)),
         child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.textMuted)),
       ),
     );

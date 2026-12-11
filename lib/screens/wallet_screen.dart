@@ -8,10 +8,9 @@ import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
 import '../widgets/anim_widgets.dart';
 
-/// Wallet with THREE currencies (Hoby-style, v1.6.0) — Coins / Points
-/// (Diamonds) / Rubies. Coins remain the ledger's source of truth;
-/// Rubies are the withdrawable currency. Exchange between coins and
-/// rubies uses demo rates, clearly labelled.
+/// Wallet with TWO currencies (v1.8.0 — Coins / Diamonds; the Rubies
+/// tab is removed from the UI, the rubies state/ledger fields stay).
+/// Coins remain the ledger's source of truth.
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
   @override
@@ -23,7 +22,7 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: GradientScaffold(
         title: 'My Wallet',
         bottom: const TabBar(
@@ -32,14 +31,12 @@ class _WalletScreenState extends State<WalletScreen> {
           indicatorColor: Colors.white,
           tabs: [
             Tab(text: 'Coins'),
-            Tab(text: 'Points'),
-            Tab(text: 'Rubies'),
+            Tab(text: 'Diamonds'),
           ],
         ),
         body: TabBarView(children: [
           _coinsTab(context, state),
-          _pointsTab(context, state),
-          _rubiesTab(context, state),
+          _diamondsTab(context, state),
         ]),
       ),
     );
@@ -109,9 +106,9 @@ class _WalletScreenState extends State<WalletScreen> {
     ]);
   }
 
-  Widget _pointsTab(BuildContext context, AppState state) {
+  Widget _diamondsTab(BuildContext context, AppState state) {
     return ListView(padding: const EdgeInsets.all(16), children: [
-      _balanceCard(Icons.diamond, AppColors.purple, 'Points (earnings)', formatCount(state.diamonds)),
+      _balanceCard(Icons.diamond, AppColors.purple, 'Diamonds (earnings)', formatCount(state.diamonds)),
       const SizedBox(height: 18),
       Row(children: [
         const Expanded(child: Text('My Earnings', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
@@ -120,42 +117,8 @@ class _WalletScreenState extends State<WalletScreen> {
       const SizedBox(height: 6),
       Card(child: ListTile(
         leading: const Icon(Icons.diamond, color: AppColors.purple),
-        title: Text('${formatCount(state.diamonds)} points available'),
+        title: Text('${formatCount(state.diamonds)} diamonds available'),
         subtitle: const Text('Withdrawals go to JazzCash / EasyPaisa / bank after admin approval. Minimum limit is set by admin.'),
-      )),
-      const SizedBox(height: 18),
-      const Text('Transaction History', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-      const SizedBox(height: 8),
-      _ledgerList(state),
-    ]);
-  }
-
-  Widget _rubiesTab(BuildContext context, AppState state) {
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      _balanceCard(Icons.auto_awesome, AppColors.pink, 'Rubies', formatCount(state.rubies)),
-      const SizedBox(height: 10),
-      const Card(child: ListTile(
-        leading: Icon(Icons.info_outline, color: AppColors.purple),
-        title: Text('Withdrawable currency', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-        subtitle: Text('Rubies can be withdrawn after admin approval. Exchange rates below are demo rates.', style: TextStyle(fontSize: 12)),
-      )),
-      const SizedBox(height: 14),
-      Row(children: [
-        const Expanded(child: Text('Exchange', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-        OutlinedButton.icon(icon: const Icon(Icons.account_balance_wallet, size: 17), label: const Text('Withdraw Rubies'), onPressed: () => _withdrawRubies(context, state)),
-      ]),
-      const SizedBox(height: 6),
-      Card(child: ListTile(
-        leading: const Icon(Icons.swap_horiz, color: AppColors.purple),
-        title: const Text('100 Coins = 10 Rubies', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-        subtitle: const Text('Demo rate — coins to rubies'),
-        trailing: GoldButton(label: 'Exchange', onPressed: () => _exchangeDialog(context, state, toRubies: true)),
-      )),
-      Card(child: ListTile(
-        leading: const Icon(Icons.swap_horiz, color: AppColors.goldDark),
-        title: const Text('10 Rubies = 90 Coins', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-        subtitle: const Text('Demo rate — rubies to coins'),
-        trailing: GoldButton(label: 'Exchange', onPressed: () => _exchangeDialog(context, state, toRubies: false)),
       )),
       const SizedBox(height: 18),
       const Text('Transaction History', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -195,7 +158,7 @@ class _WalletScreenState extends State<WalletScreen> {
 
   String _deltaText(LedgerEntry e) {
     if (e.coinsDelta != 0) return '${e.coinsDelta > 0 ? '+' : ''}${e.coinsDelta} coins';
-    if (e.diamondsDelta != 0) return '${e.diamondsDelta > 0 ? '+' : ''}${e.diamondsDelta} points';
+    if (e.diamondsDelta != 0) return '${e.diamondsDelta > 0 ? '+' : ''}${e.diamondsDelta} diamonds';
     return '${e.rubiesDelta > 0 ? '+' : ''}${e.rubiesDelta} rubies';
   }
 
@@ -250,7 +213,7 @@ class _WalletScreenState extends State<WalletScreen> {
     showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
       title: const Text('Withdraw Earnings'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'Points amount')),
+        TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'Diamonds amount')),
         const SizedBox(height: 10),
         DropdownButton<String>(
           value: method, isExpanded: true,
@@ -270,55 +233,4 @@ class _WalletScreenState extends State<WalletScreen> {
     )));
   }
 
-  void _withdrawRubies(BuildContext context, AppState state) {
-    final ctrl = TextEditingController();
-    String method = 'JazzCash';
-    showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-      title: const Text('Withdraw Rubies'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'Rubies amount')),
-        const SizedBox(height: 10),
-        DropdownButton<String>(
-          value: method, isExpanded: true,
-          items: ['JazzCash', 'EasyPaisa', 'Bank Transfer'].map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
-          onChanged: (v) => setD(() => method = v!),
-        ),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        TextButton(onPressed: () {
-          final amount = int.tryParse(ctrl.text) ?? 0;
-          final err = state.withdrawRubies(amount, method);
-          Navigator.pop(ctx);
-          showToast(context, err ?? 'Rubies withdrawal request sent for admin approval');
-        }, child: const Text('Request')),
-      ],
-    )));
-  }
-
-  void _exchangeDialog(BuildContext context, AppState state, {required bool toRubies}) {
-    final ctrl = TextEditingController();
-    final from = toRubies ? 'coins' : 'rubies';
-    final to = toRubies ? 'rubies' : 'coins';
-    showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Exchange $from → $to'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(hintText: 'Amount of $from')),
-        const SizedBox(height: 8),
-        Text(
-          toRubies ? 'Demo rate: 100 coins = 10 rubies' : 'Demo rate: 10 rubies = 90 coins',
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-        ),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        TextButton(onPressed: () {
-          final amount = int.tryParse(ctrl.text) ?? 0;
-          final err = toRubies ? state.exchangeCoinsToRubies(amount) : state.exchangeRubiesToCoins(amount);
-          Navigator.pop(ctx);
-          showToast(context, err ?? 'Exchange complete');
-        }, child: const Text('Exchange')),
-      ],
-    ));
-  }
 }

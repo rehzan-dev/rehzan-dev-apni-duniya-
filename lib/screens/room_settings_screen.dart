@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import '../data/demo_data.dart';
+import 'red_packet_screen.dart';
 
 /// Room Settings (demo §3.5) — the owner's 12-row manage panel.
 /// Every editor writes to AppState / the Room object, so changes apply
@@ -35,6 +36,9 @@ class RoomSettingsScreen extends StatelessWidget {
           _row(context, Icons.lock, 'Room Password', state.roomPasswords[room.id] == null ? 'Not set' : 'Password set', () => _passwordEditor(context, state)),
           _row(context, Icons.workspace_premium, 'Room Admin', '${state.roomAdmins[room.id]?.length ?? 0} admins', () => _adminEditor(context, state)),
           _row(context, Icons.card_giftcard, 'Room Reward', (state.roomRewardEnabled[room.id] ?? true) ? 'Enabled' : 'Disabled', () => _rewardEditor(context, state)),
+          // v1.8.0 — Lucky Bag (was "Red Packets" on the Me page): send
+          // lucky bags in this room.
+          _row(context, Icons.redeem, 'Lucky Bag', 'Send lucky bags in this room', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RedPacketScreen()))),
           _row(context, Icons.headset_mic, 'Room Support', 'Support contact & info', () => _supportEditor(context)),
           _row(context, Icons.image, 'Room Background', roomBackgrounds[state.roomBgIndex[room.id] ?? 0].$1, () => _backgroundEditor(context, state)),
           _row(context, Icons.mic, 'Number of Mic', '${room.seatCount} Microphones', () => _micEditor(context, state)),

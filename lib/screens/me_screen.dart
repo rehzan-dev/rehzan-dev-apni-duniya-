@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
+import '../data/demo_data.dart';
 import '../widgets/common.dart';
 import 'recharge_center_screen.dart';
 import 'agency_screen.dart';
@@ -18,10 +20,8 @@ import 'wallet_screen.dart';
 import 'nobility_screen.dart';
 import 'family_screen.dart';
 import 'task_center_screen.dart';
-import 'blind_box_screen.dart';
 import '../widgets/popups.dart';
 import 'gift_records_screen.dart';
-import 'red_packet_screen.dart';
 
 /// Me / Profile section (Structure Module N) — v1.7.0 Hoby-style restyle.
 class MeScreen extends StatelessWidget {
@@ -56,16 +56,38 @@ class MeScreen extends StatelessWidget {
                 const SizedBox(height: 3),
                 Row(children: [
                   Text('ID: ${me.id} · ${me.countryName}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                  InkWell(onTap: () => showToast(context, 'ID ${me.id} copied'), child: const Icon(Icons.copy, size: 13, color: AppColors.textMuted)),
+                  // v1.8.0 — the copy icon actually copies the ID.
+                  InkWell(
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: me.id));
+                      showToast(context, 'ID copied');
+                    },
+                    child: const Icon(Icons.copy, size: 13, color: AppColors.textMuted),
+                  ),
                 ]),
-                const SizedBox(height: 5),
+                const SizedBox(height: 8),
+                // v1.8.0 — Level / Points are gone; Wealth and Charm show
+                // here instead, as a pair (Wealth darker, Charm lighter).
                 Row(children: [
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: AppColors.purple.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)), child: Text('Wealth Lv.${me.wealthLevel}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.purple))),
-                  const SizedBox(width: 5),
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: AppColors.pink.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)), child: Text('Charm Lv.${me.charmLevel}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.pink))),
+                  Expanded(child: _levelValue(context, 'Wealth', me.wealthLevel, true)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _levelValue(context, 'Charm', me.charmLevel, false)),
                 ]),
-                const SizedBox(height: 5),
-                Row(children: [LevelChip(level: me.level), const SizedBox(width: 6), const Icon(Icons.star, color: AppColors.goldDark, size: 13), Text(' ${me.points} points', style: const TextStyle(color: AppColors.textMuted, fontSize: 12))]),
+                // v1.8.0 — badge equipped from Honor "My Pocket".
+                if (state.equippedBadge != null) ...[
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(11)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(_badgeIcon(state.equippedBadge!), color: AppColors.goldText, size: 14),
+                        const SizedBox(width: 4),
+                        Text(state.equippedBadge!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.goldText)),
+                      ]),
+                    ),
+                  ]),
+                ],
               ])),
               IconButton(icon: const Icon(Icons.edit, color: AppColors.deepPurple), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileSettingsScreen()))),
             ]),
@@ -109,7 +131,8 @@ class MeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                // Wallet card — three currencies (Hoby-style, v1.6.0)
+                // Wallet card — two currencies (v1.8.0: Coins + Diamonds;
+                // the Rubies button is removed from the UI).
                 InkWell(
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
                   child: Container(
@@ -117,8 +140,7 @@ class MeScreen extends StatelessWidget {
                     decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
                     child: Row(children: [
                       Expanded(child: _walletMini(Icons.monetization_on, AppColors.gold, 'Coins', formatCount(state.coins))),
-                      Expanded(child: _walletMini(Icons.diamond, AppColors.royalBlue, 'Points', formatCount(state.diamonds))),
-                      Expanded(child: _walletMini(Icons.auto_awesome, AppColors.purple, 'Rubies', formatCount(state.rubies))),
+                      Expanded(child: _walletMini(Icons.diamond, AppColors.royalBlue, 'Diamonds', formatCount(state.diamonds))),
                       const Icon(Icons.chevron_right, color: AppColors.textMuted),
                     ]),
                   ),
@@ -148,10 +170,10 @@ class MeScreen extends StatelessWidget {
                   // PK Manager entry — only visible to users with PK Manager access.
                   if (state.isPkManager)
                     _menu(context, Icons.admin_panel_settings, 'PK Manager', 'Manager dashboard — agencies, bans, complaints', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerScreen()))),
-                  _menu(context, Icons.shield, 'Guardians', 'Top guardians rank', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen(initialTab: 3)))),
-                  _menu(context, Icons.card_giftcard, 'Blind Box', 'Mystery gifts & gallery', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BlindBoxScreen()))),
+                  // v1.8.0 — Guardians and Blind Box entries removed (client).
                   _menu(context, Icons.receipt_long, 'Gift Records', 'Sent & received gifts', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GiftRecordsScreen()))),
-                  _menu(context, Icons.redeem, 'Red Packets', 'Send & grab red packets', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RedPacketScreen()))),
+                  // v1.8.0 — Red Packets removed from Me (now "Lucky Bag" in
+                  // Room Settings).
                   _menu(context, Icons.person_add, 'Invite Friends', 'Earn rewards for invites', () => showToast(context, 'Your invite link has been copied')),
                 ])),
                 const SizedBox(height: 12),
@@ -169,6 +191,27 @@ class MeScreen extends StatelessWidget {
       ),
     );
   }
+
+  /// v1.8.0 — one half of the Wealth / Charm pair under the ID.
+  /// Wealth is DARKER (deep purple), Charm is LIGHTER (pink). Tap
+  /// opens the Level section on the matching tab.
+  Widget _levelValue(BuildContext context, String label, int level, bool wealth) {
+    final color = wealth ? AppColors.deepPurple : AppColors.pink;
+    return InkWell(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LevelsScreen(initialWealth: wealth))),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+        child: Column(children: [
+          Text('Lv.$level', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: color)),
+          Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    );
+  }
+
+  IconData _badgeIcon(String name) =>
+      honorBadges.where((b) => b.name == name).firstOrNull?.icon ?? Icons.emoji_events;
 
   Widget _stat(String label, String value) => Column(children: [
         Text(value, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),

@@ -146,6 +146,36 @@ class AppState extends ChangeNotifier {
   int get unreadNotifications => notifications.where((n) => !n.read).length;
   int get unreadMessages => conversations.fold(0, (s, c) => s + c.unread);
 
+  // ---------------- v1.8.0 — follow state, joined rooms, Room tab requests ----
+  /// Users the signed-in user follows (v1.8.0 — friend profile
+  /// Follow/Unfollow, Friends tab). Persisted.
+  final Set<String> followedUserIds = {};
+
+  bool isFollowing(String userId) => followedUserIds.contains(userId);
+
+  void toggleFollow(String userId) {
+    if (!followedUserIds.remove(userId)) followedUserIds.add(userId);
+    _persistHobyPhase1();
+    notifyListeners();
+  }
+
+  /// Rooms the user entered this session (v1.8.0 — Mine "Joined" row).
+  final List<String> enteredRoomIds = [];
+
+  /// MainShell asks the Room tab to open a specific top tab (v1.8.0 —
+  /// the launch Event popup asks for Events). RoomsTabScreen consumes it
+  /// once, then clears it.
+  int? requestedRoomTab;
+
+  void requestRoomTab(int index) {
+    requestedRoomTab = index;
+    notifyListeners();
+  }
+
+  void clearRequestedRoomTab() {
+    requestedRoomTab = null;
+  }
+
   // ---------------- Auth ----------------
   Future<void> restoreSession() async {
     final prefs = await SharedPreferences.getInstance();
@@ -306,6 +336,8 @@ class AppState extends ChangeNotifier {
   void recharge(int packageCoins, int rs) {
     coins += packageCoins;
     _addLedger(LedgerType.recharge, coinsDelta: packageCoins, note: 'Recharge $packageCoins coins (Rs $rs)');
+    // v1.8.0 — recharging earns the Recharge King badge.
+    _awardBadge('Recharge King');
     _persistWallet();
     notifyListeners();
   }
@@ -323,6 +355,10 @@ class AppState extends ChangeNotifier {
       giftName: quantity > 1 ? '${gift.name} x$quantity' : gift.name,
       otherParty: receiver.name, coins: cost, time: DateTime.now(), sent: true,
     ));
+    // v1.8.0 — sending a gift earns the Gift King / Sender Star badges
+    // (shown in Honor "My Pocket").
+    _awardBadge('Gift King');
+    _awardBadge('Sender Star');
     // A gift sent while inside a voice room counts towards that room's
     // weekly Room Rewards spend (CP gifts sent outside a room do not).
     if (activeRoom != null && !roomMinimised) {
@@ -335,7 +371,7 @@ class AppState extends ChangeNotifier {
     }
     if (receiver.isHost) {
       final earned = (cost * exchangeRate).round();
-      _addLedger(LedgerType.giftReceived, diamondsDelta: earned, note: '${receiver.name} earned points from ${gift.name} (20% exchange)');
+      _addLedger(LedgerType.giftReceived, diamondsDelta: earned, note: '${receiver.name} earned diamonds from ${gift.name} (20% exchange)');
     }
     _persistWallet();
     notifyListeners();
@@ -363,6 +399,39 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  /// Mall items the user owns (v1.8.0 — Mall "My Pocket"). Purchases land
+  /// here so the user can see them; entries are "Category: Name".
+  final List<String> ownedMallItems = [];
+
+  String? buyMallItem(String category, String name, int price) {
+    final err = spendCoins(price, 'Mall purchase: $name');
+    if (err != null) return err;
+    ownedMallItems.insert(0, '$category: $name');
+    _persistHobyPhase1();
+    notifyListeners();
+    return null;
+  }
+
+  /// Achievement badges the user has earned (v1.8.0 — Honor "My Pocket"
+  /// table). Seeded from the demo gift history the app already ships
+  /// (gift records show gifts sent), and grown by real actions: sending
+  /// a gift earns Gift King / Sender Star, recharging earns Recharge
+  /// King, creating a room earns Room Legend.
+  final Set<String> achievedBadges = {};
+
+  /// Badge equipped on the profile (v1.8.0 — tapped in Honor My Pocket).
+  String? equippedBadge;
+
+  void _awardBadge(String name) {
+    if (achievedBadges.add(name)) _persistHobyPhase1();
+  }
+
+  void equipBadge(String? name) {
+    equippedBadge = name;
+    _persistHobyPhase1();
+    notifyListeners();
+  }
+
   /// Generic coin spend (Mall purchases, CP Expansion Card, Lucky Bag,
   /// broadcast). Balance never goes negative; every spend is ledgered.
   String? spendCoins(int amount, String note) {
@@ -375,7 +444,7 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  // Exchange (demo §6.2.1): 130 Diamonds (points) = 100 Coins, floored both ways.
+  // Exchange (demo §6.2.1): 130 Diamonds = 100 Coins, floored both ways.
   String? exchangeDiamondsToCoins(int diamondAmount) {
     if (diamondAmount <= 0) return 'Please enter an amount to exchange.';
     if (diamondAmount > diamonds) return 'Insufficient balance.';
@@ -383,7 +452,7 @@ class AppState extends ChangeNotifier {
     if (get <= 0) return 'Amount is too small to exchange.';
     diamonds -= diamondAmount;
     coins += get;
-    _addLedger(LedgerType.adjustment, coinsDelta: get, diamondsDelta: -diamondAmount, note: 'Exchange $diamondAmount points to $get coins');
+    _addLedger(LedgerType.adjustment, coinsDelta: get, diamondsDelta: -diamondAmount, note: 'Exchange $diamondAmount diamonds to $get coins');
     _persistWallet();
     notifyListeners();
     return null;
@@ -396,7 +465,7 @@ class AppState extends ChangeNotifier {
     if (get <= 0) return 'Amount is too small to exchange.';
     coins -= coinAmount;
     diamonds += get;
-    _addLedger(LedgerType.adjustment, coinsDelta: -coinAmount, diamondsDelta: get, note: 'Exchange $coinAmount coins to $get points');
+    _addLedger(LedgerType.adjustment, coinsDelta: -coinAmount, diamondsDelta: get, note: 'Exchange $coinAmount coins to $get diamonds');
     _persistWallet();
     notifyListeners();
     return null;
@@ -464,6 +533,8 @@ class AppState extends ChangeNotifier {
     if (blockedInRoom.contains('${room.id}:${currentUser?.id}')) return;
     activeRoom = room;
     roomMinimised = false;
+    // v1.8.0 — remember rooms the user joined (Mine "Joined" row).
+    if (!enteredRoomIds.contains(room.id)) enteredRoomIds.insert(0, room.id);
     seats = List.generate(room.seatCount, (i) {
       final s = MicSeat(i);
       if (i == 2) { // owner seat
@@ -958,6 +1029,25 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  /// v1.8.0 — Create Family: a new family owned by the signed-in user,
+  /// with the user as its first member. Custom families are persisted
+  /// (id + name) and rebuilt on restore.
+  String? createFamily(String name) {
+    final me = currentUser;
+    if (me == null) return 'Not signed in.';
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return 'Enter a family name.';
+    if (demoFamilies.any((f) => f.name.toLowerCase() == trimmed.toLowerCase())) {
+      return 'A family with this name already exists.';
+    }
+    final family = Family(id: 'custom-${DateTime.now().millisecondsSinceEpoch}', name: trimmed, owner: me, members: [me]);
+    demoFamilies.insert(0, family);
+    myFamily = family;
+    _persistHobyPhase1();
+    notifyListeners();
+    return null;
+  }
+
   void leaveFamily() {
     final me = currentUser;
     if (myFamily != null && me != null) {
@@ -1145,6 +1235,8 @@ class AppState extends ChangeNotifier {
       countryName: me.countryName, online: 1, seatCount: 30,
     );
     allRooms.insert(0, room);
+    // v1.8.0 — creating a room earns the Room Legend badge.
+    _awardBadge('Room Legend');
     await enterRoom(room);
   }
 
@@ -1159,6 +1251,12 @@ class AppState extends ChangeNotifier {
     await prefs.setString('hoby_signin_last', lastSignInDate?.toIso8601String() ?? '');
     await prefs.setStringList('hoby_tasks_done', dailyTasks.where((t) => t.done).map((t) => t.id).toList());
     await prefs.setStringList('hoby_blindbox', blindBoxCollection.map((i) => i.id).toList());
+    // v1.8.0 — follow state, owned mall items, badges, custom families.
+    await prefs.setStringList('followed_users', followedUserIds.toList());
+    await prefs.setStringList('owned_mall_items', ownedMallItems);
+    await prefs.setStringList('achieved_badges', achievedBadges.toList());
+    await prefs.setString('equipped_badge', equippedBadge ?? '');
+    await prefs.setStringList('custom_families', demoFamilies.where((f) => f.id.startsWith('custom-')).map((f) => '${f.id}|${f.name}').toList());
   }
 
   Future<void> _restoreHobyPhase1(SharedPreferences prefs) async {
@@ -1169,6 +1267,16 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(prefs.getStringList('hoby_nobility_backpack') ?? <String>[]);
     demoFamilies = HobyData.demoFamilies(users);
+    // v1.8.0 — rebuild families the user created (persisted as id|name),
+    // before the myFamily lookup below so a created family restores.
+    if (currentUser != null) {
+      for (final raw in prefs.getStringList('custom_families') ?? <String>[]) {
+        final parts = raw.split('|');
+        if (parts.length == 2 && !demoFamilies.any((f) => f.id == parts[0])) {
+          demoFamilies.insert(0, Family(id: parts[0], name: parts[1], owner: currentUser!, members: [currentUser!]));
+        }
+      }
+    }
     final famId = prefs.getString('hoby_family_id') ?? '';
     if (famId.isNotEmpty) {
       myFamily = demoFamilies.where((f) => f.id == famId).firstOrNull;
@@ -1184,6 +1292,18 @@ class AppState extends ChangeNotifier {
     blindBoxCollection
       ..clear()
       ..addAll(HobyData.blindBoxItems.where((i) => bbIds.contains(i.id)));
+    // v1.8.0 — follow state, owned mall items, badges.
+    followedUserIds
+      ..clear()
+      ..addAll(prefs.getStringList('followed_users') ?? <String>[]);
+    ownedMallItems
+      ..clear()
+      ..addAll(prefs.getStringList('owned_mall_items') ?? <String>[]);
+    achievedBadges
+      ..clear()
+      ..addAll(prefs.getStringList('achieved_badges') ?? <String>[]);
+    final equipped = prefs.getString('equipped_badge') ?? '';
+    equippedBadge = equipped.isEmpty ? null : equipped;
     // Demo gift history so Gift Records is not empty on first run.
     if (giftRecords.isEmpty) {
       final now = DateTime.now();
@@ -1199,6 +1319,11 @@ class AppState extends ChangeNotifier {
         id: 'RP-seed-1', sender: users[0], amount: 1000, totalReceivers: 10,
         claimedCount: 6, message: 'Welcome to my room!', time: DateTime.now().subtract(const Duration(hours: 3)),
       ));
+    }
+    // v1.8.0 — seed achieved badges from the demo gift history above
+    // (the seeded records show gifts were sent).
+    if (achievedBadges.isEmpty && giftRecords.any((r) => r.sent)) {
+      achievedBadges.addAll({'Gift King', 'Sender Star'});
     }
   }
 

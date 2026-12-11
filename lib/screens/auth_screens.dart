@@ -27,9 +27,14 @@ class SignInScreen extends StatelessWidget {
                   // Original logo (client's own artwork). The file itself
                   // was trimmed of its plain cream band at the bottom, so
                   // no pale strip shows below the logo.
+                  // v1.8.0 QA fix — the logo MUST have an explicit height:
+                  // with width only, the Image laid out at height 0 inside
+                  // this unbounded-height Column (widget test: 250x0 after
+                  // pumpAndSettle) and rendered as blank white space on
+                  // the login screen. 1330x1360 at width 250 => height 256.
                   ClipRRect(
                     borderRadius: BorderRadius.circular(22),
-                    child: Image.asset('assets/images/login_logo.jpg', width: 250, fit: BoxFit.cover),
+                    child: Image.asset('assets/images/login_logo.jpg', width: 250, height: 256, fit: BoxFit.cover),
                   ),
                   const SizedBox(height: 4),
                   // ... with the girls directly beneath it, as in the demo.
@@ -39,34 +44,61 @@ class SignInScreen extends StatelessWidget {
                   // the bottom, so all heads and bodies show and there is
                   // no whitish band. The strip has no background of its
                   // own — the pastel page gradient shows through.
+                  // v1.8.0 QA fix — explicit height, same zero-height cause
+                  // as the logo: 432x212 at width 290 => height 142.
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: Image.asset('assets/images/login_girls.png', width: 290, fit: BoxFit.fitWidth),
+                    child: Image.asset('assets/images/login_girls.png', width: 290, height: 142, fit: BoxFit.fitWidth),
                   ),
                   const SizedBox(height: 18),
-                  // Google — white pill with a champagne-gold border.
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.textDark,
-                        side: BorderSide(color: AppColors.gold.withValues(alpha: 0.9), width: 1.5),
-                      ),
-                      icon: const Icon(Icons.g_mobiledata, size: 28, color: Colors.red),
-                      label: const Text('Sign in with Google'),
-                      onPressed: () => _googleSignIn(context),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  // Mobile — glossy rose/purple pill.
+                  // v1.8.0 — matches the client's login screenshot:
+                  // "Welcome Back!" heading above the sign-in buttons.
+                  const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text('Welcome ', style: TextStyle(color: AppColors.deepPurple, fontSize: 24, fontWeight: FontWeight.w900)),
+                    Text('Back!', style: TextStyle(color: AppColors.goldDark, fontSize: 24, fontWeight: FontWeight.w900)),
+                  ]),
+                  const SizedBox(height: 4),
+                  const Text('Sign in to your Apni Duniya account', style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
+                  const SizedBox(height: 18),
+                  // Google — blue-to-purple gradient pill (client screenshot).
                   SizedBox(
                     width: double.infinity,
                     child: Container(
                       decoration: BoxDecoration(
-                        gradient: AppColors.pinkGradient,
+                        gradient: const LinearGradient(colors: [Color(0xFF4A7CFF), Color(0xFF7B5CFF)]),
                         borderRadius: BorderRadius.circular(28),
-                        boxShadow: [BoxShadow(color: AppColors.pink.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
+                        boxShadow: [BoxShadow(color: const Color(0xFF4A7CFF).withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(28),
+                          onTap: () => _googleSignIn(context),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            child: Row(children: [
+                              Icon(Icons.g_mobiledata, size: 28, color: Colors.white),
+                              SizedBox(width: 8),
+                              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text('Continue with Google', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                                Text('Sign in with your Gmail account', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+                              ])),
+                              Icon(Icons.chevron_right, color: Colors.white),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Mobile — teal-to-green gradient pill (client screenshot).
+                  SizedBox(
+                    width: double.infinity,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFF1FB6A6), Color(0xFF43A047)]),
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: [BoxShadow(color: const Color(0xFF1FB6A6).withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
                       ),
                       child: Material(
                         color: Colors.transparent,
@@ -74,11 +106,15 @@ class SignInScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(28),
                           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MobileSignInScreen())),
                           child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                            child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Icon(Icons.phone_android, color: Colors.white, size: 19),
+                            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            child: Row(children: [
+                              Icon(Icons.phone_android, color: Colors.white, size: 20),
                               SizedBox(width: 8),
-                              Text('Sign in with Mobile Number', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text('Continue with Mobile Number', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                                Text('Sign in with your mobile number', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+                              ])),
+                              Icon(Icons.chevron_right, color: Colors.white),
                             ]),
                           ),
                         ),
@@ -93,15 +129,7 @@ class SignInScreen extends StatelessWidget {
                   ]),
                   const SizedBox(height: 12),
                   const Text(
-                    'Welcome to Apni Duniya',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.deepPurple, fontSize: 16, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text('Connect • Chat • Enjoy', style: TextStyle(color: AppColors.goldDark, fontSize: 13, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'By continuing you agree to the Terms of Use and Privacy Policy. This app is for users aged 18+.',
+                    'By continuing, you agree to our Terms of Service and Privacy Policy. This app is for users aged 18+.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
                   ),

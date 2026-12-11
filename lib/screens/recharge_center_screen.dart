@@ -2,9 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
-import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
-import '../widgets/anim_widgets.dart';
 import '../data/seed.dart';
 import 'exchange_screen.dart';
 import 'vip_screen.dart';
@@ -16,13 +14,17 @@ import 'wallet_screen.dart';
 /// In production the selected payment method opens its real checkout;
 /// the coin credit + ledger entry are real in-app.
 class RechargeCenterScreen extends StatefulWidget {
-  const RechargeCenterScreen({super.key});
+  /// v1.8.0 — the Popular carousel's Coin Seller banner opens the
+  /// Recharge & Reseller page directly (the Miyosh/Mehwish Coin Seller
+  /// section), instead of the hub.
+  final bool openRechargePage;
+  const RechargeCenterScreen({super.key, this.openRechargePage = false});
   @override
   State<RechargeCenterScreen> createState() => _RechargeCenterScreenState();
 }
 
 class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
-  bool _showRecharge = false;
+  late bool _showRecharge = widget.openRechargePage;
   String _method = 'easypaisa';
 
   static const _methods = <(String, String, IconData)>[
@@ -61,73 +63,13 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
 
   Widget _hub(BuildContext context, AppState state) {
     return ListView(padding: const EdgeInsets.all(16), children: [
-      // Coin Sheet poster is the banner at the very top of the hub.
+      // Coin Sheet poster is the banner at the very top of the hub —
+      // the Miyosh/Mehwish Coin Seller section, kept exactly as-is
+      // (v1.8.0: only the three tables below it were removed).
       _coinSheetBanner(context),
       const SizedBox(height: 12),
-      // First-recharge banner (Hoby moon-and-gifts video, looped) on a
-      // Hoby violet gradient (v1.6.0 fix) — never a black void if the
-      // video is slow to load or its frames are dark.
-      ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          height: 120,
-          decoration: const BoxDecoration(gradient: AppColors.violetGradient),
-          child: const Row(children: [
-            Expanded(child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('First Recharge', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-                SizedBox(height: 2),
-                Text('Moon, gifts and bonus stars await', style: TextStyle(color: Colors.white70, fontSize: 12)),
-              ]),
-            )),
-            Padding(
-              padding: EdgeInsets.only(right: 10),
-              child: SizedBox(height: 104, child: AlphaVideo(asset: AnimCatalog.videoFirstRechargeBg, loop: true)),
-            ),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
-        // First-recharge banner effect (Hoby SVGA, staged).
-        child: const Stack(children: [
-          Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaFirstRechargeBannerEn, size: 60, fallbackIcon: null)),
-          Column(children: [
-            Text('Apni Duniya', style: TextStyle(color: AppColors.deepPurple, fontSize: 21, fontWeight: FontWeight.w900)),
-            SizedBox(height: 4),
-            Text('RECHARGE • RESELLER • VIP GIFT', style: TextStyle(color: AppColors.goldDark, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
-          ]),
-        ]),
-      ),
-      const SizedBox(height: 12),
-      // First-recharge hanging-stars strip (Hoby bg_top_01 video,
-      // looped) on a Hoby red-pink gradient (v1.6.0 fix) — never a
-      // black void if the video is slow to load or its frames are dark.
-      ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          height: 90,
-          decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-          child: const Row(children: [
-            Expanded(child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('Bonus Stars', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
-                SizedBox(height: 2),
-                Text('Extra rewards on every recharge', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
-              ]),
-            )),
-            Padding(
-              padding: EdgeInsets.only(right: 10),
-              child: SizedBox(height: 80, child: AlphaVideo(asset: AnimCatalog.videoFirstRechargeTop01, loop: true)),
-            ),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 12),
+      // v1.8.0 — removed per client: the First Recharge table, the
+      // "Apni Duniya" table and the Bonus Stars table.
       _hubButton(context, Icons.swap_horiz, AppColors.skyBlue, 'Exchange', 'Convert your coins', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExchangeScreen()))),
       const SizedBox(height: 10),
       _hubButton(context, Icons.monetization_on, AppColors.goldDark, 'Recharge', 'Add coins to your account', () => setState(() => _showRecharge = true)),
@@ -135,7 +77,7 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
       Card(child: ListTile(
         leading: const Icon(Icons.account_balance_wallet, color: AppColors.purple),
         title: const Text('My Wallet', style: TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('${fmtMoney(state.coins)} Coins · ${fmtMoney(state.diamonds)} Points — withdraw & history'),
+        subtitle: Text('${fmtMoney(state.coins)} Coins · ${fmtMoney(state.diamonds)} Diamonds — withdraw & history'),
         trailing: const Icon(Icons.chevron_right, size: 19, color: AppColors.textMuted),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
       )),
@@ -253,10 +195,10 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
       )),
       Card(child: ListTile(
         leading: const Icon(Icons.monetization_on, color: AppColors.goldDark),
-        title: const Text('Mahwish Coin Seller', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Text('Mehwish Coin Seller', style: TextStyle(fontWeight: FontWeight.w700)),
         subtitle: const Text('03007715069 — Official coin seller'),
         trailing: const Icon(Icons.chevron_right, size: 19, color: AppColors.textMuted),
-        onTap: () => _info(context, 'Mahwish Coin Seller', 'Seller profile, contact details and coin availability. Phone: 03007715069.'),
+        onTap: () => _info(context, 'Mehwish Coin Seller', 'Seller profile, contact details and coin availability. Phone: 03007715069.'),
       )),
       const SizedBox(height: 16),
       const Center(child: Text('VIP Gift', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.purple))),

@@ -8,8 +8,11 @@ import '../widgets/common.dart';
 import '../widgets/anim_widgets.dart';
 
 /// Family (guild) system (Hoby-style, v1.6.0) — join rules by charm and
-/// wealth level, monthly contribution, Global / Honor / Star ranks,
-/// family chat entry and Guardians rank. All values are demo data.
+/// wealth level, monthly contribution, ranks. All values are demo data.
+/// v1.8.0 — only three options, in this order: Create Family (first),
+/// Join Family, Total Families (all family names, Top 1/2/3 on top, the
+/// rest sequence-wise below). Guardians was removed from here and from
+/// Me; the GuardiansScreen class below stays in the tree, unlinked.
 class FamilyScreen extends StatefulWidget {
   final int initialTab;
   const FamilyScreen({super.key, this.initialTab = 0});
@@ -18,12 +21,12 @@ class FamilyScreen extends StatefulWidget {
 }
 
 class _FamilyScreenState extends State<FamilyScreen> {
-  late int _tab; // 0 Families, 1 My Family, 2 Ranks, 3 Guardians
+  late int _tab; // 0 Create Family, 1 Join Family, 2 Total Families
 
   @override
   void initState() {
     super.initState();
-    _tab = widget.initialTab;
+    _tab = widget.initialTab.clamp(0, 2);
   }
 
   @override
@@ -38,17 +41,15 @@ class _FamilyScreenState extends State<FamilyScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
-              _tabChip(0, 'Families'),
-              _tabChip(1, 'My Family'),
-              _tabChip(2, 'Ranks'),
-              _tabChip(3, 'Guardians'),
+              _tabChip(0, 'Create Family'),
+              _tabChip(1, 'Join Family'),
+              _tabChip(2, 'Total Families'),
             ]),
           ),
           Expanded(child: [
+            _createFamilyTab(context, state),
             _familiesTab(context, state),
-            _myFamilyTab(context, state),
-            _ranksTab(context, state),
-            const GuardiansScreen(),
+            _totalFamiliesTab(context, state),
           ][_tab]),
         ]),
       ]),
@@ -72,8 +73,80 @@ class _FamilyScreenState extends State<FamilyScreen> {
     );
   }
 
-  Widget _familiesTab(BuildContext context, AppState state) {
+  /// v1.8.0 — Create Family (first option): name the family, create it,
+  /// and become its owner and first member.
+  Widget _createFamilyTab(BuildContext context, AppState state) {
+    final ctrl = TextEditingController();
+    final fam = state.myFamily;
     return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('Create Family', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+      const SizedBox(height: 4),
+      const Text('Start your own family — you become its owner and first member.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+      const SizedBox(height: 12),
+      TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'Family name', prefixIcon: Icon(Icons.family_restroom))),
+      const SizedBox(height: 12),
+      SizedBox(
+        width: double.infinity,
+        child: GoldButton(label: 'Create Family', onPressed: () {
+          final err = state.createFamily(ctrl.text);
+          showToast(context, err ?? 'Family "${ctrl.text.trim()}" created — welcome, owner!');
+          if (err == null) setState(() => _tab = 1);
+        }),
+      ),
+      if (fam != null) ...[
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(fam.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+            Text('Owner: ${fam.owner.name} · ${fam.members.length} members', style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+            const SizedBox(height: 6),
+            Text('Monthly contribution: ${formatCount(fam.monthlyContribution)} coins', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.goldDark)),
+          ]),
+        ),
+      ],
+    ]);
+  }
+
+  Widget _familiesTab(BuildContext context, AppState state) {
+    final fam = state.myFamily;
+    final ctrl = TextEditingController();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      if (fam != null) ...[
+        const Text('My Family', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(fam.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+            Text('Owner: ${fam.owner.name} · ${fam.members.length} members', style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+            const SizedBox(height: 6),
+            Text('Monthly contribution: ${formatCount(fam.monthlyContribution)} coins', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.goldDark)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'Coins amount'))),
+          const SizedBox(width: 10),
+          GoldButton(label: 'Contribute', compact: true, onPressed: () {
+            final amount = int.tryParse(ctrl.text) ?? 0;
+            final err = state.contributeToFamily(amount);
+            showToast(context, err ?? 'Thank you for contributing $amount coins!');
+          }),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: GoldButton(label: 'Family Chat', compact: true, onPressed: () => showToast(context, 'Family chat opens in the Message tab'))),
+          const SizedBox(width: 10),
+          Expanded(child: GoldButton(label: 'Leave Family', compact: true, onPressed: () {
+            state.leaveFamily();
+            showToast(context, 'You left the family');
+          })),
+        ]),
+        const SizedBox(height: 18),
+      ],
       const Text('Join a Family', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
       const SizedBox(height: 4),
       const Text('Families need a minimum Charm and Wealth level to join — tap a family to see its rules.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
@@ -143,83 +216,41 @@ class _FamilyScreenState extends State<FamilyScreen> {
     )));
   }
 
-  Widget _myFamilyTab(BuildContext context, AppState state) {
-    final fam = state.myFamily;
-    if (fam == null) {
-      return ListView(padding: const EdgeInsets.all(16), children: const [
-        Card(child: Padding(padding: EdgeInsets.all(22), child: Center(child: Text('You have not joined a family yet.\nPick one from the Families tab.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted))))),
-      ]);
-    }
-    final ctrl = TextEditingController();
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(gradient: AppColors.headerGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(fam.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-          Text('Owner: ${fam.owner.name} · ${fam.members.length} members', style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-          const SizedBox(height: 6),
-          Text('Monthly contribution: ${formatCount(fam.monthlyContribution)} coins', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.goldDark)),
-        ]),
-      ),
-      const SizedBox(height: 14),
-      const Text('Contribute', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-      const SizedBox(height: 8),
-      Row(children: [
-        Expanded(child: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'Coins amount'))),
-        const SizedBox(width: 10),
-        GoldButton(label: 'Contribute', compact: true, onPressed: () {
-          final amount = int.tryParse(ctrl.text) ?? 0;
-          final err = state.contributeToFamily(amount);
-          showToast(context, err ?? 'Thank you for contributing $amount coins!');
-        }),
-      ]),
-      const SizedBox(height: 14),
-      const Text('Members', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-      const SizedBox(height: 8),
-      ...fam.members.map((m) => Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: UserAvatar(user: m, size: 42),
-              title: Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Lv.${m.level} · ${formatCount(m.points)} points${m.id == fam.owner.id ? ' · Owner' : ''}'),
-            ),
-          )),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: GoldButton(label: 'Family Chat', compact: true, onPressed: () => showToast(context, 'Family chat opens in the Message tab'))),
-        const SizedBox(width: 10),
-        Expanded(child: GoldButton(label: 'Leave Family', compact: true, onPressed: () {
-          state.leaveFamily();
-          showToast(context, 'You left the family');
-        })),
-      ]),
-    ]);
-  }
-
-  Widget _ranksTab(BuildContext context, AppState state) {
+  /// v1.8.0 — Total Families: ALL family names, Top 1 / 2 / 3 on top
+  /// (gold / silver / bronze), the rest sequence-wise below.
+  Widget _totalFamiliesTab(BuildContext context, AppState state) {
     final fams = List<Family>.of(state.demoFamilies)..sort((a, b) => b.monthlyContribution.compareTo(a.monthlyContribution));
-    Widget rankList(String title, String subtitle) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        Text(subtitle, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-        const SizedBox(height: 8),
-        ...fams.asMap().entries.map((en) => Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: CircleAvatar(backgroundColor: en.key == 0 ? AppColors.gold : AppColors.purple, child: Text('${en.key + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-                title: Text(en.value.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                trailing: Text('${formatCount(en.value.monthlyContribution)} coins', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark)),
-              ),
-            )),
-        const SizedBox(height: 14),
-      ]);
-    }
-
+    final medalColors = [AppColors.gold, const Color(0xFFBDBDBD), const Color(0xFFBCAAA4)];
     return ListView(padding: const EdgeInsets.all(16), children: [
-      rankList('Global Rank', 'Top families by monthly contribution'),
-      rankList('Honor Rank', 'Most honorable families of the month'),
-      rankList('Star Rank', 'Rising star families this week'),
+      Row(children: [
+        const Text('Total Families', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        const Spacer(),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(12)),
+          child: Text('${fams.length} families', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.goldText)),
+        ),
+      ]),
+      const SizedBox(height: 4),
+      const Text('Top families by monthly contribution — Top 1 / 2 / 3 first, then the rest in order.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+      const SizedBox(height: 12),
+      ...fams.asMap().entries.map((en) {
+        final rank = en.key + 1;
+        final isTop3 = rank <= 3;
+        return Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: isTop3 ? medalColors[rank - 1] : AppColors.purple,
+              child: Text(isTop3 ? 'Top $rank' : '$rank', style: TextStyle(color: isTop3 ? AppColors.goldText : Colors.white, fontWeight: FontWeight.w800, fontSize: isTop3 ? 10 : 14)),
+            ),
+            title: Text(en.value.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('Owner: ${en.value.owner.name} · ${en.value.members.length} members'),
+            trailing: Text('${formatCount(en.value.monthlyContribution)} coins', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark)),
+            onTap: () => _membersSheet(context, en.value),
+          ),
+        );
+      }),
     ]);
   }
 }

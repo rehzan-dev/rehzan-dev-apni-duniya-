@@ -7,8 +7,9 @@ import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
 import '../widgets/anim_widgets.dart';
 
-/// Red Packets (Hoby-style, v1.6.0) — cash-gift envelopes sent in a
-/// room or chat. Demo logic: equal shares, claimed through the ledger.
+/// Lucky Bag (v1.8.0 — was "Red Packets"): cash-gift envelopes sent
+/// in a room or chat. Demo logic: equal shares, claimed through the
+/// ledger. The screen file keeps its old name; only the label changed.
 class RedPacketScreen extends StatefulWidget {
   const RedPacketScreen({super.key});
   @override
@@ -24,7 +25,7 @@ class _RedPacketScreenState extends State<RedPacketScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return GradientScaffold(
-      title: 'Red Packets',
+      title: 'Lucky Bag',
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(16),
@@ -33,12 +34,12 @@ class _RedPacketScreenState extends State<RedPacketScreen> {
             const Row(children: [
               Icon(Icons.redeem, color: AppColors.goldDark, size: 26),
               SizedBox(width: 10),
-              Expanded(child: Text('Send a Red Packet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+              Expanded(child: Text('Send a Lucky Bag', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
               // Hoby red-packet effect (SVGA, staged).
               SvgaAnim(asset: AnimCatalog.svgaRedPacket, size: 32, fallbackIcon: Icons.redeem, fallbackColor: AppColors.goldDark),
             ]),
             const SizedBox(height: 4),
-            const Text('Send coins to the room — everyone grabs a share.', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+            const Text('Send coins to the room in a lucky bag — everyone grabs a share.', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
             const SizedBox(height: 12),
             const Text('Amount', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
@@ -73,20 +74,20 @@ class _RedPacketScreenState extends State<RedPacketScreen> {
             SizedBox(
               width: double.infinity,
               child: GoldButton(
-                label: 'Send Red Packet · ${fmtMoney(_amount)} coins',
+                label: 'Send Lucky Bag · ${fmtMoney(_amount)} coins',
                 onPressed: () {
                   final err = state.sendRedPacket(amount: _amount, receivers: _receivers, message: _msgCtrl.text.trim());
-                  showToast(context, err ?? 'Red packet sent to the room!');
+                  showToast(context, err ?? 'Lucky bag sent to the room!');
                 },
               ),
             ),
           ]),
         ),
         const SizedBox(height: 16),
-        const Text('Red Packets in this room', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        const Text('Lucky Bags in this room', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         const SizedBox(height: 8),
         if (state.redPackets.isEmpty)
-          const Card(child: Padding(padding: EdgeInsets.all(18), child: Center(child: Text('No red packets yet', style: TextStyle(color: AppColors.textMuted)))))
+          const Card(child: Padding(padding: EdgeInsets.all(18), child: Center(child: Text('No lucky bags yet', style: TextStyle(color: AppColors.textMuted)))))
         else
           ...state.redPackets.map((p) => Card(
                 margin: const EdgeInsets.only(bottom: 10),
@@ -96,7 +97,7 @@ class _RedPacketScreenState extends State<RedPacketScreen> {
                     const GlossyIcon(icon: Icons.redeem, size: 46, gradient: AppColors.chestRedGoldGradient),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${p.sender.name} sent a red packet', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                      Text('${p.sender.name} sent a lucky bag', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                       Text('${fmtMoney(p.amount)} coins · ${p.claimedCount}/${p.totalReceivers} claimed${p.message.isNotEmpty ? ' · "${p.message}"' : ''}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     ])),
                     GoldButton(

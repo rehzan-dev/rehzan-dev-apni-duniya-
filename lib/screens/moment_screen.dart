@@ -164,11 +164,10 @@ class _MomentAction extends StatelessWidget {
   }
 }
 
-enum _MomentFilter { all, following, events }
+enum _MomentFilter { recommend, following, nearby }
 
-/// Reusable Moment feed (v1.7.0): the feed body (filter chips,
-/// composer, posts) used both by [MomentScreen] and by the Event
-/// tab's Moment tab. No page header of its own.
+/// Reusable Moment feed (v1.8.0): the feed body (filter chips,
+/// composer, posts) used by [MomentScreen]. No page header of its own.
 class MomentFeed extends StatefulWidget {
   const MomentFeed({super.key});
 
@@ -177,7 +176,7 @@ class MomentFeed extends StatefulWidget {
 }
 
 class _MomentFeedState extends State<MomentFeed> {
-  _MomentFilter _filter = _MomentFilter.all;
+  _MomentFilter _filter = _MomentFilter.recommend;
 
   /// Extra demo posts shown above the user's own moments. Authors come
   /// from [Seed.topUsers]; the list is built once so like state survives
@@ -227,12 +226,19 @@ class _MomentFeedState extends State<MomentFeed> {
   }
 
   /// All posts: demo posts first, then the user's moments from state.
-  /// "Following" shows posts by hosts (the people you follow);
-  /// "All" shows everything.
+  /// "Recommend" shows everything; "Following" shows posts by hosts
+  /// (the people you follow); "Nearby" shows posts by authors from the
+  /// signed-in user's own country.
   List<MomentPost> _visiblePosts(AppState state) {
     final all = [..._demoPosts, ...state.moments];
     if (_filter == _MomentFilter.following) {
       return all.where((p) => p.author.isHost).toList();
+    }
+    if (_filter == _MomentFilter.nearby) {
+      final me = state.currentUser;
+      if (me == null) return all;
+      final nearby = all.where((p) => p.author.countryCode == me.countryCode).toList();
+      return nearby.isEmpty ? all : nearby;
     }
     return all;
   }
@@ -309,14 +315,6 @@ class _MomentFeedState extends State<MomentFeed> {
     );
   }
 
-  IconData _eventIcon(String kind) => switch (kind) {
-        'festival' => Icons.celebration,
-        'cp' => Icons.favorite,
-        'lucky' => Icons.star,
-        'recharge' => Icons.monetization_on,
-        _ => Icons.event,
-      };
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -325,24 +323,22 @@ class _MomentFeedState extends State<MomentFeed> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
         child: Row(children: [
-          _filterChip('All', _MomentFilter.all),
+          _filterChip('Recommend', _MomentFilter.recommend),
           const SizedBox(width: 8),
           _filterChip('Following', _MomentFilter.following),
           const SizedBox(width: 8),
-          _filterChip('Events', _MomentFilter.events),
+          _filterChip('Nearby', _MomentFilter.nearby),
         ]),
       ),
       Expanded(
-        child: _filter == _MomentFilter.events
-            ? _buildEventsList(state)
-            : ListView.builder(
-                padding: const EdgeInsets.all(12),
-                itemCount: posts.length + 1,
-                itemBuilder: (_, i) {
-                  if (i == 0) return _buildComposer(context, state);
-                  return MomentPostCard(post: posts[i - 1]);
-                },
-              ),
+        child: ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: posts.length + 1,
+          itemBuilder: (_, i) {
+            if (i == 0) return _buildComposer(context, state);
+            return MomentPostCard(post: posts[i - 1]);
+          },
+        ),
       ),
     ]);
   }
@@ -359,7 +355,7 @@ class _MomentFeedState extends State<MomentFeed> {
             if (state.currentUser != null) UserAvatar(user: state.currentUser!, size: 40) else const GlossyIcon(icon: Icons.person, size: 40),
             const SizedBox(width: 10),
             const Expanded(
-              child: Text('Share a moment...', style: TextStyle(color: AppColors.textMuted, fontSize: 14.5)),
+              child: Text('Share your moment...', style: TextStyle(color: AppColors.textMuted, fontSize: 14.5)),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -376,33 +372,6 @@ class _MomentFeedState extends State<MomentFeed> {
     );
   }
 
-  Widget _buildEventsList(AppState state) {
-    if (state.events.isEmpty) {
-      return const Center(child: Text('No events right now', style: TextStyle(color: AppColors.textMuted)));
-    }
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: state.events.length,
-      itemBuilder: (_, i) {
-        final e = state.events[i];
-        final daysLeft = e.endsAt.difference(DateTime.now()).inDays;
-        return Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          child: ListTile(
-            leading: GlossyIcon(icon: _eventIcon(e.kind), size: 46, gradient: AppColors.blueGradient),
-            title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text(e.subtitle),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(color: AppColors.gold.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(11)),
-              child: Text(daysLeft <= 0 ? 'Ending soon' : '$daysLeft days left', style: const TextStyle(color: AppColors.goldDark, fontSize: 11, fontWeight: FontWeight.w800)),
-            ),
-            onTap: () => showToast(context, '${e.title} — details coming soon'),
-          ),
-        );
-      },
-    );
-  }
 }
 
 /// Moment tab root (Hoby-style social feed). Tab-root pattern copied from

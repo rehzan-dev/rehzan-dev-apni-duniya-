@@ -93,30 +93,31 @@ class HobyData {
     ('assets/generated/banner_spin.webp', 'Lucky Spin'),
   ];
 
-  /// Room-cover art, one distinct cover per room (v1.7.0 QA fix):
-  /// the old category mapping gave every 'Chat' room the same cover
-  /// (and both 'Music' rooms the same one). Seed rooms are mapped
-  /// explicitly so no two visible cards share an image; any other
-  /// room falls back to a stable hash of its id.
+  /// Room-cover art, one distinct cover per room (v1.7.0 QA fix,
+  /// v1.7.2 rework): plain and framed variants are the SAME scene
+  /// (verified by reading the files), so the old mapping gave only
+  /// 3 distinct scenes for 6 rooms. v1.7.2 adds new scenes
+  /// (gaming / lounge / night / bonfire, plus spare music2) and maps each
+  /// seed room to its own scene, thematically matched; any other room
+  /// falls back to a stable hash of its id. Music & Fun uses the
+  /// bonfire scene — the music2 stage read as a near-duplicate of the
+  /// framed music scene on screen, so it stays only as a pool spare.
   static const Map<String, String> _roomCovers = {
     '2001001': 'assets/generated/cover_music_framed.webp', // Mahwish's Room
     '2001002': 'assets/generated/cover_chat_framed.webp', // Evening Hangout
-    '2001003': 'assets/generated/cover_party_framed.webp', // Gaming Lounge
-    '2001004': 'assets/generated/cover_music.webp', // Music & Fun
-    '2001005': 'assets/generated/cover_party.webp', // Love & Poetry
-    '2001006': 'assets/generated/cover_chat.webp', // Late Night Talks
+    '2001003': 'assets/generated/cover_gaming.webp', // Gaming Lounge
+    '2001004': 'assets/generated/cover_bonfire.webp', // Music & Fun
+    '2001005': 'assets/generated/cover_lounge.webp', // Love & Poetry
+    '2001006': 'assets/generated/cover_night.webp', // Late Night Talks
   };
   static const List<String> _roomCoverPool = [
     'assets/generated/cover_chat_framed.webp',
     'assets/generated/cover_music_framed.webp',
-    'assets/generated/cover_party_framed.webp',
-    'assets/generated/cover_chat.webp',
-    'assets/generated/cover_music.webp',
-    'assets/generated/cover_party.webp',
-    'assets/generated/room_bg.webp',
-    'assets/generated/banner_chest.webp',
-    'assets/generated/banner_spin.webp',
-    'assets/generated/banner_stars.webp',
+    'assets/generated/cover_music2.webp',
+    'assets/generated/cover_bonfire.webp',
+    'assets/generated/cover_gaming.webp',
+    'assets/generated/cover_lounge.webp',
+    'assets/generated/cover_night.webp',
   ];
   static String coverAssetForRoom(String roomId) {
     final fixed = _roomCovers[roomId];

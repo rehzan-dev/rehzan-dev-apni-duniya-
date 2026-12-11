@@ -37,6 +37,10 @@ class VoiceRoomScreen extends StatefulWidget {
 class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   final _chatCtrl = TextEditingController();
   final _micScrollCtrl = ScrollController(); // mic-action row (defect 1)
+  final _giftTabScrollCtrl = ScrollController(); // gift-panel category tabs (v1.7.2 defect 4)
+  bool _micCanScroll = false; // v1.7.2: mic row overflows → chevrons enabled
+  bool _micAtStart = true;
+  bool _micAtEnd = false;
   AppUser? _giftTarget;
   Gift? _animGift;
   bool _showAnim = false;
@@ -52,13 +56,18 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   @override
   void dispose() {
     _chatCtrl.dispose();
+    _micScrollCtrl.removeListener(_updateMicScrollState);
     _micScrollCtrl.dispose();
+    _giftTabScrollCtrl.dispose();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
+    // v1.7.2: keep the mic-row chevrons in sync with the scroll position.
+    _micScrollCtrl.addListener(_updateMicScrollState);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateMicScrollState());
     // Room-enter effect plays once, then hides.
     Future.delayed(const Duration(milliseconds: 2000), () {
       if (mounted) setState(() => _showEnter = false);
@@ -110,6 +119,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               // Header — QA fix (defect 2): title is single-line
               // ellipsis so it never wraps an orphan word onto the ID
               // line; compact icon buttons leave the title room.
+              // v1.7.2 (defect 3): title + ID sit on a dark chip with
+              // white text — dark text on the dark room background
+              // was unreadable.
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
                 child: Row(children: [
@@ -119,10 +131,14 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   }),
                   UserAvatar(user: room.owner, size: 38, showFrame: true),
                   const SizedBox(width: 8),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(room.name, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text('ID: ${room.id} · Lv:${room.level}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
-                  ])),
+                  Expanded(child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(room.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text('ID: ${room.id} · Lv:${room.level}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    ]),
+                  )),
                   IconButton(icon: const Icon(Icons.favorite_border, color: AppColors.pink), tooltip: 'Follow room', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => showToast(context, 'You are now following ${room.name}')),
                   IconButton(icon: const Icon(Icons.share, color: AppColors.deepPurple), padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => showToast(context, 'Room link copied')),
                   IconButton(icon: const Icon(Icons.more_horiz, color: AppColors.deepPurple), tooltip: 'Room menu', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => _roomMenuSheet(context, state)),
@@ -471,21 +487,35 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       );
     }
 
-    // QA fix (defect 1): the row is horizontally scrollable with a
-    // visible scrollbar thumb — every pill stays reachable; nothing
-    // is deleted to make it fit.
+    // v1.7.2 fix (defect 1): the row is horizontally scrollable with
+    // a thick gold scrollbar thumb AND tap-to-scroll chevron buttons
+    // at both edges — every pill stays reachable by tap or drag;
+    // nothing is deleted to make it fit. The 4px default thumb was
+    // invisible on the dark room background, and a mouse-wheel scroll
+    // cannot move a horizontal list, which is why QA saw no scrollbar
+    // and no drag movement; the chevrons remove that dependence.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: Scrollbar(
-        controller: _micScrollCtrl,
-        thumbVisibility: true,
-        thickness: 4,
-        radius: const Radius.circular(2),
-        child: SingleChildScrollView(
-          controller: _micScrollCtrl,
-          scrollDirection: Axis.horizontal,
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Row(children: [
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: Row(children: [
+        _micScrollChevron(Icons.chevron_left, -1),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Theme(
+            data: Theme.of(context).copyWith(
+              scrollbarTheme: ScrollbarThemeData(
+                thumbColor: WidgetStateProperty.all(AppColors.gold),
+              ),
+            ),
+            child: Scrollbar(
+              controller: _micScrollCtrl,
+              thumbVisibility: true,
+              thickness: 6,
+              radius: const Radius.circular(3),
+              child: SingleChildScrollView(
+              controller: _micScrollCtrl,
+              scrollDirection: Axis.horizontal,
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Row(children: [
           pill(Icons.person_add, 'Invite', () => showToast(context, 'Room link copied — share it to invite friends')),
           const SizedBox(width: 8),
           if (mySeat != null)
@@ -520,9 +550,59 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
             pill(Icons.admin_panel_settings, 'Manager', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomManagerScreen())), rose: true),
           ],
           ]),
+            ),
+          ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        _micScrollChevron(Icons.chevron_right, 1),
+      ]),
+    );
+  }
+
+  /// v1.7.2: tap-to-scroll chevron for the mic-action row. Tapping
+  /// moves the row ~220px toward [dir] (-1 left, +1 right); the
+  /// button dims when the row cannot move further that way.
+  Widget _micScrollChevron(IconData icon, int dir) {
+    final atEdge = dir < 0 ? _micAtStart : _micAtEnd;
+    final disabled = !_micCanScroll || atEdge;
+    return Opacity(
+      opacity: disabled ? 0.35 : 1,
+      child: InkWell(
+        onTap: disabled
+            ? null
+            : () {
+                final max = _micScrollCtrl.position.maxScrollExtent;
+                final target = (_micScrollCtrl.offset + dir * 220).clamp(0.0, max);
+                _micScrollCtrl.animateTo(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+              },
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: const BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle),
+          child: Icon(icon, size: 20, color: AppColors.deepPurple),
         ),
       ),
     );
+  }
+
+  /// v1.7.2: tracks whether the mic-action row overflows and where
+  /// it sits, so the chevrons dim at the ends. Called from the
+  /// controller listener and once after first layout.
+  void _updateMicScrollState() {
+    if (!mounted || !_micScrollCtrl.hasClients) return;
+    final max = _micScrollCtrl.position.maxScrollExtent;
+    final off = _micScrollCtrl.position.pixels;
+    final canScroll = max > 0;
+    final atStart = off <= 1;
+    final atEnd = off >= max - 1;
+    if (canScroll != _micCanScroll || atStart != _micAtStart || atEnd != _micAtEnd) {
+      setState(() {
+        _micCanScroll = canScroll;
+        _micAtStart = atStart;
+        _micAtEnd = atEnd;
+      });
+    }
   }
 
   /// Lucky Bag sheet (Hoby-style lv1–lv4) — host drops a coin bag
@@ -1010,10 +1090,30 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
             const SizedBox(height: 6),
             Text('Send Gift to ${_giftTarget?.name ?? 'room'}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
             const SizedBox(height: 10),
-            // Tabs
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: HobyData.giftCategories.keys.map((cat) {
+            // Tabs — v1.7.2 (defect 4): the category strip overflows
+            // on phone width with no scroll affordance, so the last
+            // tab sat cut off at the edge; now a gold scrollbar
+            // thumb shows it scrolls. (The floating promo-cards row
+            // above the mic row measures ~266px and already fits —
+            // no change there; no strip with the QA's labels
+            // "Treasure Chest / Check In / Lucky Spin" exists in
+            // the room — those names are event banners elsewhere.)
+            Theme(
+              data: Theme.of(context).copyWith(
+                scrollbarTheme: ScrollbarThemeData(
+                  thumbColor: WidgetStateProperty.all(AppColors.gold),
+                ),
+              ),
+              child: Scrollbar(
+                controller: _giftTabScrollCtrl,
+                thumbVisibility: true,
+                thickness: 6,
+                radius: const Radius.circular(3),
+                child: SingleChildScrollView(
+                controller: _giftTabScrollCtrl,
+                scrollDirection: Axis.horizontal,
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Row(children: HobyData.giftCategories.keys.map((cat) {
                 final selCat = _giftCategory == cat;
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
@@ -1027,6 +1127,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   ),
                 );
               }).toList()),
+              ),
+              ),
             ),
             const SizedBox(height: 12),
             if (_giftCategory == 'BlindBox') ...[

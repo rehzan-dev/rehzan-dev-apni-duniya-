@@ -93,14 +93,40 @@ class HobyData {
     ('assets/generated/banner_spin.webp', 'Lucky Spin'),
   ];
 
-  /// Room-cover art cycled by room category (v1.7.0 §0.2):
-  /// the FRAMED versions (ornate gold frame baked in), NOT the
-  /// plain covers.
-  static String coverAssetFor(String category) => switch (category) {
-        'Music' => 'assets/generated/cover_music_framed.webp',
-        'Games' => 'assets/generated/cover_party_framed.webp',
-        _ => 'assets/generated/cover_chat_framed.webp',
-      };
+  /// Room-cover art, one distinct cover per room (v1.7.0 QA fix):
+  /// the old category mapping gave every 'Chat' room the same cover
+  /// (and both 'Music' rooms the same one). Seed rooms are mapped
+  /// explicitly so no two visible cards share an image; any other
+  /// room falls back to a stable hash of its id.
+  static const Map<String, String> _roomCovers = {
+    '2001001': 'assets/generated/cover_music_framed.webp', // Mahwish's Room
+    '2001002': 'assets/generated/cover_chat_framed.webp', // Evening Hangout
+    '2001003': 'assets/generated/cover_party_framed.webp', // Gaming Lounge
+    '2001004': 'assets/generated/cover_music.webp', // Music & Fun
+    '2001005': 'assets/generated/cover_party.webp', // Love & Poetry
+    '2001006': 'assets/generated/cover_chat.webp', // Late Night Talks
+  };
+  static const List<String> _roomCoverPool = [
+    'assets/generated/cover_chat_framed.webp',
+    'assets/generated/cover_music_framed.webp',
+    'assets/generated/cover_party_framed.webp',
+    'assets/generated/cover_chat.webp',
+    'assets/generated/cover_music.webp',
+    'assets/generated/cover_party.webp',
+    'assets/generated/room_bg.webp',
+    'assets/generated/banner_chest.webp',
+    'assets/generated/banner_spin.webp',
+    'assets/generated/banner_stars.webp',
+  ];
+  static String coverAssetForRoom(String roomId) {
+    final fixed = _roomCovers[roomId];
+    if (fixed != null) return fixed;
+    var h = 0;
+    for (final c in roomId.codeUnits) {
+      h = (h * 31 + c) % 1000003;
+    }
+    return _roomCoverPool[h % _roomCoverPool.length];
+  }
 
   /// In-room game entries. PLACEHOLDER ONLY — the user instructed that
   /// no games are to be built until the client names them. These entries

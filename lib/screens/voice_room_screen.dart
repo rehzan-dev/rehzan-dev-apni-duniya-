@@ -36,6 +36,7 @@ class VoiceRoomScreen extends StatefulWidget {
 
 class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   final _chatCtrl = TextEditingController();
+  final _micScrollCtrl = ScrollController(); // mic-action row (defect 1)
   AppUser? _giftTarget;
   Gift? _animGift;
   bool _showAnim = false;
@@ -47,6 +48,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   int _giftPage = 0;
   int _giftQty = 1;
   bool _showBackpack = false;
+
+  @override
+  void dispose() {
+    _chatCtrl.dispose();
+    _micScrollCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -99,31 +107,51 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(children: [
-              // Header
+              // Header — QA fix (defect 2): title is single-line
+              // ellipsis so it never wraps an orphan word onto the ID
+              // line; compact icon buttons leave the title room.
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
                 child: Row(children: [
-                  IconButton(icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.deepPurple), tooltip: 'Minimise (room stays live)', onPressed: () {
+                  IconButton(icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.deepPurple), tooltip: 'Minimise (room stays live)', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 22, onPressed: () {
                     state.minimiseRoom();
                     Navigator.pop(context);
                   }),
                   UserAvatar(user: room.owner, size: 38, showFrame: true),
                   const SizedBox(width: 8),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(room.name, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 15), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(room.name, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text('ID: ${room.id} · Lv:${room.level}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
                   ])),
-                  IconButton(icon: const Icon(Icons.favorite_border, color: AppColors.pink), tooltip: 'Follow room', onPressed: () => showToast(context, 'You are now following ${room.name}')),
-                  IconButton(icon: const Icon(Icons.share, color: AppColors.deepPurple), onPressed: () => showToast(context, 'Room link copied')),
-                  IconButton(icon: const Icon(Icons.more_horiz, color: AppColors.deepPurple), tooltip: 'Room menu', onPressed: () => _roomMenuSheet(context, state)),
+                  IconButton(icon: const Icon(Icons.favorite_border, color: AppColors.pink), tooltip: 'Follow room', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => showToast(context, 'You are now following ${room.name}')),
+                  IconButton(icon: const Icon(Icons.share, color: AppColors.deepPurple), padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => showToast(context, 'Room link copied')),
+                  IconButton(icon: const Icon(Icons.more_horiz, color: AppColors.deepPurple), tooltip: 'Room menu', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => _roomMenuSheet(context, state)),
                   if (state.iAmHost)
-                    IconButton(icon: const Icon(Icons.settings, color: AppColors.deepPurple), tooltip: 'Room Settings', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomSettingsScreen()))),
-                  IconButton(icon: const Icon(Icons.call_end, color: Colors.redAccent), tooltip: 'Leave room', onPressed: () async {
+                    IconButton(icon: const Icon(Icons.settings, color: AppColors.deepPurple), tooltip: 'Room Settings', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomSettingsScreen()))),
+                  IconButton(icon: const Icon(Icons.call_end, color: Colors.redAccent), tooltip: 'Leave room', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () async {
                     await state.leaveRoom();
                     if (context.mounted) Navigator.pop(context);
                   }),
                 ]),
               ),
+              // Room-enter effect (Hoby sign_enter SVGA) — QA fix
+              // (defect 5): in-flow compact pill BELOW the header,
+              // auto-hides after ~2s, never covers header or seats.
+              if (_showEnter)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(gradient: AppColors.primaryGradient, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 8, offset: const Offset(0, 3))]),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const SvgaAnim(asset: AnimCatalog.svgaSignEnter, size: 28, fallbackIcon: Icons.auto_awesome, fallbackColor: Colors.white),
+                        const SizedBox(width: 8),
+                        Flexible(child: Text('Welcome to ${room.name}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13), overflow: TextOverflow.ellipsis)),
+                      ]),
+                    ),
+                  ),
+                ),
               // Announcement — lucky-gift broadcast effect (Hoby SVGA,
               // staged) behind the banner.
               Container(
@@ -334,23 +362,26 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               // Unmute / Lock All / Unlock All, above the message bar.
               _micControls(context, state, mySeat),
               // Bottom bar — message input pinned at the very bottom.
+              // QA fix (defect 4): compact icon buttons leave the
+              // input real width, so the placeholder fits whole.
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 12, 12),
+                padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
                 child: Row(children: [
                   if (mySeat != null)
                     IconButton(
                       icon: Icon(mySeat.muted ? Icons.mic_off : Icons.mic, color: mySeat.muted ? Colors.redAccent : AppColors.goldDark),
+                      padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21,
                       onPressed: () => state.toggleSeatMute(mySeat.index),
                     )
                   else
-                    IconButton(icon: const Icon(Icons.mic_none, color: AppColors.textMuted), onPressed: () => showToast(context, 'Tap an empty seat to take the mic')),
-                  IconButton(icon: const Icon(Icons.alternate_email, color: AppColors.purple), tooltip: 'Mention someone', onPressed: () => _mentionPicker(context, state)),
+                    IconButton(icon: const Icon(Icons.mic_none, color: AppColors.textMuted), padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => showToast(context, 'Tap an empty seat to take the mic')),
+                  IconButton(icon: const Icon(Icons.alternate_email, color: AppColors.purple), tooltip: 'Mention someone', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => _mentionPicker(context, state)),
                   Expanded(
                     child: TextField(
                       controller: _chatCtrl,
                       style: const TextStyle(color: AppColors.textDark),
                       decoration: InputDecoration(
-                        hintText: 'Type a message...',
+                        hintText: 'Type a message…',
                         hintStyle: const TextStyle(color: AppColors.textMuted),
                         filled: true, fillColor: Colors.white,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: AppColors.gold.withValues(alpha: 0.6))),
@@ -359,45 +390,26 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       onSubmitted: (_) => _sendChat(state),
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.send, color: AppColors.pink), onPressed: () => _sendChat(state)),
-                  IconButton(icon: const Icon(Icons.emoji_emotions_outlined, color: AppColors.goldDark), tooltip: 'Emoji', onPressed: () => _emojiPickerSheet(context, state)),
+                  IconButton(icon: const Icon(Icons.send, color: AppColors.pink), padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => _sendChat(state)),
+                  IconButton(icon: const Icon(Icons.emoji_emotions_outlined, color: AppColors.goldDark), tooltip: 'Emoji', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => _emojiPickerSheet(context, state)),
                   InkWell(
                     onTap: () => _giftPanel(context, state),
                     child: Container(
-                      padding: const EdgeInsets.all(11),
+                      padding: const EdgeInsets.all(9),
                       decoration: const BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle),
-                      child: const SvgaAnim(asset: AnimCatalog.svgaRoomGiftIcon, size: 24, fallbackIcon: Icons.card_giftcard, fallbackColor: AppColors.deepPurple),
+                      child: const SvgaAnim(asset: AnimCatalog.svgaRoomGiftIcon, size: 22, fallbackIcon: Icons.card_giftcard, fallbackColor: AppColors.deepPurple),
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.grid_view, color: AppColors.deepPurple), tooltip: 'More actions', onPressed: () => _moreActionSheet(context, state)),
+                  IconButton(icon: const Icon(Icons.grid_view, color: AppColors.deepPurple), tooltip: 'More actions', padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21, onPressed: () => _moreActionSheet(context, state)),
                   IconButton(
                     icon: Badge(isLabelVisible: state.unreadNotifications > 0, label: Text('${state.unreadNotifications}'), child: const Icon(Icons.mail_outline, color: AppColors.deepPurple)),
                     tooltip: 'Messages',
+                    padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), iconSize: 21,
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MessageCenterScreen())),
                   ),
                 ]),
               ),
             ]),
-            // Room-enter effect (Hoby sign_enter SVGA, staged; glossy
-            // fallback until the Flutter upgrade enables SVGA playback).
-            // Compact top pill (v1.6.0 fix) — never covers the mic seats.
-            if (_showEnter)
-              Positioned(
-                top: 8, left: 0, right: 0,
-                child: IgnorePointer(
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(gradient: AppColors.primaryGradient, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 8, offset: const Offset(0, 3))]),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const SvgaAnim(asset: AnimCatalog.svgaSignEnter, size: 28, fallbackIcon: Icons.auto_awesome, fallbackColor: Colors.white),
-                        const SizedBox(width: 8),
-                        Text('Welcome to ${room.name}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
             // Gift-send effect — tiered by gift level (Hoby gift_level
             // SVGA, staged) over the lucky-gift PAG (plays natively; the
             // cannon Lottie plays on web as its fallback).
@@ -459,11 +471,21 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       );
     }
 
+    // QA fix (defect 1): the row is horizontally scrollable with a
+    // visible scrollbar thumb — every pill stays reachable; nothing
+    // is deleted to make it fit.
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
+      child: Scrollbar(
+        controller: _micScrollCtrl,
+        thumbVisibility: true,
+        thickness: 4,
+        radius: const Radius.circular(2),
+        child: SingleChildScrollView(
+          controller: _micScrollCtrl,
+          scrollDirection: Axis.horizontal,
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Row(children: [
           pill(Icons.person_add, 'Invite', () => showToast(context, 'Room link copied — share it to invite friends')),
           const SizedBox(width: 8),
           if (mySeat != null)
@@ -497,7 +519,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
             const SizedBox(width: 8),
             pill(Icons.admin_panel_settings, 'Manager', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomManagerScreen())), rose: true),
           ],
-        ]),
+          ]),
+        ),
       ),
     );
   }
@@ -649,13 +672,25 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     ])));
   }
 
+  /// QA fix (defects 3 + 6): seat labels sit on a dark chip with
+  /// white text, so the occupant's name stays readable on the dark
+  /// lantern room background (dark text on dark art was invisible —
+  /// Mic 3 showed only the pink heart + points).
+  Widget _seatLabel(Widget child) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(8)),
+      child: child,
+    );
+  }
+
   Widget _seatWidget(BuildContext context, AppState state, MicSeat seat) {
     Widget inner;
     if (seat.state == SeatState.locked) {
       inner = Column(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, gradient: AppColors.goldGradient, border: Border.all(color: AppColors.goldDark, width: 1.5)), child: const Icon(Icons.lock, color: AppColors.goldText, size: 20)),
         const SizedBox(height: 3),
-        const Text('Locked', style: TextStyle(color: AppColors.textMuted, fontSize: 9.5)),
+        _seatLabel(const Text('Locked', style: TextStyle(color: Colors.white70, fontSize: 9.5))),
       ]);
     } else if (seat.state == SeatState.occupied && seat.user != null) {
       final u = seat.user!;
@@ -663,6 +698,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       // Mic skin (Hoby-style, v1.6.0): the seat frame takes the
       // selected skin colour; the host keeps the gold frame.
       final skinColor = HobyData.micSkins[state.micSkinIndex].$2;
+      // Name is always shown (fallback 'User' if the seed ever
+      // leaves it blank) — defect 3.
+      final displayName = u.name.trim().isEmpty ? 'User' : u.name.trim().split(' ').first;
       inner = Column(mainAxisSize: MainAxisSize.min, children: [
         Stack(clipBehavior: Clip.none, children: [
           if (isHost)
@@ -682,18 +720,20 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           )),
         ]),
         const SizedBox(height: 3),
-        Text(u.name.split(' ').first, style: const TextStyle(color: AppColors.textDark, fontSize: 9.5, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.favorite, size: 9, color: AppColors.pink),
-          const SizedBox(width: 2),
-          Text(formatCount(u.points), style: const TextStyle(color: AppColors.textMuted, fontSize: 9)),
-        ]),
+        _seatLabel(Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(displayName, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.favorite, size: 9, color: AppColors.pink),
+            const SizedBox(width: 2),
+            Text(formatCount(u.points), style: const TextStyle(color: Colors.white70, fontSize: 9)),
+          ]),
+        ])),
       ]);
     } else {
       inner = Column(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.7), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))), child: const Icon(Icons.mic_none, color: AppColors.textMuted, size: 20)),
         const SizedBox(height: 3),
-        Text('Mic ${seat.index + 1}', style: const TextStyle(color: AppColors.textMuted, fontSize: 9.5)),
+        _seatLabel(Text('Mic ${seat.index + 1}', style: const TextStyle(color: Colors.white70, fontSize: 9.5))),
       ]);
     }
     return InkWell(
@@ -910,7 +950,12 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   /// items, balance pill + count selector + gold Send. 8 per page.
   void _giftPanel(BuildContext context, AppState state, {AppUser? target}) {
     _giftTarget = target ?? state.activeRoom!.owner;
-    Gift selected = Seed.gifts.firstWhere((g) => g.id == 'rose');
+    // QA fix (defect 10): NO gift is pre-selected. The old default
+    // ('rose', 10 coins) was not in the visible 'Gift' tab — whose
+    // cheapest gift is 12,949 — so Send showed a wrong price.
+    // Until the user taps a gift, Send says 'Select a gift' and is
+    // disabled; after selection it shows that gift's real price.
+    Gift? selected;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1035,7 +1080,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                 itemCount: gifts.length,
                 itemBuilder: (_, i) {
                   final g = gifts[i];
-                  final sel = selected.id == g.id;
+                  final sel = selected?.id == g.id;
                   return InkWell(
                     onTap: () => setSheet(() => selected = g),
                     child: Container(
@@ -1044,29 +1089,42 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: sel ? AppColors.gold : Colors.white12, width: sel ? 2 : 1),
                       ),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Stack(children: [
-                          if (g.imageAsset != null)
-                            ClipRRect(borderRadius: BorderRadius.circular(8), child: GeneratedImage(asset: g.imageAsset!, width: 52, height: 52, fallbackIcon: giftIcon(g)))
-                          else
-                            GlossyIcon(icon: giftIcon(g), size: 46, gradient: giftGradient(g)),
-                          if (g.isPremium)
-                            Positioned(
-                              top: 0, right: 0,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(8)),
-                                child: const Text('Star', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: AppColors.goldText)),
+                      child: Column(children: [
+                        // QA fix (defect 9): the art fills the whole top
+                        // of the card (cover fit) instead of a small
+                        // 52px square in a mostly empty dark card.
+                        Expanded(
+                          child: Stack(children: [
+                            Positioned.fill(
+                              child: ClipRRect(
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                                child: g.imageAsset != null
+                                    ? GeneratedImage(asset: g.imageAsset!, width: double.infinity, height: double.infinity, fallbackIcon: giftIcon(g))
+                                    : Center(child: GlossyIcon(icon: giftIcon(g), size: 46, gradient: giftGradient(g))),
                               ),
                             ),
-                        ]),
-                        const SizedBox(height: 3),
-                        Text(g.name, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
-                        Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.monetization_on, size: 11, color: AppColors.gold),
-                          const SizedBox(width: 2),
-                          Text(fmtMoney(g.coinPrice), style: const TextStyle(fontSize: 10, color: AppColors.gold, fontWeight: FontWeight.w700)),
-                        ]),
+                            if (g.isPremium)
+                              Positioned(
+                                top: 4, right: 4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                  decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(8)),
+                                  child: const Text('Star', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: AppColors.goldText)),
+                                ),
+                              ),
+                          ]),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+                          child: Column(children: [
+                            Text(g.name, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, maxLines: 1),
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              const Icon(Icons.monetization_on, size: 11, color: AppColors.gold),
+                              const SizedBox(width: 2),
+                              Text(fmtMoney(g.coinPrice), style: const TextStyle(fontSize: 10, color: AppColors.gold, fontWeight: FontWeight.w700)),
+                            ]),
+                          ]),
+                        ),
                       ]),
                     ),
                   );
@@ -1117,22 +1175,30 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: GoldButton(
-                  label: 'Send · ${fmtMoney(selected.coinPrice * _giftQty)} coins',
-                  onPressed: () {
-                    final err = state.sendGift(gift: selected, receiver: _giftTarget!, quantity: _giftQty);
-                    Navigator.pop(ctx);
-                    if (err != null) {
-                      showToast(context, err);
-                    } else {
-                      state.roomChat.add(RoomChatMessage(state.currentUser!, 'sent ${selected.name} x$_giftQty to ${_giftTarget!.name}', isSystem: true, isGift: true));
-                      if (selected.hasFullAnimation) {
-                        setState(() { _animGift = selected; _showAnim = true; });
-                        Future.delayed(const Duration(milliseconds: 1600), () { if (mounted) setState(() => _showAnim = false); });
-                      }
-                      showToast(context, 'Gift sent to ${_giftTarget!.name}');
-                    }
-                  },
+                child: Opacity(
+                  opacity: selected == null ? 0.55 : 1.0,
+                  child: GoldButton(
+                    label: selected == null
+                        ? 'Select a gift'
+                        : 'Send · ${fmtMoney(selected!.coinPrice * _giftQty)} coins',
+                    onPressed: selected == null
+                        ? null
+                        : () {
+                            final gift = selected!;
+                            final err = state.sendGift(gift: gift, receiver: _giftTarget!, quantity: _giftQty);
+                            Navigator.pop(ctx);
+                            if (err != null) {
+                              showToast(context, err);
+                            } else {
+                              state.roomChat.add(RoomChatMessage(state.currentUser!, 'sent ${gift.name} x$_giftQty to ${_giftTarget!.name}', isSystem: true, isGift: true));
+                              if (gift.hasFullAnimation) {
+                                setState(() { _animGift = gift; _showAnim = true; });
+                                Future.delayed(const Duration(milliseconds: 1600), () { if (mounted) setState(() => _showAnim = false); });
+                              }
+                              showToast(context, 'Gift sent to ${_giftTarget!.name}');
+                            }
+                          },
+                  ),
                 ),
               ),
             ]),

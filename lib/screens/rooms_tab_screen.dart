@@ -367,12 +367,12 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Stack(fit: StackFit.expand, children: [
-                GeneratedImage(asset: HobyData.coverAssetFor(room.category), fallbackIcon: Icons.music_note),
+                GeneratedImage(asset: HobyData.coverAssetForRoom(room.id), fallbackIcon: Icons.music_note),
                 Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withValues(alpha: 0.65)]))),
                 Positioned(
                   left: 10, right: 10, bottom: 10,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(room.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5, shadows: [Shadow(color: Colors.black54, blurRadius: 4)]), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(room.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5, shadows: [Shadow(color: Colors.black54, blurRadius: 4)]), maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 5),
                     Row(children: [
                       Container(

@@ -82,7 +82,10 @@ class UserAvatar extends StatelessWidget {
   final AppUser user;
   final double size;
   final bool showFrame;
-  const UserAvatar({super.key, required this.user, this.size = 48, this.showFrame = false});
+  /// v1.9.0 — equipped avatar frame art (Daily Reward / Mall frame),
+  /// drawn around the DP. Null = plain gold ring when [showFrame].
+  final String? frameAsset;
+  const UserAvatar({super.key, required this.user, this.size = 48, this.showFrame = false, this.frameAsset});
 
   @override
   Widget build(BuildContext context) {
@@ -93,16 +96,55 @@ class UserAvatar extends StatelessWidget {
     ];
     final c = colors[user.name.hashCode.abs() % colors.length];
     final initials = user.name.trim().isEmpty ? '?' : user.name.trim().split(' ').map((w) => w[0]).take(2).join();
-    return Container(
-      width: size, height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(colors: [c, c.withValues(alpha: 0.65)]),
-        border: showFrame ? Border.all(color: AppColors.gold, width: 2.5) : null,
-      ),
-      alignment: Alignment.center,
-      child: Text(initials, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * 0.38)),
+    // v1.9.0 — real DP photo when the user picked one.
+    final core = user.photoBytes != null
+        ? ClipOval(child: Image.memory(user.photoBytes!, width: size, height: size, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _initials(c, initials)))
+        : _initials(c, initials);
+    if (frameAsset == null) {
+      return Container(
+        width: size, height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: showFrame ? Border.all(color: AppColors.gold, width: 2.5) : null,
+        ),
+        child: core,
+      );
+    }
+    // Frame art has a transparent centre; DP sits inside it.
+    return SizedBox(
+      width: size * 1.28, height: size * 1.28,
+      child: Stack(alignment: Alignment.center, children: [
+        core,
+        IgnorePointer(child: Image.asset(frameAsset!, width: size * 1.28, height: size * 1.28, fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const SizedBox())),
+      ]),
     );
+  }
+
+  Widget _initials(Color c, String initials) => Container(
+        width: size, height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(colors: [c, c.withValues(alpha: 0.65)]),
+        ),
+        alignment: Alignment.center,
+        child: Text(initials, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * 0.38)),
+      );
+}
+
+/// v1.9.0 — premium generated 3D icon (golden, glossy) with a Material
+/// fallback so the UI never breaks if an asset is missing.
+class AssetIcon extends StatelessWidget {
+  final String asset;
+  final double size;
+  final IconData fallback;
+  const AssetIcon({super.key, required this.asset, this.size = 40, this.fallback = Icons.auto_awesome});
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(asset, width: size, height: size, fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => GlossyIcon(icon: fallback, size: size, gradient: AppColors.goldGradient, color: AppColors.deepPurple));
   }
 }
 

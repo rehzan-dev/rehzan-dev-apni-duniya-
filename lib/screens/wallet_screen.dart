@@ -44,7 +44,7 @@ class _WalletScreenState extends State<WalletScreen> {
 
   Widget _coinsTab(BuildContext context, AppState state) {
     return ListView(padding: const EdgeInsets.all(16), children: [
-      _balanceCard(Icons.monetization_on, AppColors.goldDark, 'Coins', formatCount(state.coins)),
+      _balanceCard('assets/generated/icon_coins.webp', Icons.monetization_on, 'Coins', formatCount(state.coins)),
       const SizedBox(height: 12),
       // First-recharge banner (Hoby bg_top_02 video, looped) on a Hoby
       // red-pink gradient (v1.6.0 fix) — never a black void if the video
@@ -88,7 +88,7 @@ class _WalletScreenState extends State<WalletScreen> {
             child: Container(
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 28),
+                const AssetIcon(asset: 'assets/generated/icon_coins.webp', size: 40, fallback: Icons.monetization_on),
                 Text(fmtMoney(p['coins']!), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                 const Text('coins', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                 const SizedBox(height: 4),
@@ -108,7 +108,7 @@ class _WalletScreenState extends State<WalletScreen> {
 
   Widget _diamondsTab(BuildContext context, AppState state) {
     return ListView(padding: const EdgeInsets.all(16), children: [
-      _balanceCard(Icons.diamond, AppColors.purple, 'Diamonds (earnings)', formatCount(state.diamonds)),
+      _balanceCard('assets/generated/icon_diamond.webp', Icons.diamond, 'Diamonds (earnings)', formatCount(state.diamonds)),
       const SizedBox(height: 18),
       Row(children: [
         const Expanded(child: Text('My Earnings', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
@@ -116,7 +116,7 @@ class _WalletScreenState extends State<WalletScreen> {
       ]),
       const SizedBox(height: 6),
       Card(child: ListTile(
-        leading: const Icon(Icons.diamond, color: AppColors.purple),
+        leading: const AssetIcon(asset: 'assets/generated/icon_diamond.webp', size: 40, fallback: Icons.diamond),
         title: Text('${formatCount(state.diamonds)} diamonds available'),
         subtitle: const Text('Withdrawals go to JazzCash / EasyPaisa / bank after admin approval. Minimum limit is set by admin.'),
       )),
@@ -127,13 +127,13 @@ class _WalletScreenState extends State<WalletScreen> {
     ]);
   }
 
-  Widget _balanceCard(IconData icon, Color color, String label, String value) {
+  Widget _balanceCard(String asset, IconData icon, String label, String value) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-        Row(children: [Icon(icon, color: color, size: 22), Text(' $value', style: const TextStyle(color: AppColors.textDark, fontSize: 22, fontWeight: FontWeight.w800))]),
+        Row(children: [AssetIcon(asset: asset, size: 44, fallback: icon), const SizedBox(width: 8), Text(value, style: const TextStyle(color: AppColors.textDark, fontSize: 26, fontWeight: FontWeight.w900))]),
       ]),
     );
   }

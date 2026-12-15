@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
@@ -52,11 +53,20 @@ class _AgencyView extends StatelessWidget {
       title: 'Agency Center',
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Agency identity
+        // v1.9.0 — agency ID copy actually copies (client).
         Card(child: ListTile(
-          leading: const CircleAvatar(backgroundColor: AppColors.purple, child: Icon(Icons.nightlight_round, color: Colors.white)),
+          leading: const AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 44, fallback: Icons.apartment),
           title: Text(agency.name, style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text('Members: ${agency.hosts.length + 3}  ·  Agency ID: ${agency.id}'),
-          trailing: const Icon(Icons.copy, size: 17, color: AppColors.textMuted),
+          trailing: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(8)),
+            child: const Icon(Icons.copy, size: 15, color: AppColors.goldText),
+          ),
+          onTap: () async {
+            await Clipboard.setData(ClipboardData(text: agency.id));
+            if (context.mounted) showToast(context, 'Agency ID copied: ${agency.id}');
+          },
         )),
         const SizedBox(height: 12),
         // Total Agency Target
@@ -138,7 +148,7 @@ class _AgencyView extends StatelessWidget {
         Card(child: ListTile(
           leading: const Icon(Icons.payments, color: AppColors.goldDark),
           title: const Text('Salary System — official Salary Sheet'),
-          subtitle: const Text('Salary pool = 0.5% of the monthly target value, paid in USD (1 USD = 280 PKR). Host 90% / Agent 10%.'),
+          subtitle: const Text('Official sheet (2026-12-13): 20 tiers, Exchange 20%, 1 USD = 280 PKR. Agency owner sees the full sheet.'),
           trailing: const Icon(Icons.arrow_forward_ios, size: 15, color: AppColors.textMuted),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen())),
         )),
@@ -233,8 +243,7 @@ class _AgencyView extends StatelessWidget {
 /// room opens its Room Rewards screen.
 class _RoomRewardsSection extends StatelessWidget {
   final Agency agency;
-  final String? onlyHostId;
-  const _RoomRewardsSection({required this.agency, this.onlyHostId});
+  const _RoomRewardsSection({required this.agency});
 
   @override
   Widget build(BuildContext context) {
@@ -242,7 +251,6 @@ class _RoomRewardsSection extends StatelessWidget {
     final hostIds = agency.hosts.map((h) => h.host.id).toSet();
     final rooms = state.allRooms.where((r) {
       if (!hostIds.contains(r.owner.id)) return false;
-      if (onlyHostId != null && r.owner.id != onlyHostId) return false;
       return true;
     }).toList();
     if (rooms.isEmpty) return const SizedBox.shrink();
@@ -256,7 +264,7 @@ class _RoomRewardsSection extends StatelessWidget {
           Row(children: [
             const Icon(Icons.card_giftcard, color: AppColors.goldDark),
             const SizedBox(width: 8),
-            Expanded(child: Text(onlyHostId == null ? 'Agency total claimed this week' : 'Total claimed this week', style: const TextStyle(fontWeight: FontWeight.w700))),
+            const Expanded(child: Text('Agency total claimed this week', style: TextStyle(fontWeight: FontWeight.w700))),
             Text('${fmtMoney(totalClaimed)} coins', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark)),
           ]),
           const SizedBox(height: 4),
@@ -311,9 +319,18 @@ class _HostView extends StatelessWidget {
         const Text('Your Joined Agency', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 8),
         Card(child: ListTile(
-          leading: const CircleAvatar(backgroundColor: AppColors.skyBlue, child: Icon(Icons.apartment, color: Colors.white)),
+          leading: const AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 44, fallback: Icons.apartment),
           title: Text(agency.name, style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text('Members: ${agency.hosts.length + 3}  ·  Agency ID: ${agency.id}'),
+          trailing: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(8)),
+            child: const Icon(Icons.copy, size: 15, color: AppColors.goldText),
+          ),
+          onTap: () async {
+            await Clipboard.setData(ClipboardData(text: agency.id));
+            if (context.mounted) showToast(context, 'Agency ID copied: ${agency.id}');
+          },
         )),
         const SizedBox(height: 12),
         Card(child: Padding(
@@ -339,19 +356,8 @@ class _HostView extends StatelessWidget {
           ]),
         )),
         const SizedBox(height: 12),
-        Card(child: Column(children: [
-          const ListTile(
-            leading: Icon(Icons.mic, color: AppColors.purple),
-            title: Text('Host Data Center', style: TextStyle(fontWeight: FontWeight.w800)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.bar_chart, color: AppColors.goldDark),
-            title: const Text('Open Host Data', style: TextStyle(fontWeight: FontWeight.w700)),
-            trailing: const Icon(Icons.chevron_right, size: 19, color: AppColors.textMuted),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _HostDataCenterScreen(rec: rec))),
-          ),
-        ])),
-        const SizedBox(height: 12),
+        // v1.9.0 (client) — Host Data Center + Room Rewards removed
+        // from the Host Dashboard (incl. the Mahwish's Room row).
         const Card(child: ListTile(
           leading: Icon(Icons.lock, color: AppColors.purple),
           title: Text('Your data is private'),
@@ -363,16 +369,17 @@ class _HostView extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Your Salary (official Salary Sheet)', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text('Gifts this month: ${fmtPkr(pkrFromCoins(rec.giftsReceived))} PKR value · Points earned: ${formatCount(rec.salaryCoins)}'),
+            // v1.9.0 (client) — host sees ONLY target + host salary.
+            // Exchange/agent/total are agency-owner data, never shown
+            // to the host.
+            Text('Target achieved: ${fmtPkr(pkrFromCoins(rec.giftsReceived))} PKR'),
             const SizedBox(height: 4),
-            Text('Host salary (90%): ${fmtUsd(hostSalaryUsdFor(pkrFromCoins(rec.giftsReceived)))}   ·   Agent (10%): ${fmtUsd(agentSalaryUsdFor(pkrFromCoins(rec.giftsReceived)))}',
-                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.goldDark)),
+            Text('Host Salary: ${fmtUsd(hostSalaryUsdFor(pkrFromCoins(rec.giftsReceived)))}',
+                style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.goldDark, fontSize: 16)),
             const SizedBox(height: 10),
-            GoldButton(label: 'View Salary Sheet', icon: Icons.receipt_long, compact: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen()))),
+            GoldButton(label: 'View Salary Sheet', icon: Icons.receipt_long, compact: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen(hostOnly: true)))),
           ]),
         )),
-        const SizedBox(height: 12),
-        _RoomRewardsSection(agency: agency, onlyHostId: rec.host.id),
       ]),
     );
   }
@@ -383,91 +390,6 @@ class _HostView extends StatelessWidget {
       const SizedBox(height: 3),
       Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.deepPurple)),
     ]);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Host Data Center (demo §6.10.1)
-// ---------------------------------------------------------------------------
-class _HostDataCenterScreen extends StatelessWidget {
-  final HostRecord rec;
-  const _HostDataCenterScreen({required this.rec});
-
-  @override
-  Widget build(BuildContext context) {
-    final gold = goldLevelFor(rec.giftsReceived);
-    return GradientScaffold(
-      title: 'Data Center',
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Row(children: [
-          const Text('Time', style: TextStyle(fontWeight: FontWeight.w700)),
-          const Spacer(),
-          Text('${DateTime.now().month.toString().padLeft(2, '0')}/01/${DateTime.now().year}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.goldDark)),
-          const Icon(Icons.calendar_month, size: 19, color: AppColors.textMuted),
-        ]),
-        const SizedBox(height: 12),
-        const Row(children: [
-          Icon(Icons.mic, color: AppColors.purple, size: 20),
-          SizedBox(width: 8),
-          Text('Data Details', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        ]),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(14)),
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            _bigStat('Total live time', '${rec.hoursLive.toStringAsFixed(1)}h'),
-            _bigStat('≥ 2 hours', '${(rec.hoursLive / 6.6).floor()} days'),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: _tile(fmtUsd(gold.salaryUsd), 'Total Salary')),
-          const SizedBox(width: 8),
-          Expanded(child: _tile(fmtUsd(gold.salaryUsd), 'Gold Salary')),
-          const SizedBox(width: 8),
-          Expanded(child: _tile('0', 'Diamond Salary')),
-        ]),
-        const SizedBox(height: 8),
-        _tile('0', 'Withdrawn Salary'),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: _tile('Lv${gold.level}', 'Coins Salary Level')),
-          const SizedBox(width: 8),
-          Expanded(child: _tile(fmtMoney(rec.giftsReceived), 'Received Coins')),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: _tile('Lv0', 'Diamond Salary Level')),
-          const SizedBox(width: 8),
-          Expanded(child: _tile('0', 'Clear Diamond Count')),
-        ]),
-        const SizedBox(height: 14),
-        GoldButton(label: 'View Gold Salary Levels', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GoldSalaryScreen()))),
-        const SizedBox(height: 10),
-        GoldButton(label: 'Living Record', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _HostLivingRecordScreen(rec: rec)))),
-      ]),
-    );
-  }
-
-  Widget _bigStat(String label, String value) {
-    return Column(children: [
-      Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.deepPurple)),
-      const SizedBox(height: 3),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: AppColors.deepPurple)),
-    ]);
-  }
-
-  Widget _tile(String value, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 6),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withValues(alpha: 0.1))),
-      child: Column(children: [
-        FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-        const SizedBox(height: 2),
-        Text(label, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
-      ]),
-    );
   }
 }
 

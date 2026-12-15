@@ -35,7 +35,7 @@ class TaskCenterScreen extends StatelessWidget {
                   child: Text('Streak: ${state.signInStreak} day${state.signInStreak == 1 ? '' : 's'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: AppColors.deepPurple))),
             ]),
             const SizedBox(height: 4),
-            const Text('Sign in 7 days to get a surprise — Day 7 is the biggest reward.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            const Text('Weekly Sign-in: coins on Days 1/3/5/7, beautiful frames on Days 2/4/6.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
             const SizedBox(height: 12),
             Row(children: [
               for (int i = 0; i < 7; i++)
@@ -59,7 +59,7 @@ class TaskCenterScreen extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.all(14),
                           child: Column(children: [
-                            Text('Daily reward claimed: +$reward coins!', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                            Text(reward.isFrame ? 'Daily reward claimed: ${reward.frameName} — in My Pocket!' : 'Daily reward claimed: +${reward.coins} coins!', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
                             const SizedBox(height: 10),
                             GoldButton(label: 'Awesome', onPressed: () => Navigator.pop(ctx)),
                           ]),
@@ -110,9 +110,9 @@ class TaskCenterScreen extends StatelessWidget {
   }
 
   Widget _dayBox(BuildContext context, AppState state, int day) {
-    final claimed = state.signInStreak >= day;
-    final isToday = state.signInStreak + 1 == day && !state.signedInToday;
-    final reward = HobyData.signInRewards[day - 1];
+    final claimed = state.signedInToday ? state.signInStreak >= day : day < state.nextSignInDay;
+    final isToday = !state.signedInToday && state.nextSignInDay == day;
+    final reward = HobyData.signInRewardDays[day - 1];
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
@@ -123,10 +123,13 @@ class TaskCenterScreen extends StatelessWidget {
         border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
       ),
       child: Column(children: [
-        Icon(day == 7 ? Icons.card_giftcard : Icons.monetization_on, size: 17, color: claimed ? AppColors.deepPurple : (isToday ? Colors.white : AppColors.goldDark)),
+        if (reward.isFrame)
+          AssetIcon(asset: reward.frameAsset!, size: 30, fallback: Icons.crop_square)
+        else
+          const AssetIcon(asset: 'assets/generated/icon_coins.webp', size: 30, fallback: Icons.monetization_on),
         const SizedBox(height: 3),
         Text('Day $day', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: isToday ? Colors.white : AppColors.textDark)),
-        Text('+$reward', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: isToday ? Colors.white : AppColors.textMuted)),
+        Text(reward.isFrame ? 'Frame' : '+${reward.coins}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: isToday ? Colors.white : AppColors.textMuted)),
       ]),
     );
   }

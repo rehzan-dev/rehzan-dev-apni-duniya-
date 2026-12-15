@@ -2,6 +2,7 @@
 // These mirror the backend collections (users, rooms, gifts, ledger, ...)
 // defined in the App Structure document, so the local data layer can be
 // swapped for the live API without changing the screens.
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 class AppUser {
@@ -23,6 +24,7 @@ class AppUser {
   int following;
   int followers;
   String agencyName; // agency the user joined, or '—' when none
+  Uint8List? photoBytes; // v1.9.0 — DP picked by the user (gallery)
 
   AppUser({
     required this.id,
@@ -43,6 +45,7 @@ class AppUser {
     this.following = 0,
     this.followers = 0,
     this.agencyName = '—',
+    this.photoBytes,
   });
 }
 
@@ -70,6 +73,7 @@ class Room {
   String announcement;
   int level; // room level (demo)
   int totalCoins; // room total coins (demo)
+  Uint8List? photoBytes; // v1.9.0 — room DP picked by the owner
 
   Room({
     required this.id,

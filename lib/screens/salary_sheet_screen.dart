@@ -1,18 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/popups.dart';
 import '../data/salary.dart';
 
-/// Official Salary Sheet screen — the client's confirmed 20-tier table
-/// (Target / Exchange / Agent Salary / Host Salary / Total Salary).
+/// Official Salary Sheet — client's NEW sheet (2026-12-13, v1.9.0),
+/// 20 tiers with printed values verbatim. Visibility (client):
+/// agency owner sees the FULL sheet incl. exchange; a host sees ONLY
+/// target + host salary — never the whole data.
 class SalarySheetScreen extends StatelessWidget {
-  const SalarySheetScreen({super.key});
+  final bool hostOnly;
+  const SalarySheetScreen({super.key, this.hostOnly = false});
 
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
       title: 'Salary Sheet',
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        // Official sheet visual, exactly as the client sent it
+        // (agency owner only — it contains exchange/agent data).
+        if (!hostOnly) ...[
+          Container(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.gold, width: 2)),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: const GeneratedImage(
+                  asset: 'assets/generated/salary_sheet.webp',
+                  width: double.infinity, height: 200, fallbackIcon: Icons.receipt_long),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(16)),
@@ -23,8 +42,13 @@ class SalarySheetScreen extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 10),
-        const Text('Exchange = 20% of target (points) · Salary pool = 0.5% of target · Host 90% / Agent 10%',
-            textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+        Text(
+          hostOnly
+              ? 'Your target and host salary for every tier. Salary is paid for the target you achieve.'
+              : 'Exchange = 20% of target · Host Salary + Agent Salary & Commission = Total Salary',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+        ),
         const SizedBox(height: 14),
         Container(
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
@@ -34,24 +58,29 @@ class SalarySheetScreen extends StatelessWidget {
               headingRowColor: WidgetStateProperty.all(AppColors.pink),
               headingTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
               dataTextStyle: const TextStyle(fontSize: 12, color: AppColors.textDark),
-              columnSpacing: 18,
-              columns: const [
-                DataColumn(label: Text('No.')),
-                DataColumn(label: Text('Target (PKR)')),
-                DataColumn(label: Text('Exchange (PKR)')),
-                DataColumn(label: Text('Agent Salary (USD)')),
-                DataColumn(label: Text('Host Salary (USD)')),
-                DataColumn(label: Text('Total Salary (USD)')),
+              columnSpacing: 16,
+              columns: [
+                const DataColumn(label: Text('No.')),
+                const DataColumn(label: Text('Target (PKR)')),
+                if (!hostOnly) const DataColumn(label: Text('Exchange (PKR)')),
+                if (!hostOnly) const DataColumn(label: Text('Exchange (USD)')),
+                const DataColumn(label: Text('Host Salary (USD)')),
+                if (!hostOnly) const DataColumn(label: Text('Agent Salary & Commission (USD)')),
+                if (!hostOnly) const DataColumn(label: Text('Total Salary (USD)')),
               ],
               rows: [
                 for (var i = 0; i < salaryTiers.length; i++)
                   DataRow(cells: [
                     DataCell(Text('${i + 1}')),
                     DataCell(Text(fmtPkr(salaryTiers[i].targetPkr))),
-                    DataCell(Text(fmtPkr(salaryTiers[i].exchangePkr))),
-                    DataCell(Text(fmtUsd(salaryTiers[i].agentUsd))),
-                    DataCell(Text(fmtUsd(salaryTiers[i].hostUsd))),
-                    DataCell(Text(fmtUsd(salaryTiers[i].totalUsd), style: const TextStyle(fontWeight: FontWeight.w800))),
+                    if (!hostOnly) DataCell(Text(fmtPkr(salaryTiers[i].exchangePkr))),
+                    if (!hostOnly) DataCell(Text(fmtUsd(salaryTiers[i].exchangeUsd))),
+                    DataCell(Text(fmtUsd(salaryTiers[i].hostUsd),
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark))),
+                    if (!hostOnly) DataCell(Text(fmtUsd(salaryTiers[i].agentUsd))),
+                    if (!hostOnly)
+                      DataCell(Text(fmtUsd(salaryTiers[i].totalUsd),
+                          style: const TextStyle(fontWeight: FontWeight.w800))),
                   ]),
               ],
             ),
@@ -61,7 +90,7 @@ class SalarySheetScreen extends StatelessWidget {
         const Card(child: ListTile(
           leading: Icon(Icons.favorite, color: AppColors.pink),
           title: Text('Play · Earn · Grow'),
-          subtitle: Text('Complete your monthly target to unlock your salary tier. Salary is shared between the host (90%) and the agent (10%).'),
+          subtitle: Text('Complete your monthly target to unlock your salary tier. Grow Together, Earn Together — Our Success, Our Pride.'),
         )),
       ]),
     );

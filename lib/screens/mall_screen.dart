@@ -32,7 +32,7 @@ class _MallScreenState extends State<MallScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(16)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.monetization_on, size: 16, color: AppColors.deepPurple),
+              const AssetIcon(asset: 'assets/generated/icon_coins.webp', size: 22, fallback: Icons.monetization_on),
               const SizedBox(width: 4),
               Text(fmtMoney(state.coins), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.deepPurple)),
               const Icon(Icons.add, size: 15, color: AppColors.deepPurple),
@@ -162,7 +162,7 @@ class _MallScreenState extends State<MallScreen> {
             Text(item.name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
             const SizedBox(height: 4),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 16),
+              const AssetIcon(asset: 'assets/generated/icon_coins.webp', size: 22, fallback: Icons.monetization_on),
               const SizedBox(width: 4),
               Text(fmtMoney(item.price), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark)),
             ]),

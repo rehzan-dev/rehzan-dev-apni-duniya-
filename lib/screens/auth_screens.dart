@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
@@ -7,6 +8,7 @@ import '../data/seed.dart';
 import '../data/animation_catalog.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import '../services/photo_picker.dart';
 import '../main.dart';
 
 /// Sign-in screen: Google + Mobile number (Structure Module A).
@@ -24,31 +26,22 @@ class SignInScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 18, 24, 12),
               child: Column(
                 children: [
-                  // Original logo (client's own artwork). The file itself
-                  // was trimmed of its plain cream band at the bottom, so
-                  // no pale strip shows below the logo.
-                  // v1.8.0 QA fix — the logo MUST have an explicit height:
-                  // with width only, the Image laid out at height 0 inside
-                  // this unbounded-height Column (widget test: 250x0 after
-                  // pumpAndSettle) and rendered as blank white space on
-                  // the login screen. 1330x1360 at width 250 => height 256.
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: Image.asset('assets/images/login_logo.jpg', width: 250, height: 256, fit: BoxFit.cover),
-                  ),
-                  const SizedBox(height: 4),
-                  // ... with the girls directly beneath it, as in the demo.
-                  // The whole girls image is shown (no widget cropping):
-                  // the file itself was trimmed of the "Earning App" sliver
-                  // at the top and the mock "Sign in with Google" pill at
-                  // the bottom, so all heads and bodies show and there is
-                  // no whitish band. The strip has no background of its
-                  // own — the pastel page gradient shows through.
-                  // v1.8.0 QA fix — explicit height, same zero-height cause
-                  // as the logo: 432x212 at width 290 => height 142.
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Image.asset('assets/images/login_girls.png', width: 290, height: 142, fit: BoxFit.fitWidth),
+                  // v1.9.0 (client 2026-12-13) — ONE combined logo image
+                  // (AD crown + girls + "Live Chat & Voice Room / Our
+                  // Success - Our Pride / Earning App"), exactly as sent.
+                  // The separate logo + girls strip are gone. Explicit
+                  // height (v1.8.0 zero-height lesson): 1280x1215 art at
+                  // width 300 => height 285.
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: AppColors.gold, width: 2),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 12, offset: const Offset(0, 5))],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset('assets/generated/apni_duniya_logo.webp', width: 300, height: 285, fit: BoxFit.cover),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   // v1.8.0 — matches the client's login screenshot:
@@ -217,29 +210,56 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
   }
 
   Future<void> _pickCountry() async {
+    // v1.9.0 — ALL countries with search (client: tapping Pakistan
+    // must show overall countries).
     final picked = await showModalBottomSheet<Country>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false, initialChildSize: 0.7,
-        builder: (_, controller) => Column(children: [
-          const Padding(padding: EdgeInsets.all(16), child: Text('Select Country', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-          Expanded(child: ListView.builder(
-            controller: controller,
-            itemCount: Seed.countries.length,
-            itemBuilder: (_, i) {
-              final c = Seed.countries[i];
-              return ListTile(
-                leading: CountryBadge(code: c.code),
-                title: Text(c.name),
-                trailing: Text(c.dial),
-                onTap: () => Navigator.pop(ctx, c),
-              );
-            },
-          )),
-        ]),
-      ),
+      builder: (ctx) {
+        var query = '';
+        return StatefulBuilder(builder: (ctx, setSheet) {
+          final list = Seed.countries.where((c) =>
+              query.isEmpty ||
+              c.name.toLowerCase().contains(query) ||
+              c.code.toLowerCase() == query ||
+              c.dial.contains(query)).toList();
+          return DraggableScrollableSheet(
+            expand: false, initialChildSize: 0.85, maxChildSize: 0.95,
+            builder: (_, controller) => Column(children: [
+              const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Text('Select Country', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  autofocus: false,
+                  decoration: const InputDecoration(
+                    hintText: 'Search country or dial code',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (v) => setSheet(() => query = v.trim().toLowerCase()),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(child: list.isEmpty
+                  ? const Center(child: Text('No country found', style: TextStyle(color: AppColors.textMuted)))
+                  : ListView.builder(
+                      controller: controller,
+                      itemCount: list.length,
+                      itemBuilder: (_, i) {
+                        final c = list[i];
+                        return ListTile(
+                          leading: CountryBadge(code: c.code),
+                          title: Text(c.name, style: TextStyle(fontWeight: c.code == _country.code ? FontWeight.w800 : FontWeight.w500)),
+                          trailing: Text(c.dial, style: const TextStyle(color: AppColors.textMuted)),
+                          onTap: () => Navigator.pop(ctx, c),
+                        );
+                      },
+                    )),
+            ]),
+          );
+        });
+      },
     );
     if (picked != null) setState(() => _country = picked);
   }
@@ -257,6 +277,7 @@ class OtpScreen extends StatefulWidget {
 
 class _OtpScreenState extends State<OtpScreen> {
   final List<TextEditingController> _boxes = List.generate(6, (_) => TextEditingController());
+  final List<FocusNode> _focus = List.generate(6, (_) => FocusNode());
   int _seconds = 60;
   Timer? _timer;
 
@@ -284,6 +305,9 @@ class _OtpScreenState extends State<OtpScreen> {
     for (final b in _boxes) {
       b.dispose();
     }
+    for (final f in _focus) {
+      f.dispose();
+    }
     super.dispose();
   }
 
@@ -304,20 +328,53 @@ class _OtpScreenState extends State<OtpScreen> {
           Text('Enter the 6-digit code sent to ${widget.country.dial} $_displayNumber',
               style: const TextStyle(color: AppColors.textMuted)),
           const SizedBox(height: 20),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(6, (i) {
-            return SizedBox(
-              width: 48, height: 56,
-              child: TextField(
-                controller: _boxes[i],
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                maxLength: 1,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                decoration: const InputDecoration(counterText: ''),
-                onChanged: (v) {
-                  if (v.isNotEmpty && i < 5) FocusScope.of(context).nextFocus();
-                  if (v.isEmpty && i > 0) FocusScope.of(context).previousFocus();
-                },
+          // v1.9.0 — digits fully clear: flexible boxes, zero content
+          // padding (the theme's 16px padding clipped the digit),
+          // focus moves forward/back, paste fills all boxes.
+          Row(children: List.generate(6, (i) {
+            return Expanded(
+              child: Container(
+                margin: EdgeInsets.only(right: i < 5 ? 8 : 0),
+                height: 60,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.gold, width: 1.6),
+                ),
+                child: TextField(
+                  controller: _boxes[i],
+                  focusNode: _focus[i],
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  maxLength: 6,
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.textDark),
+                  decoration: const InputDecoration(
+                    counterText: '',
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(vertical: 14),
+                    isDense: true,
+                  ),
+                  onChanged: (v) {
+                    final digits = v.replaceAll(RegExp(r'\D'), '');
+                    if (digits.length > 1) {
+                      // Paste / autofill: spread across the boxes.
+                      for (var j = 0; j < 6; j++) {
+                        _boxes[j].text = j < digits.length ? digits[j] : '';
+                      }
+                      final next = digits.length >= 6 ? 5 : digits.length;
+                      _focus[next].requestFocus();
+                      setState(() {});
+                      return;
+                    }
+                    _boxes[i].text = digits;
+                    _boxes[i].selection = TextSelection.collapsed(offset: digits.length);
+                    if (digits.isNotEmpty && i < 5) _focus[i + 1].requestFocus();
+                    if (digits.isEmpty && i > 0) _focus[i - 1].requestFocus();
+                    setState(() {});
+                  },
+                ),
               ),
             );
           })),
@@ -360,6 +417,7 @@ class ProfileSetupScreen extends StatefulWidget {
 class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _name = TextEditingController();
   String _gender = 'Male';
+  Uint8List? _photo;
 
   @override
   Widget build(BuildContext context) {
@@ -370,9 +428,34 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(children: [
-            const CircleAvatar(radius: 44, backgroundColor: AppColors.purple, child: Icon(Icons.add_a_photo, color: Colors.white, size: 30)),
+            // v1.9.0 — camera/DP actually works: tap picks a photo.
+            InkWell(
+              onTap: () async {
+                final bytes = await pickPhotoBytes();
+                if (bytes != null && mounted) setState(() => _photo = bytes);
+              },
+              child: Stack(children: [
+                if (_photo != null)
+                  ClipOval(child: Image.memory(_photo!, width: 96, height: 96, fit: BoxFit.cover))
+                else
+                  Container(
+                    width: 96, height: 96,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.purpleGradient),
+                    alignment: Alignment.center,
+                    child: const AssetIcon(asset: 'assets/generated/icon_camera.webp', size: 54, fallback: Icons.add_a_photo),
+                  ),
+                Positioned(
+                  right: 0, bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                    child: const Icon(Icons.camera_alt, size: 16, color: AppColors.goldText),
+                  ),
+                ),
+              ]),
+            ),
             const SizedBox(height: 8),
-            const Text('Add Profile Photo', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            Text(_photo == null ? 'Add Profile Photo' : 'Tap to change photo', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
             const SizedBox(height: 20),
             TextField(controller: _name, decoration: const InputDecoration(hintText: 'Your name', prefixIcon: Icon(Icons.person))),
             const SizedBox(height: 14),
@@ -399,7 +482,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     showToast(context, 'Please enter your name');
                     return;
                   }
-                  await context.read<AppState>().signIn(name: _name.text.trim(), countryName: widget.country.name, countryCode: widget.country.code);
+                  await context.read<AppState>().signIn(name: _name.text.trim(), countryName: widget.country.name, countryCode: widget.country.code, photoBytes: _photo);
                   if (context.mounted) {
                     Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
                   }

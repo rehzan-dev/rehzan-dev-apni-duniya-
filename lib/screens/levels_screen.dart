@@ -27,8 +27,13 @@ class _LevelsScreenState extends State<LevelsScreen> {
     final me = state.currentUser;
     if (me == null) return const SizedBox();
     final level = _wealth ? me.wealthLevel : me.charmLevel;
-    // Demo: Lv.1 needs 53,990 Exp (Wealth) / 53,988 Exp (Charm) from Lv.0.
-    final need = _wealth ? 53990 : 53988;
+    // v1.9.0 — BOTH Wealth and Charm show level + label + the
+    // quantity needed for the next level (client: Charm was missing).
+    // Threshold quantities are demo/sample until the client confirms
+    // the exact numbers he said he would tell.
+    final label = _wealth ? 'Wealth' : 'Charm';
+    final nextLevel = level >= 100 ? 100 : level + 1;
+    final needQty = (_wealth ? 53990 : 53988) * nextLevel;
     final progress = (level / 100).clamp(0, 1).toDouble();
     // v1.8.0 — Wealth darker (deep purple), Charm lighter (pink).
     final accent = _wealth ? AppColors.deepPurple : AppColors.pink;
@@ -54,12 +59,15 @@ class _LevelsScreenState extends State<LevelsScreen> {
             const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaBankTop1, size: 120, fallbackIcon: null)),
             Column(children: [
             Row(children: [
-              UserAvatar(user: me, size: 56, showFrame: true),
+              UserAvatar(user: me, size: 56, showFrame: true, frameAsset: state.equippedFrameAsset),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(me.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AppColors.pink)),
                 const SizedBox(height: 3),
-                Text('Need $need Exp to Lv.1', style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                Text('$label Lv.$level', style: TextStyle(color: accent, fontSize: 13, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 2),
+                Text(level >= 100 ? 'Maximum level reached' : 'Need ${fmtMoney(needQty)} ${_wealth ? 'coins sent' : 'coins received'} to reach Lv.$nextLevel',
+                    style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
               ])),
               LevelChip(level: level),
             ]),
@@ -104,7 +112,8 @@ class _LevelsScreenState extends State<LevelsScreen> {
           ]),
         ),
         const SizedBox(height: 12),
-        const Center(child: Icon(Icons.workspace_premium, color: AppColors.goldDark, size: 26)),
+        const Center(child: Text('Level quantities are sample values — final numbers to be confirmed.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 11.5))),
       ]),
     );
   }
@@ -116,7 +125,12 @@ class _LevelsScreenState extends State<LevelsScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(gradient: selected ? (wealth ? const LinearGradient(colors: [Color(0xFF472AB5), Color(0xFF6750A4)]) : AppColors.pinkGradient) : null, borderRadius: BorderRadius.circular(22)),
-        child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.textMuted)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AssetIcon(asset: wealth ? 'assets/generated/icon_wealth.webp' : 'assets/generated/icon_charm.webp',
+              size: 26, fallback: wealth ? Icons.workspace_premium : Icons.favorite),
+          const SizedBox(width: 6),
+          Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.textMuted)),
+        ]),
       ),
     );
   }

@@ -22,11 +22,21 @@ class FamilyScreen extends StatefulWidget {
 
 class _FamilyScreenState extends State<FamilyScreen> {
   late int _tab; // 0 Create Family, 1 Join Family, 2 Total Families
+  // v1.9.0 — controllers live in State so typed text survives rebuilds.
+  final _nameCtrl = TextEditingController();
+  final _contributeCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _tab = widget.initialTab.clamp(0, 2);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _contributeCtrl.dispose();
+    super.dispose();
   }
 
   @override
@@ -37,20 +47,23 @@ class _FamilyScreenState extends State<FamilyScreen> {
       // Family background effect (Hoby familyBg SVGA, staged).
       body: Stack(children: [
         const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaFamilyBg, size: 200, fallbackIcon: null)),
-        Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-            child: Wrap(spacing: 8, runSpacing: 8, children: [
-              _tabChip(0, 'Create Family'),
-              _tabChip(1, 'Join Family'),
-              _tabChip(2, 'Total Families'),
-            ]),
-          ),
-          Expanded(child: [
-            _createFamilyTab(context, state),
-            _familiesTab(context, state),
-            _totalFamiliesTab(context, state),
-          ][_tab]),
+        // v1.9.0 layout (client): (1) Create/Join/Total options,
+        // (2) BELOW them the Top 1/2/3 table, (3) below that the
+        // create form / join tables / total list for the tapped option.
+        ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            _tabChip(0, 'Create Family'),
+            _tabChip(1, 'Join Family'),
+            _tabChip(2, 'Total Families'),
+          ]),
+          const SizedBox(height: 14),
+          _topFamiliesTable(context, state),
+          const SizedBox(height: 16),
+          ...[
+            _createFamilySection(context, state),
+            _joinFamilySection(context, state),
+            _totalFamiliesSection(context, state),
+          ][_tab],
         ]),
       ]),
     );
@@ -75,10 +88,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
 
   /// v1.8.0 — Create Family (first option): name the family, create it,
   /// and become its owner and first member.
-  Widget _createFamilyTab(BuildContext context, AppState state) {
-    final ctrl = TextEditingController();
+  List<Widget> _createFamilySection(BuildContext context, AppState state) {
+    final ctrl = _nameCtrl;
     final fam = state.myFamily;
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return [
       const Text('Create Family', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
       const SizedBox(height: 4),
       const Text('Start your own family — you become its owner and first member.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
@@ -106,13 +119,13 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ]),
         ),
       ],
-    ]);
+    ];
   }
 
-  Widget _familiesTab(BuildContext context, AppState state) {
+  List<Widget> _joinFamilySection(BuildContext context, AppState state) {
     final fam = state.myFamily;
-    final ctrl = TextEditingController();
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    final ctrl = _contributeCtrl;
+    return [
       if (fam != null) ...[
         const Text('My Family', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         const SizedBox(height: 8),
@@ -190,7 +203,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ),
         );
       }),
-    ]);
+    ];
   }
 
   Widget _ruleChip(String label) {
@@ -218,10 +231,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
 
   /// v1.8.0 — Total Families: ALL family names, Top 1 / 2 / 3 on top
   /// (gold / silver / bronze), the rest sequence-wise below.
-  Widget _totalFamiliesTab(BuildContext context, AppState state) {
+  List<Widget> _totalFamiliesSection(BuildContext context, AppState state) {
     final fams = List<Family>.of(state.demoFamilies)..sort((a, b) => b.monthlyContribution.compareTo(a.monthlyContribution));
     final medalColors = [AppColors.gold, const Color(0xFFBDBDBD), const Color(0xFFBCAAA4)];
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return [
       Row(children: [
         const Text('Total Families', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         const Spacer(),
@@ -251,7 +264,54 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ),
         );
       }),
-    ]);
+    ];
+  }
+
+  /// Top 1/2/3 families table (v1.9.0) — always below the options.
+  Widget _topFamiliesTable(BuildContext context, AppState state) {
+    final fams = List<Family>.of(state.demoFamilies)
+      ..sort((a, b) => b.monthlyContribution.compareTo(a.monthlyContribution));
+    final top = fams.take(3).toList();
+    final medals = [AppColors.gold, const Color(0xFFBDBDBD), const Color(0xFFBCAAA4)];
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFFFFF6D8), Color(0xFFF6D58A)]),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.goldDark, width: 1.6),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          AssetIcon(asset: 'assets/generated/icon_family.webp', size: 34, fallback: Icons.family_restroom),
+          SizedBox(width: 8),
+          Text('Top Families', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+        ]),
+        const SizedBox(height: 10),
+        for (var i = 0; i < top.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(children: [
+              CircleAvatar(
+                radius: 17,
+                backgroundColor: medals[i],
+                child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.goldText)),
+              ),
+              const SizedBox(width: 10),
+              UserAvatar(user: top[i].owner, size: 36, showFrame: i == 0),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Top ${i + 1} · ${top[i].name}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                    overflow: TextOverflow.ellipsis),
+                Text('${top[i].members.length} members · Owner: ${top[i].owner.name}',
+                    style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+              ])),
+              Text('${formatCount(top[i].monthlyContribution)} coins',
+                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.goldDark, fontSize: 12.5)),
+            ]),
+          ),
+      ]),
+    );
   }
 }
 

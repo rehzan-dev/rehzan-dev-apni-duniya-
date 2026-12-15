@@ -4,6 +4,8 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import '../data/seed.dart';
+import '../services/photo_picker.dart';
 
 /// Profile Settings (demo §6.1): photo, nickname (max 30), gender,
 /// birthday, country, bio — Save writes to AppState.
@@ -21,14 +23,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   late Country _country;
   bool _inited = false;
 
-  static const _countries = <Country>[
-    Country('Pakistan', 'PK', '+92'), Country('India', 'IN', '+91'),
-    Country('United States', 'US', '+1'), Country('United Kingdom', 'GB', '+44'),
-    Country('United Arab Emirates', 'AE', '+971'), Country('Saudi Arabia', 'SA', '+966'),
-    Country('Bangladesh', 'BD', '+880'), Country('Turkey', 'TR', '+90'),
-    Country('Canada', 'CA', '+1'), Country('Australia', 'AU', '+61'),
-    Country('Other', 'OT', '+'),
-  ];
+  // v1.9.0 — same full country list as sign-in.
+  static const _countries = Seed.countries;
 
   @override
   void didChangeDependencies() {
@@ -59,20 +55,27 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     return GradientScaffold(
       title: 'Profile setting',
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Center(child: Stack(children: [
-          UserAvatar(user: me, size: 96, showFrame: true),
-          Positioned(
-            right: 0, bottom: 0,
-            child: InkWell(
-              onTap: () => showToast(context, 'Photo upload connects to storage in the production build'),
+        // v1.9.0 — DP camera actually picks and saves the photo.
+        Center(child: InkWell(
+          onTap: () async {
+            final bytes = await pickPhotoBytes();
+            if (bytes != null) {
+              await state.setProfilePhoto(bytes);
+              if (context.mounted) showToast(context, 'Profile photo updated');
+            }
+          },
+          child: Stack(children: [
+            UserAvatar(user: me, size: 96, showFrame: true, frameAsset: state.equippedFrameAsset),
+            Positioned(
+              right: 0, bottom: 0,
               child: Container(
                 padding: const EdgeInsets.all(7),
-                decoration: const BoxDecoration(color: AppColors.purple, shape: BoxShape.circle),
-                child: const Icon(Icons.photo_camera, color: Colors.white, size: 16),
+                decoration: BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                child: const Icon(Icons.photo_camera, color: AppColors.goldText, size: 16),
               ),
             ),
-          ),
-        ])),
+          ]),
+        )),
         const SizedBox(height: 18),
         _label('Nickname'),
         TextField(

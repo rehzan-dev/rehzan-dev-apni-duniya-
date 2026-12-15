@@ -130,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   border: Border.all(color: AppColors.gold.withValues(alpha: 0.7)),
                                 ),
                                 alignment: Alignment.center,
-                                child: Image.asset('assets/images/login_logo.jpg', height: 190, fit: BoxFit.contain),
+                                child: Image.asset('assets/generated/apni_duniya_logo.webp', height: 190, fit: BoxFit.contain),
                               ),
                             ),
                             const SizedBox(height: 12),

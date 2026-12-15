@@ -30,9 +30,11 @@ class GeneratedImage extends StatelessWidget {
   }
 }
 
-/// Daily Rewards popup (v1.7.0): 7 day cells with the sign-in rewards
-/// from HobyData, gold Sign in button claims via the existing daily
-/// sign-in state. Shown once per launch if not claimed today.
+/// Daily Rewards popup — v1.9.0 golden "Weekly Sign-in" (client
+/// 2026-12-13 + reference image): Day 1 = 100 coins, Day 2 = frame,
+/// Day 3 = 200, Day 4 = frame, Day 5 = 300, Day 6 = frame,
+/// Day 7 = 500 coins (reference; to confirm). Frame rewards land in
+/// My Pocket and can be equipped. Shown once per launch if unclaimed.
 class DailyRewardsPopup extends StatelessWidget {
   const DailyRewardsPopup({super.key});
 
@@ -40,65 +42,59 @@ class DailyRewardsPopup extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final claimed = state.signedInToday;
-    final streak = state.signInStreak;
+    final nextDay = state.nextSignInDay;
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(26),
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFFFFF8E1), Color(0xFFF7E7B8)],
+                colors: [Color(0xFFFFF6D8), Color(0xFFF6D58A), Color(0xFFFFF1C4)],
               ),
-              border: Border.all(color: AppColors.gold, width: 2),
+              border: Border.all(color: AppColors.goldDark, width: 2.5),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 18, offset: const Offset(0, 8))],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const ClipRRect(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-                  child: GeneratedImage(asset: 'assets/generated/daily_rewards_bg.webp', width: double.infinity, height: 120, fallbackIcon: Icons.calendar_month),
+                // Mascot + title
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: Row(children: [
+                    const AssetIcon(asset: 'assets/generated/weekly_mascot.webp', size: 92, fallback: Icons.emoji_events),
+                    const SizedBox(width: 8),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                        decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.white, width: 1.5)),
+                        child: const Text('Weekly Sign-in', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.goldText)),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text('Sign in every day — coins and beautiful frames are waiting!',
+                          style: TextStyle(color: Color(0xFF7A5510), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    ])),
+                  ]),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
                   child: Column(
                     children: [
-                      const Text('Daily Rewards', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.goldDark)),
-                      const SizedBox(height: 4),
-                      const Text('Sign in every day to claim your reward', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: List.generate(7, (i) {
-                          final day = i + 1;
-                          final done = claimed && day <= streak;
-                          final today = !claimed && day == streak + 1;
-                          return Expanded(
-                            child: Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                color: done || today ? AppColors.gold.withValues(alpha: 0.3) : Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: today ? AppColors.goldDark : AppColors.divider),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text('0$day', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-                                  const SizedBox(height: 3),
-                                  Icon(done ? Icons.check_circle : Icons.monetization_on, size: 18, color: done ? AppColors.success : AppColors.goldDark),
-                                  const SizedBox(height: 2),
-                                  Text('${HobyData.signInRewards[i]}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
-                                ],
-                              ),
-                            ),
-                          );
-                        }),
-                      ),
+                      // Days 1-4
+                      Row(children: [for (var i = 0; i < 4; i++) Expanded(child: _dayCell(state, i, claimed, nextDay))]),
+                      const SizedBox(height: 8),
+                      // Days 5-7 (Day 7 wider, the big reward)
+                      Row(children: [
+                        Expanded(child: _dayCell(state, 4, claimed, nextDay)),
+                        Expanded(child: _dayCell(state, 5, claimed, nextDay)),
+                        Expanded(flex: 2, child: _dayCell(state, 6, claimed, nextDay)),
+                      ]),
                       const SizedBox(height: 14),
                       SizedBox(
                         width: double.infinity,
@@ -110,7 +106,11 @@ class DailyRewardsPopup extends StatelessWidget {
                               : () {
                                   final reward = state.claimDailyReward();
                                   Navigator.pop(context);
-                                  showToast(context, reward == null ? 'Already claimed today' : 'Daily reward claimed: $reward coins');
+                                  showToast(context, reward == null
+                                      ? 'Already claimed today'
+                                      : reward.isFrame
+                                          ? 'Daily reward claimed: ${reward.frameName} — find it in My Pocket'
+                                          : 'Daily reward claimed: ${reward.coins} coins');
                                 },
                         ),
                       ),
@@ -132,6 +132,41 @@ class DailyRewardsPopup extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dayCell(AppState state, int i, bool claimed, int nextDay) {
+    final day = i + 1;
+    final reward = HobyData.signInRewardDays[i];
+    final done = claimed ? day <= state.signInStreak : day < nextDay;
+    final today = !claimed && day == nextDay;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+      decoration: BoxDecoration(
+        gradient: today
+            ? AppColors.goldGradient
+            : LinearGradient(colors: [Colors.white.withValues(alpha: 0.95), const Color(0xFFFFF3D6)]),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: today ? AppColors.goldDark : AppColors.gold, width: today ? 2 : 1.2),
+      ),
+      child: Column(
+        children: [
+          Text('${day}Day', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5,
+              color: today ? AppColors.goldText : AppColors.goldDark)),
+          const SizedBox(height: 4),
+          if (reward.isFrame)
+            AssetIcon(asset: reward.frameAsset!, size: 40, fallback: Icons.crop_square)
+          else
+            const AssetIcon(asset: 'assets/generated/icon_coins.webp', size: 40, fallback: Icons.monetization_on),
+          const SizedBox(height: 3),
+          Text(reward.isFrame ? 'Frame' : '${reward.coins}',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800,
+                  color: today ? AppColors.goldText : AppColors.textDark)),
+          if (done)
+            const Icon(Icons.check_circle, size: 15, color: AppColors.success),
         ],
       ),
     );

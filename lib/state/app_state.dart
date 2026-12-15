@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,9 +19,8 @@ class AppState extends ChangeNotifier {
   // ---- Client-confirmed configuration (Coin Sheet + Salary Sheet, 2026-12-04) ----
   static const int usdRatePkr = 280; // 1 USD = 280 PKR
   static const double exchangeRate = 0.20; // gift value -> host points ("Exchange" on the Salary Sheet)
-  static const double salaryPoolRate = 0.005; // monthly salary pool = 0.5% of target value
-  static const double hostSalaryShare = 0.90; // Host 90%
-  static const double agentSalaryShare = 0.10; // Agent (agency) 10%
+  // v1.9.0 — salary amounts come from the client's new sheet tiers
+  // (lib/data/salary.dart, printed values verbatim).
 
   final VoiceService voice = LocalVoiceService();
 
@@ -72,6 +72,147 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('pk_manager', v);
     notifyListeners();
+  }
+
+  // ---- Coin Seller role (v1.9.0, client 2026-12-14) ----
+  // The Manager / Coin Seller / Agency options show ONLY to users who
+  // achieve the role / are officially permitted — never to ordinary
+  // users. Until the backend assigns roles, Settings Demo switches
+  // simulate the official permission (same pattern as PK Manager).
+  bool isCoinSeller = false;
+
+  Future<void> setCoinSeller(bool v) async {
+    isCoinSeller = v;
+    if (currentUser != null) currentUser!.isCoinSeller = v;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('coin_seller', v);
+    notifyListeners();
+  }
+
+  /// Agency option visibility: agency owners and joined hosts only.
+  bool get canSeeAgency =>
+      currentUser != null && (currentUser!.isAgencyOwner || joinedAgencyId != null);
+
+  // ---- Joined agency (v1.9.0 Your Agency Room) ----
+  // Demo: the signed-in host persona has joined Mahwish Agency, so the
+  // Your Agency Room card has a real destination. Joining another
+  // agency (Me → Join Agency → Apply) updates this and persists.
+  String? joinedAgencyId = 'AG-501';
+  String joinedAgencyName = 'Mahwish Agency';
+
+  Future<void> joinAgency(String id, String name) async {
+    joinedAgencyId = id;
+    joinedAgencyName = name;
+    if (currentUser != null) {
+      currentUser!.agencyId = id;
+      currentUser!.agencyName = name;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('joined_agency_id', id);
+    await prefs.setString('joined_agency_name', name);
+    notifyListeners();
+  }
+
+  /// The joined agency's room (agency owner's room in the demo data).
+  Room? get agencyRoom {
+    final agency = myAgency;
+    if (agency == null) return null;
+    return allRooms.where((r) => r.owner.id == agency.owner.id).firstOrNull ??
+        allRooms.firstOrNull;
+  }
+
+  // ---- Own room (v1.9.0 Mine card) ----
+  String? myRoomId;
+  Room? get myRoom => myRoomId == null
+      ? allRooms.where((r) => r.owner.id == currentUser?.id).firstOrNull
+      : allRooms.where((r) => r.id == myRoomId).firstOrNull;
+
+  Future<void> renameMyRoom(String name) async {
+    final room = myRoom;
+    if (room == null || name.trim().isEmpty) return;
+    room.name = name.trim();
+    await _persistMyRoom();
+    notifyListeners();
+  }
+
+  Future<void> setMyRoomPhoto(Uint8List bytes) async {
+    final room = myRoom;
+    if (room == null) return;
+    room.photoBytes = bytes;
+    await _persistMyRoom();
+    notifyListeners();
+  }
+
+  Future<void> _persistMyRoom() async {
+    final room = myRoom;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('my_room_id', room?.id ?? '');
+    await prefs.setString('my_room_name', room?.name ?? '');
+    await prefs.setString('my_room_category', room?.category ?? 'Chat');
+    await prefs.setString('my_room_photo',
+        room?.photoBytes == null ? '' : base64Encode(room!.photoBytes!));
+  }
+
+  // ---- Profile photo (v1.9.0 DP) ----
+  Future<void> setProfilePhoto(Uint8List bytes) async {
+    if (currentUser == null) return;
+    currentUser!.photoBytes = bytes;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_photo', base64Encode(bytes));
+    notifyListeners();
+  }
+
+  // ---- Equipped avatar frame (v1.9.0 Daily Reward / Mall frames) ----
+  String? equippedFrameAsset;
+  String? equippedFrameName;
+
+  Future<void> equipFrame(String? name, String? asset) async {
+    equippedFrameName = name;
+    equippedFrameAsset = asset;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('equipped_frame_name', name ?? '');
+    await prefs.setString('equipped_frame_asset', asset ?? '');
+    notifyListeners();
+  }
+
+  // ---- Coin Seller dashboard data (v1.9.0) ----
+  // Demo ledger for the seller persona; reference-image numbers are
+  // sample data, so these start from the sample and every transfer /
+  // top-up the seller makes is recorded here for real.
+  int sellerBalance = 100000;
+  int sellerTotalPurchase = 230000;
+  int sellerTotalSell = 130000;
+  int sellerTotalIncome = 19500;
+  final List<({DateTime time, String userId, int coins})> sellerTransfers = [];
+
+  String? sellerTransfer(String userId, int amount) {
+    if (userId.trim().isEmpty) return 'Enter the user ID.';
+    if (amount <= 0) return 'Enter a valid coin amount.';
+    if (amount > sellerBalance) return 'Not enough balance.';
+    sellerBalance -= amount;
+    sellerTotalSell += amount;
+    sellerTransfers.insert(0, (time: DateTime.now(), userId: userId.trim(), coins: amount));
+    _persistSeller();
+    notifyListeners();
+    return null;
+  }
+
+  void sellerTopUp(int amount) {
+    if (amount <= 0) return;
+    sellerBalance += amount;
+    sellerTotalPurchase += amount;
+    _persistSeller();
+    notifyListeners();
+  }
+
+  Future<void> _persistSeller() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('seller_balance', sellerBalance);
+    await prefs.setInt('seller_purchase', sellerTotalPurchase);
+    await prefs.setInt('seller_sell', sellerTotalSell);
+    await prefs.setInt('seller_income', sellerTotalIncome);
+    await prefs.setStringList('seller_transfers',
+        sellerTransfers.map((t) => '${t.time.toIso8601String()}|${t.userId}|${t.coins}').toList());
   }
 
   // ---- Manager: banned IDs (blacklist) ----
@@ -190,6 +331,57 @@ class AppState extends ChangeNotifier {
     }
     await _restoreHobyPhase1(prefs);
     isPkManager = prefs.getBool('pk_manager') ?? false;
+    isCoinSeller = prefs.getBool('coin_seller') ?? false;
+    if (currentUser != null) {
+      currentUser!.isCoinSeller = isCoinSeller;
+      final photo = prefs.getString('user_photo') ?? '';
+      if (photo.isNotEmpty) {
+        try { currentUser!.photoBytes = base64Decode(photo); } catch (_) {}
+      }
+      final jaId = prefs.getString('joined_agency_id');
+      if (jaId != null && jaId.isNotEmpty) {
+        joinedAgencyId = jaId;
+        joinedAgencyName = prefs.getString('joined_agency_name') ?? joinedAgencyName;
+        currentUser!.agencyId = joinedAgencyId;
+        currentUser!.agencyName = joinedAgencyName;
+      }
+      // Restore own room (v1.9.0) so Mine card title/DP survive restart.
+      final mrName = prefs.getString('my_room_name') ?? '';
+      if (mrName.isNotEmpty) {
+        final room = Room(
+          id: prefs.getString('my_room_id') ?? '2001999',
+          name: mrName, owner: currentUser!,
+          category: prefs.getString('my_room_category') ?? 'Chat',
+          countryName: currentUser!.countryName, online: 1, seatCount: 30,
+        );
+        final rp = prefs.getString('my_room_photo') ?? '';
+        if (rp.isNotEmpty) {
+          try { room.photoBytes = base64Decode(rp); } catch (_) {}
+        }
+        allRooms.insert(0, room);
+        myRoomId = room.id;
+      }
+      final efName = prefs.getString('equipped_frame_name') ?? '';
+      final efAsset = prefs.getString('equipped_frame_asset') ?? '';
+      if (efName.isNotEmpty && efAsset.isNotEmpty) {
+        equippedFrameName = efName;
+        equippedFrameAsset = efAsset;
+      }
+    }
+    sellerBalance = prefs.getInt('seller_balance') ?? sellerBalance;
+    sellerTotalPurchase = prefs.getInt('seller_purchase') ?? sellerTotalPurchase;
+    sellerTotalSell = prefs.getInt('seller_sell') ?? sellerTotalSell;
+    sellerTotalIncome = prefs.getInt('seller_income') ?? sellerTotalIncome;
+    sellerTransfers
+      ..clear()
+      ..addAll((prefs.getStringList('seller_transfers') ?? <String>[]).map((raw) {
+        final parts = raw.split('|');
+        return (
+          time: DateTime.tryParse(parts[0]) ?? DateTime.now(),
+          userId: parts.length > 1 ? parts[1] : '',
+          coins: parts.length > 2 ? int.tryParse(parts[2]) ?? 0 : 0,
+        );
+      }));
     _bannedUserIds
       ..clear()
       ..addAll(prefs.getStringList('banned_users') ?? <String>[]);
@@ -200,11 +392,12 @@ class AppState extends ChangeNotifier {
     await _restorePocketRewards(prefs);
   }
 
-  Future<void> signIn({required String name, String countryName = 'Pakistan', String countryCode = 'PK'}) async {
+  Future<void> signIn({required String name, String countryName = 'Pakistan', String countryCode = 'PK', Uint8List? photoBytes}) async {
     final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999).toString();
     currentUser = AppUser(
       id: id, name: name, avatarSeed: name, countryName: countryName, countryCode: countryCode,
       level: 1, points: 0, isHost: true, isAgencyOwner: true, charmLevel: 5, wealthLevel: 5,
+      photoBytes: photoBytes,
     );
     coins = 1250; // welcome balance so first-run flows (gifts/recharge) work
     diamonds = 0;
@@ -212,6 +405,7 @@ class AppState extends ChangeNotifier {
     _addLedger(LedgerType.bonus, coinsDelta: 1250, note: 'Welcome bonus');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_name', name);
+    if (photoBytes != null) await prefs.setString('user_photo', base64Encode(photoBytes));
     await prefs.setString('user_id', id);
     await _persistWallet(prefs);
     notifyListeners();
@@ -1092,9 +1286,24 @@ class AppState extends ChangeNotifier {
     return lastSignInDate!.year == now.year && lastSignInDate!.month == now.month && lastSignInDate!.day == now.day;
   }
 
-  /// Claim today's daily reward. Returns the coins rewarded, or null
-  /// if already claimed today. Streak resets if a day is missed.
-  int? claimDailyReward() {
+  /// Which Weekly Sign-in day today will claim (1-7), using the same
+  /// gap logic as claiming — so the popup highlights the right cell
+  /// even after a missed day (v1.9.0).
+  int get nextSignInDay {
+    if (signedInToday) return signInStreak == 0 ? 1 : signInStreak;
+    if (lastSignInDate == null) return 1;
+    final now = DateTime.now();
+    final gap = DateTime(now.year, now.month, now.day)
+        .difference(DateTime(lastSignInDate!.year, lastSignInDate!.month, lastSignInDate!.day))
+        .inDays;
+    if (gap != 1) return 1;
+    return signInStreak >= 7 ? 1 : signInStreak + 1;
+  }
+
+  /// Claim today's daily reward (v1.9.0: coins or a frame). Returns
+  /// the reward, or null if already claimed today. Frame rewards land
+  /// in My Pocket (ownedMallItems) and can be equipped from there.
+  SignInReward? claimDailyReward() {
     if (signedInToday) return null;
     final now = DateTime.now();
     if (lastSignInDate != null) {
@@ -1105,9 +1314,15 @@ class AppState extends ChangeNotifier {
     }
     if (signInStreak > 7) signInStreak = 1;
     lastSignInDate = now;
-    final reward = HobyData.signInRewards[signInStreak - 1];
-    coins += reward;
-    _addLedger(LedgerType.bonus, coinsDelta: reward, note: 'Daily sign-in reward — Day $signInStreak');
+    final reward = HobyData.signInRewardDays[signInStreak - 1];
+    if (reward.isFrame) {
+      final entry = 'Frame: ${reward.frameName}';
+      if (!ownedMallItems.contains(entry)) ownedMallItems.insert(0, entry);
+      _addLedger(LedgerType.bonus, coinsDelta: 0, note: 'Daily sign-in reward — Day $signInStreak: ${reward.frameName}');
+    } else {
+      coins += reward.coins;
+      _addLedger(LedgerType.bonus, coinsDelta: reward.coins, note: 'Daily sign-in reward — Day $signInStreak');
+    }
     _persistWallet();
     _persistHobyPhase1();
     notifyListeners();
@@ -1229,12 +1444,23 @@ class AppState extends ChangeNotifier {
   Future<void> createRoom({required String name, String category = 'Chat'}) async {
     final me = currentUser;
     if (me == null) return;
-    final room = Room(
-      id: '2001${100 + allRooms.length}',
-      name: name, owner: me, category: category,
-      countryName: me.countryName, online: 1, seatCount: 30,
-    );
-    allRooms.insert(0, room);
+    // v1.9.0 — one own room: creating again renames/re-categorises it
+    // (the Mine card title follows immediately) instead of stacking
+    // duplicate rooms. Persisted so it survives restart.
+    var room = myRoom;
+    if (room == null) {
+      room = Room(
+        id: '2001${100 + allRooms.length}',
+        name: name, owner: me, category: category,
+        countryName: me.countryName, online: 1, seatCount: 30,
+      );
+      allRooms.insert(0, room);
+      myRoomId = room.id;
+    } else {
+      room.name = name;
+      room.category = category;
+    }
+    await _persistMyRoom();
     // v1.8.0 — creating a room earns the Room Legend badge.
     _awardBadge('Room Legend');
     await enterRoom(room);

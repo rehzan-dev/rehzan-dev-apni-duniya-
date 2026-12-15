@@ -52,9 +52,22 @@ class HobyData {
         DailyTask(id: 't6', title: 'Chat in a room', description: 'Send 5 messages in a voice room', rewardCoins: 100),
       ];
 
-  /// 7-day Daily Rewards sign-in amounts (demo values).
-  /// Day 7 is the "surprise" — the biggest reward.
-  static const List<int> signInRewards = [100, 150, 200, 250, 300, 500, 1000];
+  /// 7-day Daily Rewards (v1.9.0, client 2026-12-13): Day 1 = 100
+  /// coins, Day 2 = frame, Day 3 = 200, Day 4 = frame, Day 5 = 300,
+  /// Day 6 = frame. Day 7 was not spoken — 500 coins from the
+  /// client's Weekly Sign-in reference image [unclear — to confirm].
+  static const List<SignInReward> signInRewardDays = [
+    SignInReward.coins(100),
+    SignInReward.frame('Hearts Frame', 'assets/generated/frame_hearts.webp'),
+    SignInReward.coins(200),
+    SignInReward.frame('Blue Royal Frame', 'assets/generated/frame_blue.webp'),
+    SignInReward.coins(300),
+    SignInReward.frame('Royal Crown Frame', 'assets/generated/frame_royal.webp'),
+    SignInReward.coins(500),
+  ];
+
+  /// Coin amounts only (0 on frame days) — kept for older callers.
+  static const List<int> signInRewards = [100, 0, 200, 0, 300, 0, 500];
 
   /// Blind-box (gacha) collectibles. Rarity weights are demo values.
   static const List<BlindBoxItem> blindBoxItems = [
@@ -115,6 +128,10 @@ class HobyData {
   /// client banners already carry their own names/text, so no label is
   /// overlaid on them; the generated banners get the title in code.
   static const List<PopularBanner> popularBanners = [
+    // v1.9.0 (client): Apni Duniya logo FIRST in the strip, then Coin
+    // Seller, Asia Official, PK Manager, top users. The salary sheet
+    // must never be in this carousel.
+    PopularBanner('assets/generated/apni_duniya_logo.webp', 'Apni Duniya', 'Live Chat & Voice Room', 'logo', '', false),
     PopularBanner('assets/generated/banner_mehwish_coins.webp', 'Mehwish — Coin Seller', 'Coin packages · 1 USD = 280 PKR', 'coins', '', false),
     PopularBanner('assets/generated/banner_asia.webp', 'Asia Faisal', 'Asia Official · Play · Earn · Grow', 'asia', '', false),
     PopularBanner('assets/generated/banner_ali_pk.webp', 'Mr. Ali — PK Manager', 'Apni Duniya Live Chat & Voice Room', 'pk', '', false),
@@ -208,4 +225,16 @@ class HobyData {
   /// 100 coins = 10 rubies, 10 rubies = 90 coins (small fee, as a demo).
   static const int coinsPerRubyPack = 100;
   static const int rubiesPerPack = 10;
+}
+
+
+/// One day of the Weekly Sign-in (v1.9.0): either coins or a frame.
+class SignInReward {
+  final int coins;
+  final String? frameName;
+  final String? frameAsset;
+  const SignInReward.coins(this.coins) : frameName = null, frameAsset = null;
+  const SignInReward.frame(this.frameName, this.frameAsset) : coins = 0;
+  bool get isFrame => frameName != null;
+  String get label => isFrame ? frameName! : '$coins Coins';
 }

@@ -99,16 +99,9 @@ class HonorScreen extends StatelessWidget {
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: equipped ? AppColors.goldDark : AppColors.gold.withValues(alpha: 0.55), width: equipped ? 2.5 : 1)),
       padding: const EdgeInsets.all(8),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Container(
-          width: small ? 44 : 56, height: small ? 44 : 56,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(colors: b.colors),
-            border: Border.all(color: AppColors.gold, width: 2),
-            boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 5, offset: Offset(0, 2))],
-          ),
-          child: Icon(b.icon, color: Colors.white, size: small ? 22 : 28),
-        ),
+        // v1.9.0 — professional premium shield badges (client:
+        // simple demo-looking badges must go).
+        AssetIcon(asset: b.asset, size: small ? 58 : 74, fallback: b.icon),
         const SizedBox(height: 7),
         Container(
           width: double.infinity,

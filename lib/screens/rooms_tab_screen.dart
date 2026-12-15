@@ -12,7 +12,8 @@ import '../widgets/popups.dart';
 import 'voice_room_screen.dart';
 import 'search_screen.dart';
 import 'events_screen.dart';
-import 'wallet_screen.dart';
+import 'rankings_screen.dart';
+import '../services/photo_picker.dart';
 import 'family_screen.dart';
 import 'vip_screen.dart';
 import 'manager_screen.dart';
@@ -47,8 +48,13 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   @override
   void initState() {
     super.initState();
+    _startBannerTimer();
+  }
+
+  void _startBannerTimer() {
+    _bannerTimer?.cancel();
     _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted) return;
+      if (!mounted || _tab != 1 || !_bannerCtrl.hasClients) return;
       final next = (_bannerIndex + 1) % HobyData.popularBanners.length;
       _bannerCtrl.animateToPage(next, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
     });
@@ -98,10 +104,12 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                 tooltip: 'Search',
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
               ),
+              // v1.9.0 — "+" enters MY OWN room (client: three separate
+              // functions). No own room yet -> create dialog.
               IconButton(
                 icon: const Icon(Icons.add_circle, color: AppColors.pink, size: 28),
-                tooltip: 'Create Room',
-                onPressed: () => _createRoomDialog(context, state),
+                tooltip: 'My Room',
+                onPressed: () => _openMyRoom(context, state, myRooms),
               ),
             ]),
           ),
@@ -119,7 +127,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                           child: PageView.builder(
                             controller: _bannerCtrl,
                             itemCount: HobyData.popularBanners.length,
-                            onPageChanged: (i) => setState(() => _bannerIndex = i),
+                            onPageChanged: (i) { setState(() => _bannerIndex = i); _startBannerTimer(); },
                             itemBuilder: (_, i) {
                               final banner = HobyData.popularBanners[i];
                               return InkWell(
@@ -159,10 +167,11 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                             ))),
                         const SizedBox(height: 14),
                         // Wealth / Family tiles
+                        // v1.9.0 — Wealth = top senders ranking (NOT wallet).
                         Row(children: [
-                          Expanded(child: _featureTile(context, Icons.monetization_on, 'Wealth', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())))),
+                          Expanded(child: _featureTile(context, 'assets/generated/icon_wealth.webp', Icons.workspace_premium, 'Wealth', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RankingsScreen())))),
                           const SizedBox(width: 10),
-                          Expanded(child: _featureTile(context, Icons.groups, 'Family', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen())))),
+                          Expanded(child: _featureTile(context, 'assets/generated/icon_family.webp', Icons.groups, 'Family', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen())))),
                         ]),
                         const SizedBox(height: 16),
                         // Segments: Hot / New / Country
@@ -187,38 +196,12 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                                 const SizedBox(height: 12),
                               ])),
                       ] else ...[
-                        // Mine tab: Your Room card + CREATE MY ROOM
-                        InkWell(
-                          onTap: () => _openMyRoom(context, state, myRooms),
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
-                            child: Row(children: [
-                              Container(
-                                width: 58, height: 58,
-                                decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFFB74D), Color(0xFFF57C00)]), borderRadius: BorderRadius.circular(14)),
-                                child: Stack(children: [
-                                  const Center(child: Icon(Icons.home_filled, color: Colors.white, size: 30)),
-                                  Positioned(
-                                    right: 4, bottom: 4,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7)),
-                                      child: Text(me.countryCode, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: AppColors.textDark)),
-                                    ),
-                                  ),
-                                ]),
-                              ),
-                              const SizedBox(width: 12),
-                              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('Your Room', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
-                                SizedBox(height: 2),
-                                Text("Let's party with friends now!", style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                              ])),
-                              const Icon(Icons.chevron_right, color: AppColors.textMuted),
-                            ]),
-                          ),
-                        ),
+                        // Mine tab (v1.9.0): Your Agency Room card +
+                        // Your Room card + CREATE MY ROOM — three
+                        // separate functions (client 2026-12-13).
+                        _agencyRoomCard(context, state),
+                        const SizedBox(height: 12),
+                        _myRoomCard(context, state, myRooms),
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
@@ -258,17 +241,148 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
     );
   }
 
+
+  /// Your Agency Room (v1.9.0): joined agency DP + name + ID; tap
+  /// enters the agency room — no searching for it again.
+  Widget _agencyRoomCard(BuildContext context, AppState state) {
+    final agency = state.myAgency;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFFFFF6D8), Color(0xFFF6D58A)]),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.goldDark, width: 1.6),
+      ),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: const GeneratedImage(asset: 'assets/generated/apni_duniya_logo.webp', width: 58, height: 58, fallbackIcon: Icons.groups),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(state.joinedAgencyName,
+              style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 15),
+              overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text('ID: ${state.joinedAgencyId ?? agency?.id ?? ''}',
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          GoldButton(
+            label: 'Your Agency Room',
+            compact: true,
+            icon: Icons.meeting_room,
+            onPressed: () async {
+              final room = state.agencyRoom;
+              if (room == null) return;
+              await state.enterRoom(room);
+              if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
+            },
+          ),
+        ])),
+        const Icon(Icons.chevron_right, color: AppColors.goldDark),
+      ]),
+    );
+  }
+
+  /// Your Room card (v1.9.0): title = own room name (tap title to
+  /// rename), icon/PK area tap sets room DP, arrow enters own room.
+  Widget _myRoomCard(BuildContext context, AppState state, List<Room> myRooms) {
+    final me = state.currentUser!;
+    final room = state.myRoom;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
+      child: Row(children: [
+        // Icon / PK area — tap to set room DP.
+        InkWell(
+          onTap: room == null
+              ? () => _createRoomDialog(context, state)
+              : () async {
+                  final bytes = await pickPhotoBytes();
+                  if (bytes != null) {
+                    await state.setMyRoomPhoto(bytes);
+                    if (context.mounted) showToast(context, 'Room DP updated');
+                  }
+                },
+          child: Stack(children: [
+            Container(
+              width: 58, height: 58,
+              decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFFB74D), Color(0xFFF57C00)]), borderRadius: BorderRadius.circular(14)),
+              child: room?.photoBytes != null
+                  ? ClipRRect(borderRadius: BorderRadius.circular(14),
+                      child: Image.memory(room!.photoBytes!, width: 58, height: 58, fit: BoxFit.cover))
+                  : const Center(child: AssetIcon(asset: 'assets/generated/icon_room.webp', size: 46, fallback: Icons.home_filled)),
+            ),
+            Positioned(
+              right: 4, bottom: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7)),
+                child: Text(me.countryCode, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Title — tap to rename the room.
+          InkWell(
+            onTap: room == null ? () => _createRoomDialog(context, state) : () => _renameRoomDialog(context, state),
+            child: Row(children: [
+              Flexible(child: Text(room?.name ?? 'Your Room',
+                  style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 15),
+                  overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: 5),
+              const Icon(Icons.edit, size: 14, color: AppColors.goldDark),
+            ]),
+          ),
+          const SizedBox(height: 2),
+          Text(room == null ? "Let's party with friends now!" : 'Tap name to rename · tap icon for DP',
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+        ])),
+        // Arrow — enter own room.
+        InkWell(
+          onTap: () => _openMyRoom(context, state, myRooms),
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: const BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle),
+            child: const Icon(Icons.arrow_forward, color: AppColors.goldText, size: 20),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  void _renameRoomDialog(BuildContext context, AppState state) {
+    final ctrl = TextEditingController(text: state.myRoom?.name ?? '');
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+          title: const Text('Room Name'),
+          content: TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Room name')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            GoldButton(label: 'Save', compact: true, onPressed: () async {
+              await state.renameMyRoom(ctrl.text);
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (context.mounted) showToast(context, 'Room name updated');
+            }),
+          ],
+        ));
+  }
+
   Future<void> _openMyRoom(BuildContext context, AppState state, List<Room> myRooms) async {
-    if (myRooms.isEmpty) {
+    final room = state.myRoom ?? (myRooms.isEmpty ? null : myRooms.first);
+    if (room == null) {
       _createRoomDialog(context, state);
       return;
     }
-    await state.enterRoom(myRooms.first);
+    await state.enterRoom(room);
     if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
   }
 
   void _onBannerTap(BuildContext context, AppState state, PopularBanner banner, List<Room> rooms) {
     switch (banner.kind) {
+      case 'logo':
+        break; // Apni Duniya logo banner — brand strip, no destination
       case 'coins':
         Navigator.push(context, MaterialPageRoute(builder: (_) => const RechargeCenterScreen(openRechargePage: true)));
       case 'asia':
@@ -360,14 +474,14 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
     );
   }
 
-  Widget _featureTile(BuildContext context, IconData icon, String label, VoidCallback onTap) {
+  Widget _featureTile(BuildContext context, String asset, IconData icon, String label, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
         child: Row(children: [
-          GlossyIcon(icon: icon, size: 40, gradient: AppColors.goldGradient),
+          AssetIcon(asset: asset, size: 44, fallback: icon),
           const SizedBox(width: 10),
           Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.textDark))),
           const Icon(Icons.chevron_right, color: AppColors.textMuted),
@@ -472,7 +586,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   }
 
   void _createRoomDialog(BuildContext context, AppState state) {
-    final ctrl = TextEditingController(text: "${state.currentUser!.name.split(' ').first}'s Room");
+    final ctrl = TextEditingController(text: state.myRoom?.name ?? "${state.currentUser!.name.split(' ').first}'s Room");
     String category = 'Chat';
     showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
       title: const Text('Create Room'),

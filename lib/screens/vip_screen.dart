@@ -18,17 +18,19 @@ class VipScreen extends StatefulWidget {
 class _VipItem {
   final String name;
   final IconData icon;
+  final String asset; // v1.9.0 premium art
   final List<int> prices; // VIP One..Five
-  const _VipItem(this.name, this.icon, this.prices);
+  const _VipItem(this.name, this.icon, this.asset, this.prices);
 }
 
+// v1.9.0 — beautiful entries/frames/effects art (client 2026-12-13).
 const _items = <_VipItem>[
-  _VipItem('VIP Entry', Icons.castle, [500, 800, 1200, 1800, 2500]),
-  _VipItem('VIP Frame', Icons.image, [700, 1000, 1500, 2200, 3000]),
-  _VipItem('VIP Effect', Icons.auto_awesome, [800, 1100, 1600, 2400, 3200]),
-  _VipItem('VIP Sound', Icons.mic, [600, 900, 1300, 2000, 2800]),
-  _VipItem('VIP Chat Card', Icons.chat_bubble, [400, 700, 1000, 1500, 2200]),
-  _VipItem('VIP Room Card', Icons.meeting_room, [900, 1200, 1800, 2600, 3500]),
+  _VipItem('VIP Entry', Icons.castle, 'assets/generated/frame_wings.webp', [500, 800, 1200, 1800, 2500]),
+  _VipItem('VIP Frame', Icons.image, 'assets/generated/frame_royal.webp', [700, 1000, 1500, 2200, 3000]),
+  _VipItem('VIP Effect', Icons.auto_awesome, 'assets/generated/frame_galaxy.webp', [800, 1100, 1600, 2400, 3200]),
+  _VipItem('VIP Sound', Icons.mic, 'assets/generated/badge_03.webp', [600, 900, 1300, 2000, 2800]),
+  _VipItem('VIP Chat Card', Icons.chat_bubble, 'assets/generated/frame_hearts.webp', [400, 700, 1000, 1500, 2200]),
+  _VipItem('VIP Room Card', Icons.meeting_room, 'assets/generated/icon_room.webp', [900, 1200, 1800, 2600, 3500]),
 ];
 
 const _tierNames = ['One', 'Two', 'Three', 'Four', 'Five'];
@@ -43,14 +45,17 @@ class _VipScreenState extends State<VipScreen> {
     return GradientScaffold(
       title: 'VIP Items',
       body: Column(children: [
-        // Client's own VIP poster (Asia Official) — featured banner at
-        // the top of this VIP Items screen, fixed height so it always
-        // renders as a banner.
+        // v1.9.0 (client) — Asia Official/Jutt Sahab picture REMOVED;
+        // the Apni Duniya combined logo goes here instead.
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Image.asset('assets/images/vip_asia_official.png', width: double.infinity, height: 190, fit: BoxFit.cover),
+          child: Container(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.gold, width: 2)),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset('assets/generated/apni_duniya_logo.webp', width: double.infinity, height: 210, fit: BoxFit.cover),
+            ),
           ),
         ),
         // Monthly-VIP effect (Hoby mvip7 SVGA, staged).
@@ -146,10 +151,13 @@ class _VipScreenState extends State<VipScreen> {
         padding: const EdgeInsets.all(13),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            GlossyIcon(icon: item.icon, size: 44, gradient: AppColors.goldGradient, color: AppColors.deepPurple),
+            InkWell(
+              onTap: () => _preview(context, item),
+              child: AssetIcon(asset: item.asset, size: 56, fallback: item.icon),
+            ),
             const SizedBox(width: 11),
             Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-            const Icon(Icons.monetization_on, color: AppColors.goldDark, size: 18),
+            const AssetIcon(asset: 'assets/generated/icon_coins.webp', size: 24, fallback: Icons.monetization_on),
             Text(' ${fmtMoney(price)}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark, fontSize: 15)),
           ]),
           const SizedBox(height: 9),
@@ -170,12 +178,40 @@ class _VipScreenState extends State<VipScreen> {
             Expanded(child: GoldButton(label: 'Purchase', compact: true, onPressed: () {
               final label = '${item.name} • VIP ${_tierNames[level - 1]} • $_days Days';
               final err = state.buyVipItem(label, price);
+              if (err == null && item.name == 'VIP Frame') {
+                state.equipFrame('VIP Frame', item.asset);
+              }
               showToast(context, err ?? 'Purchase: $label');
             })),
           ]),
         ]),
       ),
     );
+  }
+
+  /// Tap a VIP entry/frame/effect to preview it big (v1.9.0).
+  void _preview(BuildContext context, _VipItem item) {
+    showDialog(context: context, builder: (ctx) => Dialog(
+          backgroundColor: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFFFF6D8), Color(0xFFF6D58A)]),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.goldDark, width: 2),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              AssetIcon(asset: item.asset, size: 170, fallback: item.icon),
+              const SizedBox(height: 12),
+              Text(item.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+              const SizedBox(height: 4),
+              const Text('Premium VIP entry / frame / effect',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+              const SizedBox(height: 14),
+              GoldButton(label: 'Close', compact: true, onPressed: () => Navigator.pop(ctx)),
+            ]),
+          ),
+        ));
   }
 
   void _sendDialog(BuildContext context, AppState state, _VipItem item, int level, int price) {

@@ -46,7 +46,7 @@ class _CpScreenState extends State<CpScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(16)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.monetization_on, size: 16, color: AppColors.deepPurple),
+              const AssetIcon(asset: 'assets/generated/icon_coins.webp', size: 20, fallback: Icons.monetization_on),
               const SizedBox(width: 4),
               Text(fmtMoney(state.coins), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.deepPurple)),
               const Icon(Icons.add, size: 15, color: AppColors.deepPurple),
@@ -55,24 +55,61 @@ class _CpScreenState extends State<CpScreen> {
         ),
       ],
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        // Centre art — CP effects (Hoby profile_center_cp + bank_cp
-        // SVGA, staged) behind the heart.
+        // v1.9.0 (client) — CP frame with DP on BOTH sides, beautiful
+        // ornate border/frame, animated beautiful heart in the middle.
         Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.pink.withValues(alpha: 0.35))),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFFFFF0F6), Color(0xFFFFE3EE), Color(0xFFFFF6D8)]),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.gold, width: 2.5),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 5))],
+          ),
           child: Stack(children: [
             const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaProfileCp, size: 120, fallbackIcon: null)),
-            const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaBankCp, size: 120, fallbackIcon: null)),
-            const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaGiftCp, size: 120, fallbackIcon: null)),
             Column(children: [
+              Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
+                // My DP in ornate frame
+                Column(children: [
+                  UserAvatar(user: me, size: 72, showFrame: true,
+                      frameAsset: 'assets/generated/frame_hearts.webp'),
+                  const SizedBox(height: 6),
+                  Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                  Text('ID: ${me.id}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                ]),
+                const SizedBox(width: 6),
+                const _PulsingHeart(),
+                const SizedBox(width: 6),
+                // Partner DP in ornate frame (both sides — client fix)
+                if (partner != null)
+                  Column(children: [
+                    UserAvatar(user: partner, size: 72, showFrame: true,
+                        frameAsset: 'assets/generated/frame_roses.webp'),
+                    const SizedBox(height: 6),
+                    Text(partner.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                    Text('ID: ${partner.id}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                  ])
+                else
+                  const Column(children: [
+                    Stack(alignment: Alignment.center, children: [
+                      AssetIcon(asset: 'assets/generated/frame_roses.webp', size: 92, fallback: Icons.favorite_border),
+                      Icon(Icons.add, color: AppColors.pink, size: 30),
+                    ]),
+                    SizedBox(height: 6),
+                    Text('Invite CP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                    Text('No partner yet', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                  ]),
+              ]),
+              const SizedBox(height: 12),
               Container(
-                width: 74, height: 74,
-                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.pinkGradient),
-                child: const Icon(Icons.favorite, color: Colors.white, size: 40),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(gradient: AppColors.pinkGradient, borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.gold, width: 1.6)),
+                child: Text('CP Lv.${state.cpLevel} · ${state.cpPartner == null ? 'Find your Couple Partner' : '365 Days Together'}',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
               ),
-              const SizedBox(height: 8),
-              const Text('CP', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.pink)),
-              const Text('Couple Partner', style: TextStyle(color: AppColors.textMuted)),
             ]),
           ]),
         ),
@@ -82,7 +119,7 @@ class _CpScreenState extends State<CpScreen> {
           Expanded(child: _partnerCard(me, true)),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 6),
-            child: Icon(Icons.favorite, color: AppColors.pink, size: 26),
+            child: _PulsingHeart(size: 34),
           ),
           Expanded(child: partner == null ? _emptyCard() : _partnerCard(partner, false)),
         ]),
@@ -261,5 +298,43 @@ class _CpScreenState extends State<CpScreen> {
         }, child: const Text('Confirm')),
       ],
     ));
+  }
+}
+
+
+/// Beautiful animated heart (v1.9.0) — premium heart-gem art with a
+/// gentle heartbeat pulse, replacing the plain heart icon.
+class _PulsingHeart extends StatefulWidget {
+  final double size;
+  const _PulsingHeart({this.size = 58});
+  @override
+  State<_PulsingHeart> createState() => _PulsingHeartState();
+}
+
+class _PulsingHeartState extends State<_PulsingHeart>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 750),
+  )..repeat(reverse: true);
+  late final Animation<double> _scale =
+      Tween<double>(begin: 0.92, end: 1.12).animate(
+          CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scale,
+      child: AssetIcon(
+          asset: 'assets/generated/icon_charm.webp',
+          size: widget.size,
+          fallback: Icons.favorite),
+    );
   }
 }

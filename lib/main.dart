@@ -83,8 +83,8 @@ class _SplashScreenState extends State<SplashScreen> {
     // girls strip are already painted when the sign-in screen appears
     // instead of arriving blank over a slow link.
     if (mounted) {
-      unawaited(precacheImage(const AssetImage('assets/images/login_logo.jpg'), context));
-      unawaited(precacheImage(const AssetImage('assets/images/login_girls.png'), context));
+      // v1.9.0 — combined client logo on sign-in.
+      unawaited(precacheImage(const AssetImage('assets/generated/apni_duniya_logo.webp'), context));
     }
     await Future.delayed(const Duration(milliseconds: 1400));
     if (!mounted) return;
@@ -210,9 +210,12 @@ class _MainShellState extends State<MainShell> {
             destinations: [
               // Hoby animated tab icons (SVGA, staged until the Flutter
               // upgrade — SvgaAnim shows a glossy icon until then).
+              // v1.9.0 (client): Room icon must NOT change into a door
+              // when another tab is tapped — same golden house icon in
+              // both states, only the indicator changes.
               const NavigationDestination(
-                icon: Icon(Icons.meeting_room_outlined),
-                selectedIcon: SvgaAnim(asset: AnimCatalog.svgaTabRoom, size: 26, fallbackIcon: Icons.meeting_room, fallbackColor: AppColors.pink),
+                icon: AssetIcon(asset: 'assets/generated/icon_family.webp', size: 28, fallback: Icons.home_filled),
+                selectedIcon: AssetIcon(asset: 'assets/generated/icon_family.webp', size: 32, fallback: Icons.home_filled),
                 label: 'Room',
               ),
               const NavigationDestination(

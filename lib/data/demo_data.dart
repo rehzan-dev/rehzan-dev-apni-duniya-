@@ -127,32 +127,33 @@ class HonorBadge {
   final String name;
   final IconData icon;
   final List<Color> colors;
-  const HonorBadge(this.name, this.icon, this.colors);
+  final String asset; // v1.9.0 premium shield art
+  const HonorBadge(this.name, this.icon, this.colors, [this.asset = '']);
 }
 
 const honorBadges = <HonorBadge>[
-  HonorBadge('CP Badge', Icons.favorite, [Color(0xFF8E24AA), Color(0xFF5E35B1)]),
-  HonorBadge('Weekly Star', Icons.star, [Color(0xFFFFB300), Color(0xFFFB8C00)]),
-  HonorBadge('Purchasing King', Icons.workspace_premium, [Color(0xFFFFD54F), Color(0xFFFF8F00)]),
-  HonorBadge('Sender Star', Icons.mail, [Color(0xFFFFB300), Color(0xFFF57F17)]),
-  HonorBadge('Event Champion', Icons.emoji_events, [Color(0xFFFFC107), Color(0xFFFF6F00)]),
-  HonorBadge('Weekly Event Star', Icons.celebration, [Color(0xFF42A5F5), Color(0xFF1E88E5)]),
-  HonorBadge('VIP Star', Icons.diamond, [Color(0xFF7E57C2), Color(0xFF512DA8)]),
-  HonorBadge('Gift King', Icons.card_giftcard, [Color(0xFFE53935), Color(0xFFB71C1C)]),
-  HonorBadge('Top Supporter', Icons.handshake, [Color(0xFFFFB300), Color(0xFFEF6C00)]),
-  HonorBadge('Family Star', Icons.family_restroom, [Color(0xFFEC407A), Color(0xFFAD1457)]),
-  HonorBadge('Agency Star', Icons.shield, [Color(0xFF42A5F5), Color(0xFF1565C0)]),
-  HonorBadge('Host Star', Icons.mic, [Color(0xFFFFB300), Color(0xFFFF8F00)]),
-  HonorBadge('Recharge King', Icons.phone_android, [Color(0xFF66BB6A), Color(0xFF2E7D32)]),
-  HonorBadge('Global Star', Icons.public, [Color(0xFF29B6F6), Color(0xFF0277BD)]),
-  HonorBadge('Room Legend', Icons.workspace_premium, [Color(0xFFE53935), Color(0xFF8E0000)]),
+  HonorBadge('CP Badge', Icons.favorite, [Color(0xFF8E24AA), Color(0xFF5E35B1)], 'assets/generated/badge_05.webp'),
+  HonorBadge('Weekly Star', Icons.star, [Color(0xFFFFB300), Color(0xFFFB8C00)], 'assets/generated/badge_01.webp'),
+  HonorBadge('Purchasing King', Icons.workspace_premium, [Color(0xFFFFD54F), Color(0xFFFF8F00)], 'assets/generated/badge_02.webp'),
+  HonorBadge('Sender Star', Icons.mail, [Color(0xFFFFB300), Color(0xFFF57F17)], 'assets/generated/badge_04.webp'),
+  HonorBadge('Event Champion', Icons.emoji_events, [Color(0xFFFFC107), Color(0xFFFF6F00)], 'assets/generated/badge_07.webp'),
+  HonorBadge('Weekly Event Star', Icons.celebration, [Color(0xFF42A5F5), Color(0xFF1E88E5)], 'assets/generated/badge_11.webp'),
+  HonorBadge('VIP Star', Icons.diamond, [Color(0xFF7E57C2), Color(0xFF512DA8)], 'assets/generated/badge_16.webp'),
+  HonorBadge('Gift King', Icons.card_giftcard, [Color(0xFFE53935), Color(0xFFB71C1C)], 'assets/generated/badge_04.webp'),
+  HonorBadge('Top Supporter', Icons.handshake, [Color(0xFFFFB300), Color(0xFFEF6C00)], 'assets/generated/badge_14.webp'),
+  HonorBadge('Family Star', Icons.family_restroom, [Color(0xFFEC407A), Color(0xFFAD1457)], 'assets/generated/badge_12.webp'),
+  HonorBadge('Agency Star', Icons.shield, [Color(0xFF42A5F5), Color(0xFF1565C0)], 'assets/generated/badge_15.webp'),
+  HonorBadge('Host Star', Icons.mic, [Color(0xFFFFB300), Color(0xFFFF8F00)], 'assets/generated/badge_03.webp'),
+  HonorBadge('Recharge King', Icons.phone_android, [Color(0xFF66BB6A), Color(0xFF2E7D32)], 'assets/generated/badge_06.webp'),
+  HonorBadge('Global Star', Icons.public, [Color(0xFF29B6F6), Color(0xFF0277BD)], 'assets/generated/badge_09.webp'),
+  HonorBadge('Room Legend', Icons.workspace_premium, [Color(0xFFE53935), Color(0xFF8E0000)], 'assets/generated/badge_08.webp'),
 ];
 
 const identityBadges = <HonorBadge>[
-  HonorBadge('HOST', Icons.mic, [Color(0xFF7B1FA2), Color(0xFF4A148C)]),
-  HonorBadge('AGENCY', Icons.apartment, [Color(0xFF7B1FA2), Color(0xFF4A148C)]),
-  HonorBadge('OFFICIAL', Icons.verified_user, [Color(0xFF7B1FA2), Color(0xFF4A148C)]),
-  HonorBadge('COIN SELLER', Icons.monetization_on, [Color(0xFF7B1FA2), Color(0xFF4A148C)]),
+  HonorBadge('HOST', Icons.mic, [Color(0xFF7B1FA2), Color(0xFF4A148C)], 'assets/generated/badge_03.webp'),
+  HonorBadge('AGENCY', Icons.apartment, [Color(0xFF7B1FA2), Color(0xFF4A148C)], 'assets/generated/badge_12.webp'),
+  HonorBadge('OFFICIAL', Icons.verified_user, [Color(0xFF7B1FA2), Color(0xFF4A148C)], 'assets/generated/badge_15.webp'),
+  HonorBadge('COIN SELLER', Icons.monetization_on, [Color(0xFF7B1FA2), Color(0xFF4A148C)], 'assets/generated/badge_06.webp'),
 ];
 
 // ---------------------------------------------------------------------------

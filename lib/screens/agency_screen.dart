@@ -54,20 +54,23 @@ class _AgencyView extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Agency identity
         // v1.9.0 — agency ID copy actually copies (client).
-        Card(child: ListTile(
-          leading: const AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 44, fallback: Icons.apartment),
-          title: Text(agency.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('Members: ${agency.hosts.length + 3}  ·  Agency ID: ${agency.id}'),
-          trailing: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(8)),
-            child: const Icon(Icons.copy, size: 15, color: AppColors.goldText),
-          ),
+        GoldCard(
+          padding: EdgeInsets.zero,
           onTap: () async {
             await Clipboard.setData(ClipboardData(text: agency.id));
             if (context.mounted) showToast(context, 'Agency ID copied: ${agency.id}');
           },
-        )),
+          child: ListTile(
+            leading: const AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 44, fallback: Icons.apartment),
+            title: Text(agency.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text('Members: ${agency.hosts.length + 3}  ·  Agency ID: ${agency.id}'),
+            trailing: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(8)),
+              child: const Icon(Icons.copy, size: 15, color: AppColors.goldText),
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         // Total Agency Target
         Container(
@@ -131,7 +134,7 @@ class _AgencyView extends StatelessWidget {
         ]),
         const SizedBox(height: 14),
         // Links
-        Card(child: Column(children: [
+        GoldCard(padding: EdgeInsets.zero, child: Column(children: [
           _link(context, Icons.monetization_on, 'Received Coins & Level Progress', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _LevelProgressScreen()))),
           _link(context, Icons.bar_chart, 'Agency Gold Salary Levels', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GoldSalaryScreen()))),
           _link(context, Icons.calendar_month, 'Agency Living Record', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _AgencyLivingRecordScreen()))),
@@ -145,7 +148,7 @@ class _AgencyView extends StatelessWidget {
         const SizedBox(height: 14),
         _RoomRewardsSection(agency: agency),
         const SizedBox(height: 14),
-        Card(child: ListTile(
+        GoldCard(padding: EdgeInsets.zero, child: ListTile(
           leading: const Icon(Icons.payments, color: AppColors.goldDark),
           title: const Text('Salary System — official Salary Sheet'),
           subtitle: const Text('Official sheet (2026-12-13): 20 tiers, Exchange 20%, 1 USD = 280 PKR. Agency owner sees the full sheet.'),
@@ -159,7 +162,7 @@ class _AgencyView extends StatelessWidget {
   Widget _statBox(String value, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.goldBorder, width: 1.8)),
       child: Column(children: [
         Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 2),
@@ -171,7 +174,7 @@ class _AgencyView extends StatelessWidget {
   Widget _salaryTile(String value, String label) {
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.goldBorder, width: 1.8)),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
         const SizedBox(height: 2),
@@ -191,6 +194,7 @@ class _AgencyView extends StatelessWidget {
 
   Widget _hostRow(BuildContext context, int rank, HostRecord rec) {
     return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.goldBorder, width: 2)), 
       margin: const EdgeInsets.only(bottom: 9),
       child: Padding(
         padding: const EdgeInsets.all(13),
@@ -258,7 +262,7 @@ class _RoomRewardsSection extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Room Rewards', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
       const SizedBox(height: 8),
-      Card(child: Padding(
+      Card(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.goldBorder, width: 2)), child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -277,6 +281,7 @@ class _RoomRewardsSection extends StatelessWidget {
         final current = state.roomRewardCurrentTier(room.id);
         final claimed = state.roomRewardClaimedCoinsFor(room.id);
         return Card(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.goldBorder, width: 2)), 
           margin: const EdgeInsets.only(bottom: 9),
           child: InkWell(
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RoomRewardsScreen(room: room))),
@@ -318,68 +323,93 @@ class _HostView extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('Your Joined Agency', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 8),
-        Card(child: ListTile(
-          leading: const AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 44, fallback: Icons.apartment),
-          title: Text(agency.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('Members: ${agency.hosts.length + 3}  ·  Agency ID: ${agency.id}'),
-          trailing: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(8)),
-            child: const Icon(Icons.copy, size: 15, color: AppColors.goldText),
-          ),
+        GoldCard(
+          padding: EdgeInsets.zero,
           onTap: () async {
             await Clipboard.setData(ClipboardData(text: agency.id));
             if (context.mounted) showToast(context, 'Agency ID copied: ${agency.id}');
           },
-        )),
-        const SizedBox(height: 12),
-        Card(child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
-              Icon(Icons.apartment, color: AppColors.purple, size: 20),
-              SizedBox(width: 8),
-              Text('Agency Information', style: TextStyle(fontWeight: FontWeight.w800)),
-            ]),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(12)),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                _infoCol('Agency Members', '${agency.hosts.length + 3}'),
-                _infoCol('Agency ID', agency.id),
-                _infoCol('Country', 'PK'),
-              ]),
+          child: ListTile(
+            leading: const AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 44, fallback: Icons.apartment),
+            title: Text(agency.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text('Members: ${agency.hosts.length + 3}  ·  Agency ID: ${agency.id}'),
+            trailing: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(8)),
+              child: const Icon(Icons.copy, size: 15, color: AppColors.goldText),
             ),
-            const SizedBox(height: 8),
-            const Text('This is the agency you have joined. Your host information is shown separately below.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-          ]),
-        )),
+          ),
+        ),
         const SizedBox(height: 12),
-        // v1.9.0 (client) — Host Data Center + Room Rewards removed
-        // from the Host Dashboard (incl. the Mahwish's Room row).
-        const Card(child: ListTile(
-          leading: Icon(Icons.lock, color: AppColors.purple),
-          title: Text('Your data is private'),
-          subtitle: Text('As a host you can see only your own record. Your agency can see your live record, targets and hours.'),
-        )),
-        const SizedBox(height: 12),
-        Card(child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Your Salary (official Salary Sheet)', style: TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 6),
-            // v1.9.0 (client) — host sees ONLY target + host salary.
-            // Exchange/agent/total are agency-owner data, never shown
-            // to the host.
-            Text('Target achieved: ${fmtPkr(pkrFromCoins(rec.giftsReceived))} PKR'),
-            const SizedBox(height: 4),
-            Text('Host Salary: ${fmtUsd(hostSalaryUsdFor(pkrFromCoins(rec.giftsReceived)))}',
-                style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.goldDark, fontSize: 16)),
-            const SizedBox(height: 10),
-            GoldButton(label: 'View Salary Sheet', icon: Icons.receipt_long, compact: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen(hostOnly: true)))),
+        GoldCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [
+            AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 26, fallback: Icons.apartment),
+            SizedBox(width: 8),
+            Text('Agency Information', style: TextStyle(fontWeight: FontWeight.w800)),
           ]),
-        )),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(12)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              _infoCol('Agency Members', '${agency.hosts.length + 3}'),
+              _infoCol('Agency ID', agency.id),
+              _infoCol('Country', 'PK'),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          const Text('This is the agency you have joined. Your host information is shown separately below.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+        ])),
+        const SizedBox(height: 12),
+        // v2.0.0 (req 20, client) — Host Data Center card added back
+        // between Agency Information and the privacy card, like the
+        // client's reference screenshot.
+        GoldCard(
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => _HostDataScreen(agency: agency, rec: rec))),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              AssetIcon(asset: 'assets/generated/icon_host_center.webp', size: 30, fallback: Icons.mic),
+              SizedBox(width: 10),
+              Text('Host Data Center', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            ]),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Divider(height: 1, color: AppColors.goldBorderLight),
+            ),
+            Row(children: [
+              AssetIcon(asset: 'assets/generated/icon_chart_gold.webp', size: 30, fallback: Icons.bar_chart),
+              SizedBox(width: 10),
+              Expanded(child: Text('Open Host Data', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5))),
+              Icon(Icons.chevron_right, color: AppColors.goldDeep, size: 24),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        const GoldCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            leading: Icon(Icons.lock, color: AppColors.purple),
+            title: Text('Your data is private'),
+            subtitle: Text('As a host you can see only your own record. Your agency can see your live record, targets and hours.'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        GoldCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Your Salary (official Salary Sheet)', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          // v2.0.0 (req 21, client) — host sees No. / Target /
+          // Exchange (PKR) / Exchange (USD) / Host Salary; only the
+          // agent columns stay agency-owner data.
+          Text('Gifts this month: ${fmtPkr(pkrFromCoins(rec.giftsReceived))} PKR value · Points earned: ${formatCount(rec.salaryCoins)}'),
+          const SizedBox(height: 4),
+          Text('Target achieved: ${fmtPkr(pkrFromCoins(rec.giftsReceived))} PKR'),
+          const SizedBox(height: 4),
+          Text('Host Salary: ${fmtUsd(hostSalaryUsdFor(pkrFromCoins(rec.giftsReceived)))}',
+              style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.goldDark, fontSize: 16)),
+          const SizedBox(height: 10),
+          GoldButton(label: 'View Salary Sheet', icon: Icons.receipt_long, compact: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalarySheetScreen(hostOnly: true)))),
+        ])),
       ]),
     );
   }
@@ -391,6 +421,127 @@ class _HostView extends StatelessWidget {
       Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.deepPurple)),
     ]);
   }
+}
+
+/// Host Data Center (v2.0.0, req 20+21) — the host's own record
+/// (gifts received, hours live, target progress, host salary) with
+/// the complete host salary sheet embedded: No. | Target (PKR) |
+/// Exchange (PKR) | Exchange (USD) | Host Salary (client: "this
+/// complete sheet must be in Host Data Center").
+class _HostDataScreen extends StatelessWidget {
+  final Agency agency;
+  final HostRecord rec;
+  const _HostDataScreen({required this.agency, required this.rec});
+
+  @override
+  Widget build(BuildContext context) {
+    final achievedPkr = pkrFromCoins(rec.giftsReceived);
+    final tier = salaryTierFor(achievedPkr);
+    final tierNo = tier == null ? 0 : salaryTiers.indexOf(tier) + 1;
+    final next = salaryTiers.where((t) => t.targetPkr > achievedPkr).firstOrNull;
+    final progress = next == null
+        ? 1.0
+        : (achievedPkr / next.targetPkr).clamp(0, 1).toDouble();
+    return GradientScaffold(
+      title: 'Host Data Center',
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        GoldCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const AssetIcon(asset: 'assets/generated/icon_host_center.webp', size: 34, fallback: Icons.mic),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(rec.host.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text('Host ID: ${rec.host.id} · ${agency.name}',
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            ])),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: _dataBox(formatCount(rec.giftsReceived), 'Gifts Received (coins)')),
+            const SizedBox(width: 8),
+            Expanded(child: _dataBox('${rec.hoursLive.toStringAsFixed(1)}h', 'Hours Live')),
+            const SizedBox(width: 8),
+            Expanded(child: _dataBox('${(rec.hoursLive / 6.6).floor()} days', '≥ 2 Hours')),
+          ]),
+          const SizedBox(height: 12),
+          Text('Gifts this month: ${fmtPkr(achievedPkr)} PKR value · Points earned: ${formatCount(rec.salaryCoins)}',
+              style: const TextStyle(fontSize: 13)),
+          const SizedBox(height: 10),
+          Row(children: [
+            const Text('Target Progress', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+            const Spacer(),
+            Text(
+              next == null
+                  ? 'Highest tier achieved'
+                  : '${fmtPkr(achievedPkr)} / ${fmtPkr(next.targetPkr)} PKR',
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          LinearProgressIndicator(
+            value: progress,
+            backgroundColor: AppColors.goldBorderLight.withValues(alpha: 0.45),
+            color: AppColors.goldBorder,
+            minHeight: 10,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            tier == null
+                ? 'Complete the first target (${fmtPkr(salaryTiers.first.targetPkr)} PKR) to unlock your salary tier.'
+                : 'Tier No. $tierNo achieved${next == null ? '' : ' · Next target ${fmtPkr(next.targetPkr)} PKR'}',
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            const AssetIcon(asset: 'assets/generated/icon_coins.webp', size: 30, fallback: Icons.monetization_on),
+            const SizedBox(width: 8),
+            const Text('Host Salary', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+            const Spacer(),
+            Text(fmtUsd(hostSalaryUsdFor(achievedPkr)),
+                style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.goldDark, fontSize: 19)),
+          ]),
+        ])),
+        const SizedBox(height: 16),
+        const Text('Salary Sheet', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        const SizedBox(height: 4),
+        const Text('1 USD = 280 PKR · No. → Target → Exchange (PKR) → Exchange (USD) → Host Salary',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+        const SizedBox(height: 10),
+        const SalarySheetTable(hostOnly: true),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: GoldButton(
+            label: 'Open Host Salary Sheet',
+            icon: Icons.receipt_long,
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SalarySheetScreen(hostOnly: true))),
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text('Your data is private — as a host you can see only your own record.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+      ]),
+    );
+  }
+
+  Widget _dataBox(String value, String label) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.goldBorder, width: 1.8),
+        ),
+        child: Column(children: [
+          FittedBox(fit: BoxFit.scaleDown,
+              child: Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+          const SizedBox(height: 2),
+          Text(label, textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5)),
+        ]),
+      );
 }
 
 // ---------------------------------------------------------------------------
@@ -405,7 +556,7 @@ class GoldSalaryScreen extends StatelessWidget {
       title: 'Gold Salary',
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.goldBorder, width: 1.8)),
           child: Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(vertical: 11),
@@ -454,7 +605,7 @@ class _LevelProgressScreen extends StatelessWidget {
     return GradientScaffold(
       title: 'Received Coins & Level Progress',
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(child: Padding(
+        Card(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.goldBorder, width: 2)), child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Agency Received Coins  ${formatCount(received)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -467,6 +618,7 @@ class _LevelProgressScreen extends StatelessWidget {
         ...goldSalaryLevels.take(9).map((l) {
           final p = (received / l.receivedCoins).clamp(0, 1).toDouble();
           return Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.goldBorder, width: 2)), 
             margin: const EdgeInsets.only(bottom: 8),
             child: Padding(
               padding: const EdgeInsets.all(13),
@@ -502,7 +654,7 @@ class _AgencyLivingRecordScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.goldBorder, width: 1.8)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Agency Daily Summary', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             const SizedBox(height: 6),
@@ -544,7 +696,7 @@ class _HostLivingRecordScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.goldBorder, width: 1.8)),
           child: _livingTable(const ['Date', 'Received coins', 'Duration on mic'], hostLivingRecord.map((r) => [r.date, r.coins, r.duration]).toList()),
         ),
       ]),
@@ -615,6 +767,7 @@ class _MembersScreenState extends State<_MembersScreen> {
 
   Widget _memberRow(AgencyMember m) {
     return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.goldBorder, width: 2)), 
       margin: const EdgeInsets.only(top: 8),
       child: ListTile(
         leading: Container(

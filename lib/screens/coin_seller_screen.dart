@@ -4,141 +4,355 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 
-/// Coin Seller Dashboard (v1.9.0, client reference image 2026-12-13):
-/// Account Balance, Coins Transfer, Total Purchase / Total Sell /
-/// Total Income, Date / PK Time / ID / Coins table, Top up button.
-/// Golden premium style like the reference. Balances are demo/sample
-/// until the backend exists; transfers and top-ups made here are
-/// recorded in AppState for real. Visible only with the Coin Seller
-/// role (client 2026-12-14).
-class CoinSellerScreen extends StatelessWidget {
+/// Coin Seller Dashboard (v2.0.0, req 18) — client's golden reference
+/// image exactly: cream background, crown + golden title pill + star
+/// coin, Account Balance / Coins Transfer label+value pills, three
+/// stat cards, Date / PK Time / Coins filter pills, golden record
+/// table (Date | PK Time | ID | Coins), winged golden "Top up >"
+/// button and coin-pile decorations. Balances are sample until the
+/// backend exists; every transfer/top-up made here is recorded in
+/// AppState for real with date + PK time. Visible only with the Coin
+/// Seller role (gated in the Me menu).
+class CoinSellerScreen extends StatefulWidget {
   const CoinSellerScreen({super.key});
+
+  @override
+  State<CoinSellerScreen> createState() => _CoinSellerScreenState();
+}
+
+class _CoinSellerScreenState extends State<CoinSellerScreen> {
+  /// Reference shows 15,000 in the Coins Transfer value pill; after a
+  /// real transfer it shows the amount just transferred.
+  int _lastTransfer = 15000;
+
+  /// Record sort: null = newest first (reference order), 'date' /
+  /// 'time' = ascending by that column (filter pills).
+  String? _sortBy;
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    return GradientScaffold(
-      title: 'Coin Seller Dashboard',
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        // Account Balance
-        _goldCard(Column(children: [
-          const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            AssetIcon(asset: 'assets/generated/icon_vip_crown.webp', size: 34, fallback: Icons.workspace_premium),
-            SizedBox(width: 8),
-            Text('Account Balance', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AppColors.goldText)),
-          ]),
-          const SizedBox(height: 6),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const AssetIcon(asset: 'assets/generated/icon_coins.webp', size: 40, fallback: Icons.monetization_on),
-            const SizedBox(width: 8),
-            Text(fmtMoney(state.sellerBalance),
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 34, color: AppColors.textDark)),
-          ]),
-        ])),
-        const SizedBox(height: 12),
-        // Coins Transfer
-        InkWell(
-          onTap: () => _transferDialog(context, state),
-          child: _goldCard(const Row(children: [
-            AssetIcon(asset: 'assets/generated/icon_wallet.webp', size: 44, fallback: Icons.swap_horiz),
-            SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Coins Transfer', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-              Text('Send coins to a user ID', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-            ])),
-            Icon(Icons.chevron_right, color: AppColors.goldDark),
-          ])),
-        ),
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: _statCard('Total Purchase', state.sellerTotalPurchase, Icons.shopping_cart)),
-          const SizedBox(width: 8),
-          Expanded(child: _statCard('Total Sell', state.sellerTotalSell, Icons.trending_up)),
-          const SizedBox(width: 8),
-          Expanded(child: _statCard('Total Income', state.sellerTotalIncome, Icons.monetization_on)),
-        ]),
-        const SizedBox(height: 16),
-        const Text('Transfer History', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.gold, width: 1.6)),
-          child: Column(children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: const BoxDecoration(gradient: AppColors.goldGradient,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(15))),
-              child: const Row(children: [
-                Expanded(flex: 3, child: Text('Date', style: _headStyle)),
-                Expanded(flex: 3, child: Text('PK Time', style: _headStyle)),
-                Expanded(flex: 2, child: Text('ID', style: _headStyle)),
-                Expanded(flex: 2, child: Text('Coins', style: _headStyle, textAlign: TextAlign.right)),
-              ]),
-            ),
-            if (state.sellerTransfers.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(18),
-                child: Text('No transfers yet — use Coins Transfer above.',
-                    style: TextStyle(color: AppColors.textMuted)),
-              ),
-            for (final t in state.sellerTransfers)
+    final rows = [...state.sellerTransfers];
+    if (_sortBy == 'date') {
+      rows.sort((a, b) {
+        final d = DateTime(a.time.year, a.time.month, a.time.day)
+            .compareTo(DateTime(b.time.year, b.time.month, b.time.day));
+        return d != 0 ? d : b.time.compareTo(a.time);
+      });
+    } else if (_sortBy == 'time') {
+      rows.sort((a, b) {
+        final ta = a.time.hour * 3600 + a.time.minute * 60 + a.time.second;
+        final tb = b.time.hour * 3600 + b.time.minute * 60 + b.time.second;
+        return ta.compareTo(tb);
+      });
+    }
+    return Scaffold(
+      backgroundColor: AppColors.creamBg,
+      body: SafeArea(
+        child: Stack(children: [
+          ListView(padding: const EdgeInsets.fromLTRB(14, 42, 14, 20), children: [
+            // Top row: crown | title pill | star coin
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              const AssetIcon(asset: 'assets/generated/icon_crown_gold2.webp', size: 74, fallback: Icons.workspace_premium),
+              Expanded(child: _titlePill()),
+              const AssetIcon(asset: 'assets/generated/icon_star_coin.webp', size: 74, fallback: Icons.star),
+            ]),
+            const SizedBox(height: 2),
+            // Account Balance label pill overlapping big value pill,
+            // coin piles decorating both sides (reference).
+            Stack(alignment: Alignment.center, children: [
+              const Positioned(left: 0, bottom: 0,
+                  child: AssetIcon(asset: 'assets/generated/coin_pile.webp', size: 62, fallback: Icons.monetization_on)),
+              const Positioned(right: 0, bottom: 0,
+                  child: AssetIcon(asset: 'assets/generated/coin_pile.webp', size: 62, fallback: Icons.monetization_on)),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                child: Row(children: [
-                  Expanded(flex: 3, child: Text(_date(t.time), style: const TextStyle(fontSize: 12.5))),
-                  Expanded(flex: 3, child: Text(_time(t.time), style: const TextStyle(fontSize: 12.5))),
-                  Expanded(flex: 2, child: Text(t.userId, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
-                  Expanded(flex: 2, child: Text(fmtMoney(t.coins),
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: AppColors.goldDark))),
+                padding: const EdgeInsets.symmetric(horizontal: 52),
+                child: Column(children: [
+                  _labelPill('Account Balance:'),
+                  Transform.translate(
+                    offset: const Offset(0, -10),
+                    child: _valuePill(fmtIndian(state.sellerBalance), fontSize: 38),
+                  ),
+                  Transform.translate(
+                    offset: const Offset(0, -18),
+                    child: _labelPill('Coins Transfer  >'),
+                  ),
+                  Transform.translate(
+                    offset: const Offset(0, -28),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(28),
+                      onTap: () => _transferDialog(context, state),
+                      child: _valuePill(fmtIndian(_lastTransfer), fontSize: 34),
+                    ),
+                  ),
                 ]),
               ),
+            ]),
+            // Three stat cards
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: _statCard('assets/generated/icon_cart_gold.webp', Icons.shopping_cart, 'Total Purchase >', state.sellerTotalPurchase)),
+              const SizedBox(width: 7),
+              Expanded(child: _statCard('assets/generated/icon_chart_gold.webp', Icons.trending_up, 'Total Sell >', state.sellerTotalSell)),
+              const SizedBox(width: 7),
+              Expanded(child: _statCard('assets/generated/coin_pile.webp', Icons.monetization_on, 'Total Income >', state.sellerTotalIncome)),
+            ]),
+            const SizedBox(height: 10),
+            // Filter pills
+            Row(children: [
+              Expanded(child: _filterPill('assets/generated/icon_calendar_gold.webp', Icons.calendar_month, 'Date >',
+                  selected: _sortBy == 'date',
+                  onTap: () => setState(() => _sortBy = _sortBy == 'date' ? null : 'date'))),
+              const SizedBox(width: 7),
+              Expanded(child: _filterPill('assets/generated/icon_clock_gold.webp', Icons.access_time, 'PK Time >',
+                  selected: _sortBy == 'time',
+                  onTap: () => setState(() => _sortBy = _sortBy == 'time' ? null : 'time'))),
+              const SizedBox(width: 7),
+              Expanded(child: _filterPill('assets/generated/coin_pile.webp', Icons.monetization_on, 'Coins',
+                  selected: false, onTap: () => setState(() => _sortBy = null))),
+            ]),
+            const SizedBox(height: 10),
+            // Golden record table
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.goldBorder, width: 2.2),
+                boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 3))],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Column(children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                    decoration: const BoxDecoration(gradient: AppColors.goldPillGradient),
+                    child: const Row(children: [
+                      Expanded(flex: 30, child: Text('Date', textAlign: TextAlign.center, style: _headStyle)),
+                      Expanded(flex: 26, child: Text('PK Time', textAlign: TextAlign.center, style: _headStyle)),
+                      Expanded(flex: 16, child: Text('ID', textAlign: TextAlign.center, style: _headStyle)),
+                      Expanded(flex: 24, child: Text('Coins', textAlign: TextAlign.center, style: _headStyle)),
+                    ]),
+                  ),
+                  if (rows.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(18),
+                      child: Text('No transfers yet — use Coins Transfer above.',
+                          style: TextStyle(color: AppColors.textMuted)),
+                    ),
+                  for (var i = 0; i < rows.length; i++)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: i.isOdd ? const Color(0xFFFFF3D6) : Colors.white,
+                        border: const Border(top: BorderSide(color: AppColors.goldBorderLight, width: 1.2)),
+                      ),
+                      child: Row(children: [
+                        Expanded(flex: 30, child: Text(_date(rows[i].time), textAlign: TextAlign.center, style: _cellStyle)),
+                        Expanded(flex: 26, child: Text(_time(rows[i].time), textAlign: TextAlign.center, style: _cellStyle)),
+                        Expanded(flex: 16, child: Text(rows[i].userId, textAlign: TextAlign.center, style: _cellStyle)),
+                        Expanded(flex: 24, child: Text(fmtCoinsShort(rows[i].coins), textAlign: TextAlign.center, style: _cellStyle)),
+                      ]),
+                    ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 18),
+            // Winged Top up button
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const AssetIcon(asset: 'assets/generated/icon_wing.webp', size: 58, fallback: Icons.flight),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(34),
+                  onTap: () => _topUpDialog(context, state),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFFFFBEB), Color(0xFFFFE9A8), Color(0xFFF6C453)],
+                      ),
+                      borderRadius: BorderRadius.circular(34),
+                      border: Border.all(color: AppColors.goldBorder, width: 2.6),
+                      boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.4), blurRadius: 10, offset: const Offset(0, 4))],
+                    ),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Container(
+                        width: 42, height: 42,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: AppColors.goldPillGradient,
+                          border: Border.all(color: AppColors.goldDeep, width: 2),
+                        ),
+                        child: const Icon(Icons.arrow_upward, color: Colors.white, size: 26,
+                            shadows: [Shadow(color: Color(0xFF8D5A00), blurRadius: 2, offset: Offset(0, 1))]),
+                      ),
+                      const SizedBox(width: 10),
+                      const Flexible(
+                        child: Text('Top up  >',
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 27, color: Colors.black)),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+              Transform.flip(
+                flipX: true,
+                child: const AssetIcon(asset: 'assets/generated/icon_wing.webp', size: 58, fallback: Icons.flight),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              AssetIcon(asset: 'assets/generated/coin_pile.webp', size: 54, fallback: Icons.monetization_on),
+              AssetIcon(asset: 'assets/generated/coin_pile.webp', size: 54, fallback: Icons.monetization_on),
+            ]),
+            const SizedBox(height: 4),
+            const Text('Sample balances — real seller accounts will come from the server. Transfers you make here are recorded above with date and PK time.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
           ]),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: GoldButton(label: 'Top up', icon: Icons.arrow_upward,
-              onPressed: () => _topUpDialog(context, state)),
-        ),
-        const SizedBox(height: 8),
-        const Text('Sample balances — real seller accounts will come from the server.',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
-      ]),
+          // Back (reference has no header bar; small golden circle)
+          Positioned(
+            top: 2, left: 6,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                width: 34, height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: AppColors.goldPillGradient,
+                  border: Border.all(color: AppColors.goldDeep, width: 1.6),
+                ),
+                child: const Icon(Icons.arrow_back_ios_new, size: 16, color: Color(0xFF6D3B00)),
+              ),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 
-  static const _headStyle = TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: AppColors.goldText);
+  static const _headStyle = TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.black);
+  static const _cellStyle = TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Colors.black);
+
+  Widget _titlePill() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: AppColors.goldPillGradient,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: AppColors.goldDeep, width: 2.2),
+          boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.45), blurRadius: 8, offset: const Offset(0, 3))],
+        ),
+        child: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Coin Seller Dashboard',
+              style: TextStyle(
+                fontWeight: FontWeight.w900, fontSize: 21, color: Color(0xFF8D2B00),
+                shadows: [Shadow(color: Color(0xFFFFF3C4), blurRadius: 1, offset: Offset(0, 1.4))],
+              )),
+        ),
+      );
+
+  Widget _labelPill(String label) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 6),
+        decoration: BoxDecoration(
+          gradient: AppColors.goldPillGradient,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.goldDeep, width: 1.8),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Colors.black)),
+        ),
+      );
+
+  Widget _valuePill(String value, {required double fontSize}) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Color(0xFFFFF3D6)],
+          ),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: AppColors.goldBorder, width: 2.6),
+          boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.3), blurRadius: 7, offset: const Offset(0, 3))],
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: fontSize, color: Colors.black)),
+        ),
+      );
+
+  Widget _statCard(String asset, IconData fallback, String label, int value) => Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.goldBorder, width: 2.2),
+          boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Column(children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              decoration: const BoxDecoration(gradient: AppColors.goldPillGradient),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                AssetIcon(asset: asset, size: 26, fallback: fallback),
+                const SizedBox(width: 3),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.black)),
+                  ),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(fmtIndian(value),
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 21, color: Colors.black)),
+              ),
+            ),
+          ]),
+        ),
+      );
+
+  Widget _filterPill(String asset, IconData fallback, String label,
+          {required bool selected, required VoidCallback onTap}) =>
+      InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.goldPillGradient : null,
+            color: selected ? null : Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.goldBorder, width: 2.2),
+            boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.25), blurRadius: 5, offset: const Offset(0, 2))],
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            AssetIcon(asset: asset, size: 28, fallback: fallback),
+            const SizedBox(width: 4),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.black)),
+              ),
+            ),
+          ]),
+        ),
+      );
 
   String _date(DateTime t) =>
       '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
   String _time(DateTime t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
-
-  Widget _goldCard(Widget child) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFFFFF6D8), Color(0xFFF6D58A)]),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.goldDark, width: 1.6),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 4))],
-        ),
-        child: child,
-      );
-
-  Widget _statCard(String label, int value, IconData icon) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.gold, width: 1.4)),
-        child: Column(children: [
-          Icon(icon, color: AppColors.goldDark, size: 20),
-          const SizedBox(height: 4),
-          Text(label, textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-          const SizedBox(height: 2),
-          Text(fmtMoney(value), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-        ]),
-      );
 
   void _transferDialog(BuildContext context, AppState state) {
     final idCtrl = TextEditingController();
@@ -152,17 +366,19 @@ class CoinSellerScreen extends StatelessWidget {
             TextField(controller: amtCtrl, keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'Coins', prefixIcon: Icon(Icons.monetization_on))),
             const SizedBox(height: 8),
-            Text('Balance: ${fmtMoney(state.sellerBalance)} coins',
+            Text('Balance: ${fmtIndian(state.sellerBalance)} coins',
                 style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
             GoldButton(label: 'Transfer', compact: true, onPressed: () {
-              final err = state.sellerTransfer(idCtrl.text, int.tryParse(amtCtrl.text.trim()) ?? 0);
+              final amount = int.tryParse(amtCtrl.text.trim()) ?? 0;
+              final err = state.sellerTransfer(idCtrl.text, amount);
               if (err != null) {
                 showToast(ctx, err);
                 return;
               }
+              setState(() => _lastTransfer = amount);
               Navigator.pop(ctx);
               showToast(context, 'Coins transferred to ID ${idCtrl.text.trim()}');
             }),
@@ -186,9 +402,32 @@ class CoinSellerScreen extends StatelessWidget {
               }
               state.sellerTopUp(amount);
               Navigator.pop(ctx);
-              showToast(context, 'Topped up ${fmtMoney(amount)} coins');
+              showToast(context, 'Topped up ${fmtIndian(amount)} coins');
             }),
           ],
         ));
   }
+}
+
+/// Indian number format like the reference: 1,00,000 / 2,30,000 /
+/// 15,000 — last three digits, then pairs.
+String fmtIndian(int n) {
+  final neg = n < 0;
+  final s = n.abs().toString();
+  if (s.length <= 3) return (neg ? '-' : '') + s;
+  final head = s.substring(0, s.length - 3);
+  final tail = s.substring(s.length - 3);
+  final buf = StringBuffer();
+  for (var i = 0; i < head.length; i++) {
+    if (i > 0 && (head.length - i) % 2 == 0) buf.write(',');
+    buf.write(head[i]);
+  }
+  return '${neg ? '-' : ''}$buf,$tail';
+}
+
+/// Record coins like the reference: 300.00K, 500.01K, 1.00M.
+String fmtCoinsShort(int coins) {
+  if (coins >= 1000000) return '${(coins / 1000000).toStringAsFixed(2)}M';
+  if (coins >= 1000) return '${(coins / 1000).toStringAsFixed(2)}K';
+  return fmtIndian(coins);
 }

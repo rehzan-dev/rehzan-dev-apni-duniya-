@@ -25,7 +25,10 @@ import 'gift_records_screen.dart';
 import 'coin_seller_screen.dart';
 import '../services/photo_picker.dart';
 
-/// Me / Profile section (Structure Module N) — v1.7.0 Hoby-style restyle.
+/// Me / Profile section — v2.0.0 client golden design: Jutt Sahib
+/// star badges (star + number, NO "Lv."), thick golden border on
+/// EVERY card, big golden 3D icons on every menu row, bold black
+/// titles. Menu order + role gating exactly as before.
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
 
@@ -35,7 +38,7 @@ class MeScreen extends StatelessWidget {
     final me = state.currentUser;
     if (me == null) return const SizedBox();
     return Container(
-      decoration: const BoxDecoration(color: Color(0xFFFFF9EC)),
+      decoration: const BoxDecoration(color: AppColors.creamBg),
       child: SafeArea(
         child: Column(children: [
           // Profile header
@@ -66,7 +69,7 @@ class MeScreen extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Flexible(child: Text(me.name, style: const TextStyle(color: AppColors.textDark, fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
+                  Flexible(child: Text(me.name, style: const TextStyle(color: Colors.black, fontSize: 19, fontWeight: FontWeight.w900), overflow: TextOverflow.ellipsis)),
                   if (me.verified) const Icon(Icons.verified, color: AppColors.goldDark, size: 17),
                   const SizedBox(width: 6),
                   Container(
@@ -97,14 +100,22 @@ class MeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // v1.8.0 — Level / Points are gone; Wealth and Charm show
-                // here instead, as a pair (Wealth darker, Charm lighter).
-                // v1.9.0 — Hoby-style level badges: icon + Lv. only,
-                // no Wealth/Charm words. Wealth dark, Charm light.
+                // v2.0.0 (client) — Jutt Sahib style badges: glossy
+                // star pill + number ONLY, no "Lv." text. Wealth
+                // (sending) dark/strong, Charm (receiving) light.
+                // Tap opens the Level page on the matching tab.
                 Row(children: [
-                  _levelBadge(context, me.wealthLevel, true),
+                  StarLevelBadge(
+                    level: me.wealthLevel,
+                    wealth: true,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen(initialWealth: true))),
+                  ),
                   const SizedBox(width: 8),
-                  _levelBadge(context, me.charmLevel, false),
+                  StarLevelBadge(
+                    level: me.charmLevel,
+                    wealth: false,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen(initialWealth: false))),
+                  ),
                 ]),
                 // v1.8.0 — badge equipped from Honor "My Pocket".
                 if (state.equippedBadge != null) ...[
@@ -134,73 +145,72 @@ class MeScreen extends StatelessWidget {
           ]),
           const SizedBox(height: 10),
           Expanded(
-            child: Container(
-              decoration: const BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-              child: ListView(padding: const EdgeInsets.all(16), children: [
-                // VIP banner (generated art, own crest — no Hoby logo)
-                InkWell(
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen())),
-                  child: Container(
-                    height: 84,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(17),
-                      child: Stack(fit: StackFit.expand, children: [
-                        const GeneratedImage(asset: 'assets/generated/vip_banner.webp', fallbackIcon: Icons.workspace_premium),
-                        Container(color: Colors.black.withValues(alpha: 0.25)),
-                        const Positioned(
-                          left: 16, top: 14,
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('VIP', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black54, blurRadius: 4)])),
-                            Text('Unlock exclusive privileges', style: TextStyle(color: Colors.white, fontSize: 12)),
-                          ]),
-                        ),
-                        const Positioned(
-                          right: 14, top: 30,
-                          child: Text('Unlock Now >', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
-                        ),
-                      ]),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                // Wallet card — two currencies (v1.8.0: Coins + Diamonds;
-                // the Rubies button is removed from the UI).
-                InkWell(
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
-                    child: Row(children: [
-                      Expanded(child: _walletMini('assets/generated/icon_coins.webp', Icons.monetization_on, 'Coins', formatCount(state.coins))),
-                      Expanded(child: _walletMini('assets/generated/icon_diamond.webp', Icons.diamond, 'Diamonds', formatCount(state.diamonds))),
-                      const Icon(Icons.chevron_right, color: AppColors.textMuted),
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+              // VIP banner (generated art, own crest — no Hoby logo),
+              // thick golden border (v2.0.0).
+              InkWell(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen())),
+                child: Container(
+                  height: 84,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: AppColors.goldCardBorder(width: 2.5)),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Stack(fit: StackFit.expand, children: [
+                      const GeneratedImage(asset: 'assets/generated/vip_banner.webp', fallbackIcon: Icons.workspace_premium),
+                      Container(color: Colors.black.withValues(alpha: 0.25)),
+                      const Positioned(
+                        left: 16, top: 14,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('VIP', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black54, blurRadius: 4)])),
+                          Text('Unlock exclusive privileges', style: TextStyle(color: Colors.white, fontSize: 12)),
+                        ]),
+                      ),
+                      const Positioned(
+                        right: 14, top: 30,
+                        child: Text('Unlock Now >', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                      ),
                     ]),
                   ),
                 ),
-                const SizedBox(height: 12),
-                // Shortcuts
-                Card(child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                    _shortcutImage(context, 'assets/generated/icon_wallet.webp', Icons.monetization_on, 'Recharge', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RechargeCenterScreen()))),
-                    _shortcutImage(context, 'assets/generated/icon_mall2.webp', Icons.storefront, 'Mall', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MallScreen()))),
-                    _shortcutImage(context, 'assets/generated/icon_task2.webp', Icons.task_alt, 'Task', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskCenterScreen()))),
-                    _shortcutImage(context, 'assets/generated/icon_honor2.webp', Icons.emoji_events, 'Honor', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HonorScreen()))),
-                  ]),
-                )),
-                const SizedBox(height: 12),
-                // v1.9.0 menu order (client 2026-12-14): Manager →
-                // Coin Seller → Agency → Level → Family →
-                // Relationship → Invite Friends → rest. The top three
-                // show ONLY with their role/official permission —
-                // never to ordinary users. Standalone "Invite"
-                // duplicate removed.
-                Card(child: Column(children: [
+              ),
+              const SizedBox(height: 14),
+              // Wallet card — two currencies (Coins + Diamonds),
+              // thick golden border (v2.0.0 client).
+              GoldCard(
+                padding: const EdgeInsets.all(16),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
+                child: Row(children: [
+                  Expanded(child: _walletMini('assets/generated/icon_coins.webp', Icons.monetization_on, 'Coins', formatCount(state.coins))),
+                  Expanded(child: _walletMini('assets/generated/icon_diamond.webp', Icons.diamond, 'Diamonds', formatCount(state.diamonds))),
+                  const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              // Shortcuts — golden border card (v2.0.0); Recharge
+              // icon is the new prettier golden wallet+coins.
+              GoldCard(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  _shortcutImage(context, 'assets/generated/icon_recharge_new.webp', Icons.monetization_on, 'Recharge', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RechargeCenterScreen()))),
+                  _shortcutImage(context, 'assets/generated/icon_mall2.webp', Icons.storefront, 'Mall', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MallScreen()))),
+                  _shortcutImage(context, 'assets/generated/icon_task2.webp', Icons.task_alt, 'Task', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskCenterScreen()))),
+                  _shortcutImage(context, 'assets/generated/icon_honor2.webp', Icons.emoji_events, 'Honor', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HonorScreen()))),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              // Menu order (client): Manager → Coin Seller → Agency
+              // → Level → Family → Relationship → Invite Friends →
+              // Nobility → Daily Rewards → Join Agency (if not
+              // agency) → Host Center (if host) → Gift Records.
+              // Role gating exactly as before. Golden border card,
+              // big golden 3D icon on EVERY row (v2.0.0).
+              GoldCard(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(children: [
                   if (state.isPkManager)
-                    _menuAsset(context, 'assets/generated/icon_vip_crown.webp', Icons.admin_panel_settings, 'Manager', 'Manager dashboard — agencies, bans, complaints', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerScreen()))),
+                    _menuAsset(context, 'assets/generated/icon_crown_gold2.webp', Icons.admin_panel_settings, 'Manager', 'Manager dashboard — agencies, bans, complaints', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerScreen()))),
                   if (state.isCoinSeller)
-                    _menuAsset(context, 'assets/generated/icon_coins.webp', Icons.monetization_on, 'Coin Seller', 'Coin Seller Dashboard — balance & transfers', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CoinSellerScreen()))),
+                    _menuAsset(context, 'assets/generated/icon_star_coin.webp', Icons.monetization_on, 'Coin Seller', 'Coin Seller Dashboard — balance & transfers', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CoinSellerScreen()))),
                   if (state.canSeeAgency)
                     _menuAsset(context, 'assets/generated/icon_agency.webp', Icons.groups, 'Agency', me.isAgencyOwner ? 'My agency dashboard' : 'Joined: ${state.joinedAgencyName}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen()))),
                   _menuAsset(context, 'assets/generated/icon_level.webp', Icons.bar_chart, 'Level', 'Wealth Lv.${me.wealthLevel} · Charm Lv.${me.charmLevel}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen()))),
@@ -210,53 +220,29 @@ class MeScreen extends StatelessWidget {
                     await Clipboard.setData(ClipboardData(text: 'Join me on Apni Duniya! My ID: ${me.id}'));
                     if (context.mounted) showToast(context, 'Your invite link has been copied');
                   }),
-                  _menu(context, Icons.workspace_premium, 'Nobility', state.hasActiveNobility ? 'Lv.${state.nobilityLevel} Noble — active' : 'Become a Noble (5 levels)', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NobilityScreen()))),
-                  _menu(context, Icons.calendar_month, 'Daily Rewards', state.signedInToday ? 'Claimed today · Streak ${state.signInStreak} days' : 'Claim today\'s reward', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskCenterScreen()))),
+                  _menuAsset(context, 'assets/generated/icon_nobility.webp', Icons.workspace_premium, 'Nobility', state.hasActiveNobility ? 'Lv.${state.nobilityLevel} Noble — active' : 'Become a Noble (5 levels)', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NobilityScreen()))),
+                  _menuAsset(context, 'assets/generated/icon_daily_rewards.webp', Icons.calendar_month, 'Daily Rewards', state.signedInToday ? 'Claimed today · Streak ${state.signInStreak} days' : 'Claim today\'s reward', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskCenterScreen()))),
                   if (!state.canSeeAgency)
-                    _menu(context, Icons.group_add, 'Join Agency', 'Apply to join an agency', () => _joinAgencyDialog(context, state)),
+                    _menuAsset(context, 'assets/generated/icon_people_coins.webp', Icons.group_add, 'Join Agency', 'Apply to join an agency', () => _joinAgencyDialog(context, state)),
                   if (me.isHost)
-                    _menu(context, Icons.mic, 'Host Center', 'My host record & earnings', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen(hostOnly: true)))),
-                  _menu(context, Icons.receipt_long, 'Gift Records', 'Sent & received gifts', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GiftRecordsScreen()))),
-                ])),
-                const SizedBox(height: 12),
-                Card(child: Column(children: [
-                  _menu(context, Icons.settings, 'Settings', 'Account, privacy, language', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
-                  _menu(context, Icons.logout, 'Logout', '', () async {
+                    _menuAsset(context, 'assets/generated/icon_host_center.webp', Icons.mic, 'Host Center', 'My host record & earnings', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen(hostOnly: true)))),
+                  _menuAsset(context, 'assets/generated/icon_gift_records.webp', Icons.receipt_long, 'Gift Records', 'Sent & received gifts', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GiftRecordsScreen()))),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              // Settings / Logout — golden border card (v2.0.0).
+              GoldCard(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(children: [
+                  _menuAsset(context, 'assets/generated/icon_settings_gold.webp', Icons.settings, 'Settings', 'Account, privacy, language', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+                  _menuAsset(context, 'assets/generated/icon_logout_gold.webp', Icons.logout, 'Logout', '', () async {
                     await state.signOut();
                     if (context.mounted) Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const SignInScreen()), (_) => false);
                   }),
-                ])),
-              ]),
-            ),
+                ]),
+              ),
+            ]),
           ),
-        ]),
-      ),
-    );
-  }
-
-  /// v1.9.0 — Hoby-style Wealth/Charm level badge: premium icon +
-  /// Lv. only (no words). Wealth dark/strong, Charm light. Tap opens
-  /// the Level section on the matching tab.
-  Widget _levelBadge(BuildContext context, int level, bool wealth) {
-    return InkWell(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LevelsScreen(initialWealth: wealth))),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          gradient: wealth
-              ? const LinearGradient(colors: [Color(0xFF472AB5), Color(0xFF6750A4)])
-              : const LinearGradient(colors: [Color(0xFFFFC7DD), Color(0xFFFFE3EE)]),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.gold, width: 1.4),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          AssetIcon(
-            asset: wealth ? 'assets/generated/icon_wealth.webp' : 'assets/generated/icon_charm.webp',
-            size: 26, fallback: wealth ? Icons.workspace_premium : Icons.favorite),
-          const SizedBox(width: 5),
-          Text('Lv.$level', style: TextStyle(
-            fontWeight: FontWeight.w900, fontSize: 14,
-            color: wealth ? Colors.white : const Color(0xFFC2185B))),
         ]),
       ),
     );
@@ -266,7 +252,7 @@ class MeScreen extends StatelessWidget {
       honorBadges.where((b) => b.name == name).firstOrNull?.icon ?? Icons.emoji_events;
 
   Widget _stat(String label, String value) => Column(children: [
-        Text(value, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text(value, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 15)),
         Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
       ]);
 
@@ -288,23 +274,23 @@ class MeScreen extends StatelessWidget {
   Widget _shortcutImage(BuildContext context, String asset, IconData fallback, String label, VoidCallback onTap) => InkWell(
         onTap: onTap,
         child: Column(children: [
-          ClipOval(child: GeneratedImage(asset: asset, width: 44, height: 44, fallbackIcon: fallback)),
+          AssetIcon(asset: asset, size: 48, fallback: fallback),
           const SizedBox(height: 5),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.black)),
         ]),
       );
 
   Widget _walletMini(String asset, IconData icon, String label, String value) {
     return Column(children: [
-      AssetIcon(asset: asset, size: 42, fallback: icon),
+      AssetIcon(asset: asset, size: 48, fallback: icon),
       const SizedBox(height: 4),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.black)),
       Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
     ]);
   }
 
-  /// Agency join flow (Hoby-style, v1.6.0) — apply to join the demo
-  /// agency; the request goes to the existing Agency screen's owner.
+  /// Agency join flow — apply to join the demo agency; the request
+  /// goes to the existing Agency screen's owner.
   void _joinAgencyDialog(BuildContext context, AppState state) {
     final agency = state.myAgency;
     showDialog(context: context, builder: (ctx) => AlertDialog(
@@ -312,18 +298,21 @@ class MeScreen extends StatelessWidget {
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Agencies give you a host salary and weekly room rewards. Pick one to apply to:', style: TextStyle(fontSize: 13.5)),
         const SizedBox(height: 12),
-        Card(child: ListTile(
-          leading: const GlossyIcon(icon: Icons.groups, color: AppColors.purple, size: 40),
-          title: Text(agency?.name ?? 'Mahwish Agency', style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('${agency?.hosts.length ?? 3} hosts · Owner: ${agency?.owner.name ?? 'Mahwish'}'),
-        )),
+        GoldCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            leading: const AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 44, fallback: Icons.groups),
+            title: Text(agency?.name ?? 'Mahwish Agency', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.black)),
+            subtitle: Text('${agency?.hosts.length ?? 3} hosts · Owner: ${agency?.owner.name ?? 'Mahwish'}'),
+          ),
+        ),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
         GoldButton(label: 'Apply', onPressed: () async {
           Navigator.pop(ctx);
-          // v1.9.0 — applying joins the agency (Your Agency Room
-          // card + Agency menu follow). Backend approval later.
+          // Applying joins the agency (Your Agency Room card +
+          // Agency menu follow). Backend approval later.
           await state.joinAgency(agency?.id ?? 'AG-501', agency?.name ?? 'Mahwish Agency');
           if (context.mounted) showToast(context, 'Welcome to ${agency?.name ?? 'Mahwish Agency'}!');
         }),
@@ -332,21 +321,10 @@ class MeScreen extends StatelessWidget {
   }
 
   Widget _menuAsset(BuildContext context, String asset, IconData fallback, String title, String sub, VoidCallback onTap) => ListTile(
-        leading: AssetIcon(asset: asset, size: 40, fallback: fallback),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: sub.isEmpty ? null : Text(sub, style: const TextStyle(fontSize: 12)),
-        trailing: const Icon(Icons.chevron_right, size: 19, color: AppColors.textMuted),
+        leading: AssetIcon(asset: asset, size: 44, fallback: fallback),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: Colors.black)),
+        subtitle: sub.isEmpty ? null : Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFF666666))),
+        trailing: const Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
         onTap: onTap,
       );
-
-  Widget _menu(BuildContext context, IconData icon, String title, String sub, VoidCallback onTap) => ListTile(
-        leading: Icon(icon, color: AppColors.purple),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: sub.isEmpty ? null : Text(sub, style: const TextStyle(fontSize: 12)),
-        trailing: const Icon(Icons.chevron_right, size: 19, color: AppColors.textMuted),
-        onTap: onTap,
-      );
-
-
-
 }

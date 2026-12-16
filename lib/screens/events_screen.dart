@@ -61,33 +61,35 @@ class _EventsContentState extends State<EventsContent> {
     final shownKeys = {..._officialKeys, ..._roomKeys, ..._festivalKeys};
     final moreEvents = eventCatalog.where((e) => !shownKeys.contains(e.key)).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
-      // Broadcast card
-      InkWell(
+      // Broadcast card (v2.0.0 client LEFT ref): white, thick golden
+      // border, big golden megaphone, bold black title, "more >"
+      // golden pill on the right.
+      GoldCard(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         onTap: () => _broadcastSheet(context),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.goldDark.withValues(alpha: 0.5))),
-          child: Row(children: [
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Broadcast', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: AppColors.goldText)),
-              Text('Send a message to all users', style: TextStyle(color: AppColors.goldText, fontSize: 12)),
-            ])),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)), child: const Text('more >', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.goldDark))),
-          ]),
-        ),
+        child: Row(children: [
+          const AssetIcon(asset: 'assets/generated/icon_megaphone.webp', size: 66, fallback: Icons.campaign),
+          const SizedBox(width: 12),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Broadcast', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.black)),
+            SizedBox(height: 2),
+            Text('Send a message to all users', style: TextStyle(color: AppColors.textDark, fontSize: 13, fontWeight: FontWeight.w600)),
+          ])),
+          GoldPillButton(label: 'more >', onPressed: () => _broadcastSheet(context)),
+        ]),
       ),
       const SizedBox(height: 12),
       // Official / Room switch (client's HTML demo)
       Row(children: [
-        Expanded(child: _switchButton(context, Icons.calendar_month, 'Official', 'Global events', _official, () => setState(() => _official = true))),
+        Expanded(child: _switchButton(context, 'assets/generated/icon_shield_star.webp', Icons.shield, 'Official', 'Global events', _official, () => setState(() => _official = true))),
         const SizedBox(width: 10),
-        Expanded(child: _switchButton(context, Icons.mic, 'Room', 'Room events', !_official, () => setState(() => _official = false))),
+        Expanded(child: _switchButton(context, 'assets/generated/icon_house_people.webp', Icons.home_filled, 'Room', 'Room events', !_official, () => setState(() => _official = false))),
       ]),
       const SizedBox(height: 16),
       if (_official) ...[
         ...officialBanners.map((e) => _eventBanner(context, e)),
         const SizedBox(height: 10),
-        const Text('Featured Events', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const Text('Featured Events', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.black)),
         const SizedBox(height: 10),
         // First 3 banners: generated art with own titles overlaid in code.
         ...[
@@ -99,9 +101,9 @@ class _EventsContentState extends State<EventsContent> {
               child: Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 height: 130,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.55))),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: AppColors.goldCardBorder(width: 2.5)),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(17),
+                  borderRadius: BorderRadius.circular(16),
                   child: Stack(fit: StackFit.expand, children: [
                     GeneratedImage(asset: b.$1, fallbackIcon: Icons.celebration),
                     Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)]))),
@@ -117,17 +119,17 @@ class _EventsContentState extends State<EventsContent> {
               ),
             )),
         const SizedBox(height: 4),
-        const Text('More Events', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const Text('More Events', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.black)),
         const SizedBox(height: 10),
         ...moreEvents.map((e) => _eventBanner(context, e)),
         const SizedBox(height: 10),
-        const Text('Festival Events · Celebrations around the world', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const Text('Festival Events · Celebrations around the world', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.black)),
         const SizedBox(height: 10),
         ...festivals.map((e) => _eventBanner(context, e)),
       ] else ...[
         ...roomBanners.map((e) => _eventBanner(context, e)),
         const SizedBox(height: 10),
-        const Text('Room Activities', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const Text('Room Activities', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.black)),
         const SizedBox(height: 10),
         _eventBanner(context, _byKey('room_activities')),
       ],
@@ -135,52 +137,78 @@ class _EventsContentState extends State<EventsContent> {
     ]);
   }
 
-  Widget _switchButton(BuildContext context, IconData icon, String title, String sub, bool selected, VoidCallback onTap) {
+  /// Official / Room switch (v2.0.0 client LEFT ref): white cards,
+  /// thick golden border, big golden icon, bold title + subtitle and
+  /// a golden chevron; the selected card gets a golden tint (not red).
+  Widget _switchButton(BuildContext context, String asset, IconData fallback, String title, String sub, bool selected, VoidCallback onTap) {
     return InkWell(
+      borderRadius: BorderRadius.circular(18),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(13),
+        padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
         decoration: BoxDecoration(
-          gradient: selected ? AppColors.pinkGradient : null,
+          gradient: selected
+              ? const LinearGradient(colors: [Color(0xFFFFF3D6), Color(0xFFFFE3A3)])
+              : null,
           color: selected ? null : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? Colors.transparent : AppColors.purple.withValues(alpha: 0.15)),
+          borderRadius: BorderRadius.circular(18),
+          border: AppColors.goldCardBorder(width: selected ? 2.8 : 2),
+          boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.18), blurRadius: 8, offset: const Offset(0, 3))],
         ),
         child: Row(children: [
-          Icon(icon, color: selected ? Colors.white : AppColors.purple, size: 21),
-          const SizedBox(width: 9),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: selected ? Colors.white : AppColors.textDark)),
-            Text(sub, style: TextStyle(color: selected ? Colors.white70 : AppColors.textMuted, fontSize: 11)),
-          ]),
+          AssetIcon(asset: asset, size: 52, fallback: fallback),
+          const SizedBox(width: 8),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.black), overflow: TextOverflow.ellipsis),
+            Text(sub, style: const TextStyle(color: AppColors.textDark, fontSize: 11.5, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+          ])),
+          const AssetIcon(asset: 'assets/generated/icon_chevron_gold.webp', size: 28, fallback: Icons.chevron_right),
         ]),
       ),
     );
   }
 
+  /// Big golden 3D icon per event key (v2.0.0 client LEFT ref).
+  String _eventIconAsset(String key) => switch (key) {
+        'lucky_star' => 'assets/generated/icon_trophy.webp',
+        'customized_gift_battle' => 'assets/generated/icon_gift_battle.webp',
+        'royal_glory' => 'assets/generated/icon_crown_red.webp',
+        'weekly_star' => 'assets/generated/icon_star_laurel.webp',
+        'global_star' => 'assets/generated/icon_star_laurel.webp',
+        'room_party' => 'assets/generated/icon_house_people.webp',
+        'room_star' => 'assets/generated/icon_trophy.webp',
+        'room_activities' => 'assets/generated/icon_house_people.webp',
+        'weekly_cp' => 'assets/generated/icon_heart_gold.webp',
+        'recharge_activity' => 'assets/generated/icon_people_coins.webp',
+        'pk_battle' => 'assets/generated/icon_trophy.webp',
+        'premium_id' => 'assets/generated/icon_crown_gold2.webp',
+        'game_winner' => 'assets/generated/icon_trophy.webp',
+        'eid' || 'christmas' || 'diwali' || 'world_festivals' =>
+          'assets/generated/icon_gift_gold.webp',
+        _ => 'assets/generated/icon_crown_gold2.webp',
+      };
+
+  /// Event banner (v2.0.0 client LEFT ref): white, thick golden
+  /// border, big golden icon left, small tag, BOLD BLACK uppercase
+  /// title, subtitle, golden chevron circle right.
   Widget _eventBanner(BuildContext context, EventDef e) {
-    return InkWell(
+    return GoldCard(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(event: e))),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: e.themeColors),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.gold.withValues(alpha: 0.55)),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))],
-        ),
-        child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(e.tag, style: const TextStyle(color: AppColors.textDark, fontSize: 11.5, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 3),
-            Text(e.title, style: const TextStyle(color: AppColors.textDark, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
-            const SizedBox(height: 3),
-            Text(e.subtitle, style: TextStyle(color: AppColors.textDark.withValues(alpha: 0.75), fontSize: 12)),
-          ])),
-          Icon(e.icon, color: AppColors.goldDark, size: 42),
-        ]),
-      ),
+      child: Row(children: [
+        AssetIcon(asset: _eventIconAsset(e.key), size: 66, fallback: e.icon),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(e.tag, style: const TextStyle(color: Colors.black, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text(e.title.toUpperCase(), style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
+          const SizedBox(height: 2),
+          Text(e.subtitle, style: const TextStyle(color: AppColors.textDark, fontSize: 12.5, fontWeight: FontWeight.w600)),
+        ])),
+        const SizedBox(width: 8),
+        const AssetIcon(asset: 'assets/generated/icon_chevron_gold.webp', size: 38, fallback: Icons.chevron_right),
+      ]),
     );
   }
 

@@ -185,6 +185,22 @@ class AppState extends ChangeNotifier {
   int sellerTotalIncome = 19500;
   final List<({DateTime time, String userId, int coins})> sellerTransfers = [];
 
+  /// v2.0.0 — reference record rows from the client's Coin Seller
+  /// Dashboard image (sample data until the backend exists).
+  static final List<({DateTime time, String userId, int coins})>
+      sellerSampleTransfers = [
+    (time: DateTime(2026, 6, 29, 14, 25, 36), userId: '6898', coins: 300000),
+    (time: DateTime(2026, 6, 24, 11, 18, 50), userId: '6460', coins: 500010),
+    (time: DateTime(2026, 6, 24, 10, 45, 20), userId: '6460', coins: 1000000),
+    (time: DateTime(2026, 6, 24, 9, 32, 17), userId: '6460', coins: 500000),
+    (time: DateTime(2026, 6, 24, 8, 20, 10), userId: '6460', coins: 500000),
+    (time: DateTime(2026, 6, 23, 16, 15, 22), userId: '6460', coins: 300000),
+    (time: DateTime(2026, 6, 23, 13, 50, 11), userId: '6460', coins: 1000000),
+    (time: DateTime(2026, 6, 23, 12, 30, 5), userId: '6460', coins: 500000),
+    (time: DateTime(2026, 6, 22, 11, 20, 36), userId: '6460', coins: 500000),
+    (time: DateTime(2026, 6, 22, 9, 10, 24), userId: '6460', coins: 300000),
+  ];
+
   String? sellerTransfer(String userId, int amount) {
     if (userId.trim().isEmpty) return 'Enter the user ID.';
     if (amount <= 0) return 'Enter a valid coin amount.';
@@ -245,6 +261,93 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Manager Official Dashboard (v2.0.0, client HTML __2) ----
+  // Agency requests + complaints submitted in the Manager panel;
+  // Official panel approves/rejects. Persisted locally (demo
+  // prototype, as the HTML footer states) until the backend exists.
+  final List<Map<String, dynamic>> managerAgencyRequests = [];
+  final List<Map<String, dynamic>> managerComplaints = [];
+
+  String _managerId(String prefix) =>
+      '$prefix-${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}-${100 + DateTime.now().microsecond % 900}';
+
+  Future<void> submitAgencyRequest(Map<String, dynamic> data) async {
+    managerAgencyRequests.add({
+      'id': _managerId('AG'),
+      ...data,
+      'status': 'Pending',
+      'created': DateTime.now().toIso8601String(),
+      'decision': '',
+      'manager': 'Manager',
+    });
+    await _persistManagerDashboard();
+    notifyListeners();
+  }
+
+  Future<void> submitManagerComplaint(Map<String, dynamic> data) async {
+    managerComplaints.add({
+      'id': _managerId('CP'),
+      ...data,
+      'status': 'Pending Official Review',
+      'created': DateTime.now().toIso8601String(),
+      'decision': '',
+      'banned': false,
+    });
+    await _persistManagerDashboard();
+    notifyListeners();
+  }
+
+  Future<void> decideAgencyRequest(String id, bool approved) async {
+    final x = managerAgencyRequests.where((a) => a['id'] == id).firstOrNull;
+    if (x == null) return;
+    x['status'] = approved ? 'Approved' : 'Rejected';
+    x['decision'] = approved
+        ? 'The Official approved the agency.'
+        : 'The Official rejected the agency request.';
+    x['decided'] = DateTime.now().toIso8601String();
+    await _persistManagerDashboard();
+    notifyListeners();
+  }
+
+  Future<void> decideManagerComplaint(String id, bool approved) async {
+    final x = managerComplaints.where((c) => c['id'] == id).firstOrNull;
+    if (x == null) return;
+    x['status'] = approved ? 'Ban Approved' : 'Rejected';
+    x['banned'] = approved;
+    x['decision'] = approved
+        ? 'The Official reviewed the complaint and approved the ban.'
+        : 'The Official rejected the ban request.';
+    x['decided'] = DateTime.now().toIso8601String();
+    if (approved && (x['accusedId'] as String? ?? '').isNotEmpty) {
+      await banUser(x['accusedId'] as String);
+    }
+    await _persistManagerDashboard();
+    notifyListeners();
+  }
+
+  Future<void> _persistManagerDashboard() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('manager_agency_requests', jsonEncode(managerAgencyRequests));
+    await prefs.setString('manager_complaints', jsonEncode(managerComplaints));
+  }
+
+  void _restoreManagerDashboard(SharedPreferences prefs) {
+    try {
+      final a = prefs.getString('manager_agency_requests');
+      if (a != null) {
+        managerAgencyRequests
+          ..clear()
+          ..addAll((jsonDecode(a) as List).map((e) => Map<String, dynamic>.from(e as Map)));
+      }
+      final c = prefs.getString('manager_complaints');
+      if (c != null) {
+        managerComplaints
+          ..clear()
+          ..addAll((jsonDecode(c) as List).map((e) => Map<String, dynamic>.from(e as Map)));
+      }
+    } catch (_) {}
+  }
+
   // Account deletion (7-day permanent rule — Structure Q4)
   DateTime? deletionRequestedAt;
 
@@ -258,12 +361,13 @@ class AppState extends ChangeNotifier {
   }
 
   void _seedSocial() {
-    final official = Seed.official();
+    // v2.0.0 (client): Apni Duniya Official shows ONLY at the top of
+    // the Message tab — the duplicate Official conversation at the
+    // bottom of the list is removed.
     conversations.addAll([
       Conversation(users[1], 'Hey, want to join the room tonight?', DateTime.now().subtract(const Duration(minutes: 2)), 3),
       Conversation(users[2], 'Sent you a voice message', DateTime.now().subtract(const Duration(minutes: 15)), 1),
       Conversation(users[3], 'Thanks for the gift!', DateTime.now().subtract(const Duration(hours: 1)), 0),
-      Conversation(official, 'New update is now live', DateTime.now().subtract(const Duration(days: 1)), 0),
     ]);
     threads[users[1].id] = [DirectMessage(false, 'Assalam o Alaikum!'), DirectMessage(false, 'Hey, want to join the room tonight?')];
     moments.addAll([
@@ -352,7 +456,7 @@ class AppState extends ChangeNotifier {
           id: prefs.getString('my_room_id') ?? '2001999',
           name: mrName, owner: currentUser!,
           category: prefs.getString('my_room_category') ?? 'Chat',
-          countryName: currentUser!.countryName, online: 1, seatCount: 30,
+          countryName: currentUser!.countryName, online: 1, seatCount: 20,
         );
         final rp = prefs.getString('my_room_photo') ?? '';
         if (rp.isNotEmpty) {
@@ -382,12 +486,19 @@ class AppState extends ChangeNotifier {
           coins: parts.length > 2 ? int.tryParse(parts[2]) ?? 0 : 0,
         );
       }));
+    // v2.0.0 — first run: seed the client's reference record rows
+    // (sample data, exactly as his Coin Seller Dashboard image) so the
+    // complete date/time record shows; real transfers prepend above.
+    if (sellerTransfers.isEmpty) {
+      sellerTransfers.addAll(sellerSampleTransfers);
+    }
     _bannedUserIds
       ..clear()
       ..addAll(prefs.getStringList('banned_users') ?? <String>[]);
     resolvedComplaintIds
       ..clear()
       ..addAll(prefs.getStringList('manager_resolved_complaints') ?? <String>[]);
+    _restoreManagerDashboard(prefs);
     await _restoreRoomRewards(prefs);
     await _restorePocketRewards(prefs);
   }
@@ -1452,7 +1563,7 @@ class AppState extends ChangeNotifier {
       room = Room(
         id: '2001${100 + allRooms.length}',
         name: name, owner: me, category: category,
-        countryName: me.countryName, online: 1, seatCount: 30,
+        countryName: me.countryName, online: 1, seatCount: 20,
       );
       allRooms.insert(0, room);
       myRoomId = room.id;

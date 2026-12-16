@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
@@ -86,36 +87,46 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
     final myRooms = state.allRooms.where((r) => r.owner.id == me.id).toList();
 
     return Container(
-      decoration: const BoxDecoration(gradient: AppColors.purpleGradient),
+      color: Colors.white,
       child: SafeArea(
         child: Column(children: [
-          // Header: Mine / Popular / Events + search + create-room icons
+          // Header (v2.0.0 golden ref): Mine / Popular / Events bold,
+          // purple search, "+" in a golden gradient circle.
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
             child: Row(children: [
               _topTab('Mine', _tab == 0, () => setState(() => _tab = 0)),
-              const SizedBox(width: 18),
+              const SizedBox(width: 20),
               _topTab('Popular', _tab == 1, () => setState(() => _tab = 1)),
-              const SizedBox(width: 18),
+              const SizedBox(width: 20),
               _topTab('Events', _tab == 2, () => setState(() => _tab = 2)),
               const Spacer(),
               IconButton(
-                icon: const Icon(Icons.search, color: AppColors.deepPurple),
+                icon: const Icon(Icons.search, color: AppColors.deepPurple, size: 28),
                 tooltip: 'Search',
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
               ),
               // v1.9.0 — "+" enters MY OWN room (client: three separate
               // functions). No own room yet -> create dialog.
-              IconButton(
-                icon: const Icon(Icons.add_circle, color: AppColors.pink, size: 28),
-                tooltip: 'My Room',
-                onPressed: () => _openMyRoom(context, state, myRooms),
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => _openMyRoom(context, state, myRooms),
+                child: Container(
+                  width: 36, height: 36,
+                  decoration: BoxDecoration(
+                    gradient: AppColors.goldPillGradient,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.goldDeep, width: 1.6),
+                    boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.4), blurRadius: 6, offset: const Offset(0, 3))],
+                  ),
+                  child: const Icon(Icons.add, color: Colors.black, size: 24),
+                ),
               ),
             ]),
           ),
           Expanded(
             child: Container(
-              decoration: const BoxDecoration(color: AppColors.bgSoft, borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+              color: Colors.white,
               child: _tab == 2
                   ? const EventsContent()
                   : ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 16), children: [
@@ -134,11 +145,19 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                                 onTap: () => _onBannerTap(context, state, banner, rooms),
                                 child: Container(
                                   margin: const EdgeInsets.only(right: 4),
-                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
+                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: AppColors.goldCardBorder(width: 2.5)),
                                   child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(17),
+                                    borderRadius: BorderRadius.circular(16),
                                     child: Stack(fit: StackFit.expand, children: [
-                                      GeneratedImage(asset: banner.asset, fallbackIcon: Icons.celebration),
+                                      // v2.0.0 (client): the logo banner must
+                                      // show the FULL logo uncropped — contain
+                                      // on a soft pink/cream ground inside the
+                                      // 16:9 golden frame. Other banners cover.
+                                      if (banner.kind == 'logo') ...[
+                                        Container(color: const Color(0xFFFFE9F2)),
+                                        GeneratedImage(asset: banner.asset, fit: BoxFit.contain, fallbackIcon: Icons.celebration),
+                                      ] else
+                                        GeneratedImage(asset: banner.asset, fallbackIcon: Icons.celebration),
                                       // Label only on the generated banners
                                       // — the three client banners already
                                       // carry their own names/text.
@@ -203,22 +222,39 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                         const SizedBox(height: 12),
                         _myRoomCard(context, state, myRooms),
                         const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: GoldButton(label: 'CREATE MY ROOM', onPressed: () => _createRoomDialog(context, state)),
+                        // CREATE MY ROOM golden bar (v2.0.0 ref).
+                        InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _createRoomDialog(context, state),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                            decoration: BoxDecoration(
+                              gradient: AppColors.goldPillGradient,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.goldDeep, width: 1.6),
+                              boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 3))],
+                            ),
+                            child: const Row(children: [
+                              Text('CREATE MY ROOM', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 0.4)),
+                              Spacer(),
+                              Icon(Icons.chevron_right, color: Colors.black, size: 24),
+                            ]),
+                          ),
                         ),
                         const SizedBox(height: 16),
-                        // Recently / Following / Joined
+                        // Recently / Following / Joined — big golden 3D
+                        // icons (v2.0.0 ref).
                         Row(children: [
-                          _mineTab(Icons.history, 'Recently', 0),
-                          _mineTab(Icons.favorite, 'Following', 1),
-                          _mineTab(Icons.group_add, 'Joined', 2),
+                          _mineTab('assets/generated/icon_clock_gold.webp', Icons.history, 'Recently', 0),
+                          _mineTab('assets/generated/icon_heart_gold.webp', Icons.favorite, 'Following', 1),
+                          _mineTab('assets/generated/icon_people_coins.webp', Icons.group_add, 'Joined', 2),
                         ]),
                         const SizedBox(height: 12),
                         if (_mineFilter == 0) _roomGrid(context, rooms.take(6).toList()),
                         if (_mineFilter == 1)
                           myRooms.isEmpty
-                              ? const Card(child: Padding(padding: EdgeInsets.all(18), child: Center(child: Text('You have no rooms yet — create one!', style: TextStyle(color: AppColors.textMuted)))))
+                              ? const GoldCard(padding: EdgeInsets.all(18), child: Center(child: Text('You have no rooms yet — create one!', style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700))))
                               : _roomGrid(context, myRooms),
                         if (_mineFilter == 2)
                           () {
@@ -227,7 +263,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                                 .whereType<Room>()
                                 .toList();
                             if (joined.isEmpty) {
-                              return const Card(child: Padding(padding: EdgeInsets.all(18), child: Center(child: Text('No rooms joined yet — tap a room to join!', style: TextStyle(color: AppColors.textMuted)))));
+                              return const GoldCard(padding: EdgeInsets.all(18), child: Center(child: Text('No rooms joined yet — tap a room to join!', style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700))));
                             }
                             return _roomGrid(context, joined);
                           }(),
@@ -242,44 +278,95 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   }
 
 
-  /// Your Agency Room (v1.9.0): joined agency DP + name + ID; tap
-  /// enters the agency room — no searching for it again.
+  /// Your Agency Room (v1.9.0, restyled v2.0.0 to the client's LEFT
+  /// golden design): laurel-framed agency DP, agency name + golden
+  /// verified badge, ID + copy chip, white "Your Agency Room" pill
+  /// with a golden chevron circle; tap enters the agency room.
   Widget _agencyRoomCard(BuildContext context, AppState state) {
     final agency = state.myAgency;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFFFF6D8), Color(0xFFF6D58A)]),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.goldDark, width: 1.6),
-      ),
+    final agencyId = state.joinedAgencyId ?? agency?.id ?? '';
+    Future<void> enterAgencyRoom() async {
+      final room = state.agencyRoom;
+      if (room == null) return;
+      await state.enterRoom(room);
+      if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
+    }
+
+    return GoldCard(
+      padding: const EdgeInsets.fromLTRB(10, 12, 14, 12),
       child: Row(children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: const GeneratedImage(asset: 'assets/generated/apni_duniya_logo.webp', width: 58, height: 58, fallbackIcon: Icons.groups),
+        // Laurel frame around the agency DP (logo inside).
+        const SizedBox(
+          width: 88, height: 88,
+          child: Stack(alignment: Alignment.center, children: [
+            ClipOval(
+              child: GeneratedImage(asset: 'assets/generated/apni_duniya_logo.webp', width: 60, height: 60, fit: BoxFit.cover, fallbackIcon: Icons.groups),
+            ),
+            IgnorePointer(
+              child: AssetIcon(asset: 'assets/generated/laurel_frame.webp', size: 88, fallback: Icons.emoji_events),
+            ),
+          ]),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(state.joinedAgencyName,
-              style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 15),
-              overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 2),
-          Text('ID: ${state.joinedAgencyId ?? agency?.id ?? ''}',
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          GoldButton(
-            label: 'Your Agency Room',
-            compact: true,
-            icon: Icons.meeting_room,
-            onPressed: () async {
-              final room = state.agencyRoom;
-              if (room == null) return;
-              await state.enterRoom(room);
-              if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
-            },
+          Row(children: [
+            Flexible(child: Text(state.joinedAgencyName,
+                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 16.5),
+                overflow: TextOverflow.ellipsis)),
+            const SizedBox(width: 5),
+            const AssetIcon(asset: 'assets/generated/icon_verified_gold.webp', size: 21, fallback: Icons.verified),
+          ]),
+          const SizedBox(height: 3),
+          Row(children: [
+            const Icon(Icons.person, size: 15, color: AppColors.goldDeep),
+            const SizedBox(width: 3),
+            Text('ID: $agencyId',
+                style: const TextStyle(color: Colors.black, fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(width: 7),
+            // Copy chip — copies the agency ID.
+            InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () async {
+                await Clipboard.setData(ClipboardData(text: agencyId));
+                if (context.mounted) showToast(context, 'Agency ID copied');
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.creamBg,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: AppColors.goldBorder, width: 1.4),
+                ),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.content_copy, size: 13, color: Colors.black),
+                  SizedBox(width: 3),
+                  Text('Copy', style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 9),
+          // White pill + golden chevron circle — enters agency room.
+          InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: enterAgencyRoom,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: AppColors.goldCardBorder(width: 2),
+                boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.22), blurRadius: 6, offset: const Offset(0, 3))],
+              ),
+              child: const Row(children: [
+                Expanded(child: Text('Your Agency Room',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 14.5))),
+                AssetIcon(asset: 'assets/generated/icon_chevron_gold.webp', size: 34, fallback: Icons.chevron_right),
+              ]),
+            ),
           ),
         ])),
-        const Icon(Icons.chevron_right, color: AppColors.goldDark),
       ]),
     );
   }
@@ -289,9 +376,10 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   Widget _myRoomCard(BuildContext context, AppState state, List<Room> myRooms) {
     final me = state.currentUser!;
     final room = state.myRoom;
-    return Container(
+    // v2.0.0 — white card, thick golden border (client ref); rename /
+    // DP / enter functions unchanged.
+    return GoldCard(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
       child: Row(children: [
         // Icon / PK area — tap to set room DP.
         InkWell(
@@ -330,24 +418,21 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
             onTap: room == null ? () => _createRoomDialog(context, state) : () => _renameRoomDialog(context, state),
             child: Row(children: [
               Flexible(child: Text(room?.name ?? 'Your Room',
-                  style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 15),
+                  style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 15.5),
                   overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 5),
-              const Icon(Icons.edit, size: 14, color: AppColors.goldDark),
+              const Icon(Icons.edit, size: 14, color: AppColors.goldDeep),
             ]),
           ),
           const SizedBox(height: 2),
           Text(room == null ? "Let's party with friends now!" : 'Tap name to rename · tap icon for DP',
               style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
         ])),
-        // Arrow — enter own room.
+        // Golden chevron circle — enter own room.
         InkWell(
+          borderRadius: BorderRadius.circular(22),
           onTap: () => _openMyRoom(context, state, myRooms),
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle),
-            child: const Icon(Icons.arrow_forward, color: AppColors.goldText, size: 20),
-          ),
+          child: const AssetIcon(asset: 'assets/generated/icon_chevron_gold.webp', size: 40, fallback: Icons.arrow_forward),
         ),
       ]),
     );
@@ -432,61 +517,65 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
     return InkWell(
       onTap: onTap,
       child: Column(children: [
-        Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: active ? AppColors.textDark : AppColors.textMuted)),
+        Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17.5, color: active ? Colors.black : AppColors.textMuted)),
         const SizedBox(height: 3),
-        Container(height: 3, width: 34, decoration: BoxDecoration(color: active ? AppColors.goldDark : Colors.transparent, borderRadius: BorderRadius.circular(2))),
+        Container(height: 3.5, width: 36, decoration: BoxDecoration(color: active ? AppColors.goldBorder : Colors.transparent, borderRadius: BorderRadius.circular(2))),
       ]),
     );
   }
 
+  /// Hot / New / Country (v2.0.0 client fix): the golden underline is
+  /// centered under the LABEL TEXT only — the Hot flame icon sits
+  /// outside the text column, so it cannot shift the underline.
   Widget _segmentTab(String label, int index, {bool showFlame = false}) {
     final selected = _segment == index;
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _segment = index),
-        child: Column(children: [
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (showFlame) ...[const LottieAnim(asset: AnimCatalog.lottieHot, size: 20), const SizedBox(width: 2)],
-            Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: selected ? AppColors.textDark : AppColors.textMuted)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (showFlame) ...[const LottieAnim(asset: AnimCatalog.lottieHot, size: 20), const SizedBox(width: 2)],
+          Column(children: [
+            Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: selected ? Colors.black : AppColors.textMuted)),
+            const SizedBox(height: 3),
+            Container(height: 3.5, width: 32, decoration: BoxDecoration(color: selected ? AppColors.goldBorder : Colors.transparent, borderRadius: BorderRadius.circular(2))),
           ]),
-          const SizedBox(height: 3),
-          Container(height: 3, width: 30, decoration: BoxDecoration(color: selected ? AppColors.goldDark : Colors.transparent, borderRadius: BorderRadius.circular(2))),
         ]),
       ),
     );
   }
 
-  Widget _mineTab(IconData icon, String label, int index) {
+  /// Recently / Following / Joined (v2.0.0 ref): big golden 3D icon +
+  /// bold label, golden underline when selected.
+  Widget _mineTab(String asset, IconData fallback, String label, int index) {
     final selected = _mineFilter == index;
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _mineFilter = index),
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 16, color: selected ? AppColors.goldDark : AppColors.textMuted),
+            AssetIcon(asset: asset, size: 30, fallback: fallback),
             const SizedBox(width: 5),
-            Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: selected ? AppColors.textDark : AppColors.textMuted)),
+            Flexible(child: Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: selected ? Colors.black : AppColors.textMuted), overflow: TextOverflow.ellipsis)),
           ]),
           const SizedBox(height: 3),
-          Container(height: 3, width: 30, decoration: BoxDecoration(color: selected ? AppColors.goldDark : Colors.transparent, borderRadius: BorderRadius.circular(2))),
+          Container(height: 3.5, width: 38, decoration: BoxDecoration(color: selected ? AppColors.goldBorder : Colors.transparent, borderRadius: BorderRadius.circular(2))),
         ]),
       ),
     );
   }
 
+  /// Wealth / Family tile (v2.0.0 ref): white, thick golden border,
+  /// big icon, bold black text, chevron.
   Widget _featureTile(BuildContext context, String asset, IconData icon, String label, VoidCallback onTap) {
-    return InkWell(
+    return GoldCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        decoration: BoxDecoration(gradient: AppColors.purpleGradient, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
-        child: Row(children: [
-          AssetIcon(asset: asset, size: 44, fallback: icon),
-          const SizedBox(width: 10),
-          Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.textDark))),
-          const Icon(Icons.chevron_right, color: AppColors.textMuted),
-        ]),
-      ),
+      child: Row(children: [
+        AssetIcon(asset: asset, size: 52, fallback: icon),
+        const SizedBox(width: 10),
+        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: Colors.black))),
+        const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 26),
+      ]),
     );
   }
 
@@ -521,8 +610,9 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.gold, width: 2),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 6, offset: const Offset(0, 3))],
+              // v2.0.0 — thick golden border (client ref).
+              border: Border.all(color: AppColors.goldBorder, width: 3),
+              boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
@@ -545,10 +635,35 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                     left: 6, top: 3,
                     child: Text('${i + 1}', style: const TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w900, fontSize: 14)),
                   ),
+                // v2.0.0: Popular (ranked) keeps the golden star badge
+                // top-right; Mine/other grids show the pink heart in a
+                // white circle, exactly like the client's LEFT refs.
                 if (ranked)
-                  const Positioned(
+                  Positioned(
                     right: 8, top: 8,
-                    child: Icon(Icons.workspace_premium, color: AppColors.gold, size: 20, shadows: [Shadow(color: Colors.black54, blurRadius: 4)]),
+                    child: Container(
+                      width: 30, height: 30,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.goldPillGradient,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.goldDeep, width: 1.4),
+                        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2))],
+                      ),
+                      child: const Icon(Icons.star, color: AppColors.goldText, size: 18),
+                    ),
+                  )
+                else
+                  Positioned(
+                    right: 8, top: 8,
+                    child: Container(
+                      width: 30, height: 30,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2))],
+                      ),
+                      child: const Icon(Icons.favorite, color: AppColors.pink, size: 18),
+                    ),
                   ),
                 Positioned(
                   left: 10, right: 10, bottom: 10,

@@ -191,6 +191,108 @@ class LevelChip extends StatelessWidget {
   }
 }
 
+/// v2.0.0 — client golden card: white, rounded, THICK metallic-gold
+/// border, soft shadow (LEFT reference pages everywhere).
+class GoldCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
+  final double radius;
+  final VoidCallback? onTap;
+  const GoldCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+    this.margin = EdgeInsets.zero,
+    this.radius = 18,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      margin: margin,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radius),
+        border: AppColors.goldCardBorder(),
+        boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.18), blurRadius: 8, offset: const Offset(0, 3))],
+      ),
+      child: child,
+    );
+    if (onTap == null) return card;
+    return InkWell(borderRadius: BorderRadius.circular(radius), onTap: onTap, child: card);
+  }
+}
+
+/// v2.0.0 — Jutt Sahib style Wealth/Charm badge (client): glossy pill
+/// with a star + number ONLY, no "Lv." text. Wealth (sending) is
+/// dark/strong, Charm (receiving) is light.
+class StarLevelBadge extends StatelessWidget {
+  final int level;
+  final bool wealth;
+  final VoidCallback? onTap;
+  const StarLevelBadge({super.key, required this.level, required this.wealth, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = wealth
+        ? const [Color(0xFF2E7D32), Color(0xFF43A047), Color(0xFF1B5E20)]
+        : const [Color(0xFFF8BBD0), Color(0xFFF48FB1), Color(0xFFFCE4EC)];
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: wealth ? const Color(0xFF1B5E20) : const Color(0xFFF06292), width: 1.4),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 5, offset: const Offset(0, 2))],
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.star, size: 19, color: wealth ? const Color(0xFFFFD54F) : const Color(0xFFC2185B),
+              shadows: const [Shadow(color: Colors.black26, blurRadius: 2, offset: Offset(0, 1))]),
+          const SizedBox(width: 5),
+          Text('$level', style: TextStyle(
+            fontWeight: FontWeight.w900, fontSize: 16,
+            color: wealth ? Colors.white : const Color(0xFF880E4F),
+            shadows: wealth ? const [Shadow(color: Colors.black38, blurRadius: 2, offset: Offset(0, 1))] : null,
+          )),
+        ]),
+      ),
+    );
+  }
+}
+
+/// v2.0.0 — glossy golden pill button (reference "more >" / "+ Post" /
+/// "Mark all read" style): gold gradient, black bold text.
+class GoldPillButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final double fontSize;
+  const GoldPillButton({super.key, required this.label, this.onPressed, this.fontSize = 13});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(22),
+      onTap: onPressed,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: AppColors.goldPillGradient,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.goldDeep, width: 1.4),
+          boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 3))],
+        ),
+        child: Text(label, style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: fontSize)),
+      ),
+    );
+  }
+}
+
 String formatCount(int n) {
   if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
   if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';

@@ -171,6 +171,39 @@ class _MainShellState extends State<MainShell> {
         }));
   }
 
+  /// v2.0.0 — one golden bottom-nav item: big 3D icon + bold label;
+  /// selected gets a soft golden glow pill behind the icon (reference
+  /// Moment/Message selected look). Icon never changes shape.
+  Widget _navItem(int index, String asset, IconData fallback, String label, {int badge = 0}) {
+    final selected = _tab == index;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => setState(() => _tab = index),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.goldBorderLight.withValues(alpha: 0.45) : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Badge(
+              isLabelVisible: badge > 0,
+              label: Text('$badge'),
+              child: AssetIcon(asset: asset, size: 40, fallback: fallback),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(label, style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+            color: Colors.black,
+          )),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -202,38 +235,27 @@ class _MainShellState extends State<MainShell> {
                 ]),
               ),
             ),
-          NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            backgroundColor: Colors.white,
-            indicatorColor: AppColors.lightPink.withValues(alpha: 0.8),
-            destinations: [
-              // Hoby animated tab icons (SVGA, staged until the Flutter
-              // upgrade — SvgaAnim shows a glossy icon until then).
-              // v1.9.0 (client): Room icon must NOT change into a door
-              // when another tab is tapped — same golden house icon in
-              // both states, only the indicator changes.
-              const NavigationDestination(
-                icon: AssetIcon(asset: 'assets/generated/icon_family.webp', size: 28, fallback: Icons.home_filled),
-                selectedIcon: AssetIcon(asset: 'assets/generated/icon_family.webp', size: 32, fallback: Icons.home_filled),
-                label: 'Room',
+          // v2.0.0 (client) — ALL bottom icons big golden 3D like the
+          // Room icon / LEFT references: house, camera, envelope with
+          // red badge, person. Same style and size on every tab.
+          Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: AppColors.goldBorderLight, width: 1.4)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                child: Row(children: [
+                  _navItem(0, 'assets/generated/nav_room.webp', Icons.home_filled, 'Room'),
+                  _navItem(1, 'assets/generated/nav_moment.webp', Icons.photo_camera, 'Moment'),
+                  _navItem(2, 'assets/generated/nav_message.webp', Icons.mail, 'Message',
+                      badge: state.unreadMessages),
+                  _navItem(3, 'assets/generated/nav_me.webp', Icons.person, 'Me'),
+                ]),
               ),
-              const NavigationDestination(
-                icon: Icon(Icons.photo_camera_outlined),
-                selectedIcon: Icon(Icons.photo_camera, color: AppColors.goldDark, size: 26),
-                label: 'Moment',
-              ),
-              NavigationDestination(
-                icon: Badge(isLabelVisible: state.unreadMessages > 0, label: Text('${state.unreadMessages}'), child: const Icon(Icons.chat_bubble_outline)),
-                selectedIcon: const SvgaAnim(asset: AnimCatalog.svgaTabMessage, size: 26, fallbackIcon: Icons.chat_bubble, fallbackColor: AppColors.pink),
-                label: 'Message',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: SvgaAnim(asset: AnimCatalog.svgaTabMe, size: 26, fallbackIcon: Icons.person, fallbackColor: AppColors.pink),
-                label: 'Me',
-              ),
-            ],
+            ),
           ),
         ],
       ),

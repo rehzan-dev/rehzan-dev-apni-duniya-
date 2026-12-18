@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
@@ -9,10 +10,20 @@ import '../data/demo_data.dart';
 
 /// Level: Wealth / Charm tabs, user card and the Privileges table
 /// (level band -> medal label 10..100).
-/// v2.0.0 (client) — BOTH tabs clearly show their values: big star
-/// badge + "Wealth"/"Charm" label + level + progress bar + the
-/// quantity needed for the next level. Wealth (sending) dark green,
-/// Charm (receiving) light pink. Golden styling throughout.
+/// v2.1.0 points 15–17 (client):
+///  * Wealth tab → the WHOLE lower sheet/table is DARK (dark green /
+///    gold); Charm tab → the whole lower sheet/table is LIGHT
+///    (light pink). Switching tabs recolours progress card,
+///    privileges header, rows and text — not just the tab pill.
+///  * Header: DP + name + ID number + copy button (copy works,
+///    toast shown). Wealth shows the small Sending badge, Charm
+///    shows the small Receiving badge (SmallLevelBadge, Hoby size —
+///    the old big pills are gone).
+///  * Exact coins still needed to the next level are written
+///    clearly, computed from the recorded coins sent/received
+///    (gift records) against the existing per-level threshold
+///    constants; progress % is that same ratio, so the numbers
+///    always agree with each other.
 class LevelsScreen extends StatefulWidget {
   final bool initialWealth;
   const LevelsScreen({super.key, this.initialWealth = true});
@@ -23,21 +34,68 @@ class LevelsScreen extends StatefulWidget {
 class _LevelsScreenState extends State<LevelsScreen> {
   late bool _wealth = widget.initialWealth;
 
+  // Existing per-level threshold constants (coins per level step).
+  // These are the values already in the app; the client has not yet
+  // confirmed a final threshold table, so the sheet keeps the
+  // honest "sample values" note at the bottom.
+  static const _wealthCoinsPerLevel = 53990;
+  static const _charmCoinsPerLevel = 53988;
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final me = state.currentUser;
     if (me == null) return const SizedBox();
-    final level = _wealth ? me.wealthLevel : me.charmLevel;
-    // BOTH Wealth and Charm show level + label + the quantity needed
-    // for the next level. Threshold quantities are demo/sample until
-    // the client confirms the exact numbers he said he would tell.
+
+    final level = _wealth ? me.sendingLevel : me.receivingLevel;
     final label = _wealth ? 'Wealth' : 'Charm';
+    final kind = _wealth ? 'Sending' : 'Receiving';
     final nextLevel = level >= 100 ? 100 : level + 1;
-    final needQty = (_wealth ? 53990 : 53988) * nextLevel;
-    final progress = (level / 100).clamp(0, 1).toDouble();
-    // Wealth dark green, Charm light pink (client rule).
-    final accent = _wealth ? const Color(0xFF2E7D32) : const Color(0xFFF06292);
+
+    // Real recorded totals: coins actually sent / received in the
+    // gift records. Need + progress are derived from these and the
+    // next level's cumulative threshold, so both stay consistent.
+    final currentCoins = state.giftRecords
+        .where((r) => r.sent == _wealth)
+        .fold<int>(0, (sum, r) => sum + r.coins);
+    final perLevel = _wealth ? _wealthCoinsPerLevel : _charmCoinsPerLevel;
+    final nextThreshold = perLevel * nextLevel;
+    final needQty =
+        level >= 100 ? 0 : (nextThreshold - currentCoins).clamp(0, nextThreshold);
+    final progress = level >= 100
+        ? 1.0
+        : (nextThreshold == 0 ? 0.0 : currentCoins / nextThreshold)
+            .clamp(0.0, 1.0)
+            .toDouble();
+
+    // ---- Lower-sheet palette: Wealth DARK, Charm LIGHT (point 15).
+    final sheetGradient = _wealth
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF1B4332), Color(0xFF123524), Color(0xFF0B2417)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFF5F8), Color(0xFFFCE4EC), Color(0xFFF8E1EC)],
+          );
+    final cardColor = _wealth ? const Color(0xFF1E4D33) : Colors.white;
+    final titleColor = _wealth ? Colors.white : const Color(0xFF880E4F);
+    final bodyColor = _wealth ? const Color(0xFFE8F5E9) : const Color(0xFF4A2436);
+    final mutedColor = _wealth ? const Color(0xFFA5D6A7) : const Color(0xFFAD6B84);
+    final accent = _wealth ? const Color(0xFFFFD54F) : const Color(0xFFF06292);
+    final rowAlt = _wealth
+        ? Colors.white.withValues(alpha: 0.06)
+        : const Color(0xFFF06292).withValues(alpha: 0.07);
+    final rowDivider = _wealth
+        ? AppColors.goldBorder.withValues(alpha: 0.35)
+        : const Color(0xFFF48FB1).withValues(alpha: 0.45);
+    final headerGradient = _wealth
+        ? AppColors.goldPillGradient
+        : const LinearGradient(colors: [Color(0xFFF8BBD0), Color(0xFFF48FB1)]);
+    final headerText = _wealth ? Colors.black : const Color(0xFF880E4F);
+
     return GradientScaffold(
       title: 'Apni Duniya',
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -57,99 +115,229 @@ class _LevelsScreenState extends State<LevelsScreen> {
           ]),
         ),
         const SizedBox(height: 14),
-        // User card — thick golden border.
-        GoldCard(
-          padding: const EdgeInsets.all(16),
-          // Top-1 background effect (Hoby bank_top1 SVGA, staged).
-          child: Stack(children: [
-            const Positioned.fill(child: SvgaAnim(asset: AnimCatalog.svgaBankTop1, size: 120, fallbackIcon: null)),
-            Column(children: [
-              Row(children: [
-                UserAvatar(user: me, size: 56, showFrame: true, frameAsset: state.equippedFrameAsset),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(me.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: Colors.black)),
-                  const SizedBox(height: 5),
-                  // Big star badge (no "Lv.") + label + level —
-                  // shown on BOTH Wealth and Charm tabs.
-                  Row(children: [
-                    Transform.scale(
-                      scale: 1.25,
-                      child: StarLevelBadge(level: level, wealth: _wealth),
-                    ),
-                    const SizedBox(width: 16),
-                    Flexible(
-                      child: Text('$label Level $level',
-                          style: TextStyle(color: accent, fontSize: 16, fontWeight: FontWeight.w900),
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                  ]),
-                  const SizedBox(height: 6),
-                  Text(
-                    level >= 100
-                        ? 'Maximum level reached'
-                        : 'Need ${fmtMoney(needQty)} ${_wealth ? 'coins sent' : 'coins received'} to reach Lv.$nextLevel',
-                    style: const TextStyle(color: Color(0xFF555555), fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ])),
-              ]),
-              const SizedBox(height: 14),
-              Row(children: [
-                Text('Level $level', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.black)),
-                const Spacer(),
-                Text('${(progress * 100).toStringAsFixed(3)}%', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                const SizedBox(width: 8),
-                Text('Level $nextLevel', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.black)),
-              ]),
-              const SizedBox(height: 4),
-              LinearProgressIndicator(
-                value: progress == 0 ? 0.0002 : progress,
-                backgroundColor: accent.withValues(alpha: 0.15),
-                color: accent,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(5),
+        // Lower sheet — the ENTIRE section below the tabs changes
+        // colour with the tab (point 15): dark for Wealth/Sending,
+        // light for Charm/Receiving.
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: sheetGradient,
+            borderRadius: BorderRadius.circular(22),
+            border: AppColors.goldCardBorder(width: 2.5),
+            boxShadow: [
+              BoxShadow(
+                color: (_wealth ? const Color(0xFF1B5E20) : const Color(0xFFF48FB1))
+                    .withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
               ),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 18),
-        const Row(children: [
-          Expanded(child: Divider(color: AppColors.goldBorderLight, thickness: 1.6)),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10),
-            child: Text('Privileges', style: TextStyle(color: AppColors.goldDeep, fontWeight: FontWeight.w900, fontSize: 16)),
+            ],
           ),
-          Expanded(child: Divider(color: AppColors.goldBorderLight, thickness: 1.6)),
-        ]),
-        const SizedBox(height: 10),
-        // Privileges table — golden border + golden header.
-        GoldCard(
-          padding: EdgeInsets.zero,
           child: Column(children: [
+            // Header / progress card (point 16): DP + name + ID +
+            // copy, small Sending/Receiving badge, exact need.
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              decoration: const BoxDecoration(
-                gradient: AppColors.goldPillGradient,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(18),
+                border: AppColors.goldCardBorder(),
               ),
-              child: const Row(children: [
-                Expanded(child: Text('Level', textAlign: TextAlign.center, style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900))),
-                Expanded(child: Text('Label', textAlign: TextAlign.center, style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900))),
+              child: Stack(children: [
+                const Positioned.fill(
+                    child: SvgaAnim(asset: AnimCatalog.svgaBankTop1, size: 120, fallbackIcon: null)),
+                Column(children: [
+                  Row(children: [
+                    UserAvatar(user: me, size: 56, showFrame: true, frameAsset: state.equippedFrameAsset),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Flexible(
+                          child: Text(me.name,
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: titleColor),
+                              overflow: TextOverflow.ellipsis),
+                        ),
+                        if (me.verified) ...[
+                          const SizedBox(width: 5),
+                          Icon(Icons.verified, color: accent, size: 17),
+                        ],
+                      ]),
+                      const SizedBox(height: 3),
+                      // ID number + copy button — whole row is the
+                      // tap target, copy really copies + toast.
+                      InkWell(
+                        onTap: () async {
+                          await Clipboard.setData(ClipboardData(text: me.id));
+                          if (context.mounted) showToast(context, 'ID copied: ${me.id}');
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text('ID: ${me.id}',
+                                style: TextStyle(color: mutedColor, fontSize: 13, fontWeight: FontWeight.w700)),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                  gradient: AppColors.goldGradient,
+                                  borderRadius: BorderRadius.circular(7)),
+                              child: const Icon(Icons.copy, size: 13, color: AppColors.goldText),
+                            ),
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      // Small badge only (point 17): Wealth →
+                      // Sending, Charm → Receiving.
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SmallLevelBadge(level: level, sending: _wealth),
+                          Text('$label · $kind Level $level',
+                              style: TextStyle(color: accent, fontSize: 15, fontWeight: FontWeight.w900)),
+                        ],
+                      ),
+                    ])),
+                  ]),
+                  const SizedBox(height: 12),
+                  // Exact need, written clearly (point 16).
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      level >= 100
+                          ? 'Maximum level reached'
+                          : 'Need ${fmtMoney(needQty)} coins ${_wealth ? 'sent' : 'received'} to reach Lv.$nextLevel',
+                      style: TextStyle(color: bodyColor, fontSize: 14.5, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${fmtMoney(currentCoins)} coins ${_wealth ? 'sent' : 'received'} so far'
+                      '${level >= 100 ? '' : ' · Lv.$nextLevel at ${fmtMoney(nextThreshold)} coins'}',
+                      style: TextStyle(color: mutedColor, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Text('Level $level',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: bodyColor)),
+                    const Spacer(),
+                    Text('${(progress * 100).toStringAsFixed(2)}%',
+                        style: TextStyle(color: mutedColor, fontSize: 12, fontWeight: FontWeight.w700)),
+                    const SizedBox(width: 8),
+                    Text('Level $nextLevel',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: bodyColor)),
+                  ]),
+                  const SizedBox(height: 4),
+                  LinearProgressIndicator(
+                    value: progress == 0 ? 0.0002 : progress,
+                    backgroundColor: accent.withValues(alpha: _wealth ? 0.25 : 0.18),
+                    color: accent,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ]),
               ]),
             ),
-            ...levelBands.map((b) => Container(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.goldBorderLight.withValues(alpha: 0.55)))),
-                  child: Row(children: [
-                    Expanded(child: Text(b.$1, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.black))),
-                    Expanded(child: Center(child: _medal(b.$2))),
-                  ]),
-                )),
+            const SizedBox(height: 18),
+            Row(children: [
+              Expanded(child: Divider(color: rowDivider, thickness: 1.6)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text('Privileges',
+                    style: TextStyle(
+                        color: _wealth ? const Color(0xFFFFD54F) : AppColors.goldDeep,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16)),
+              ),
+              Expanded(child: Divider(color: rowDivider, thickness: 1.6)),
+            ]),
+            const SizedBox(height: 10),
+            // Privileges table — colours follow the tab (point 15);
+            // the band the user is currently in is highlighted.
+            Container(
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(18),
+                border: AppColors.goldCardBorder(),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Column(children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    decoration: BoxDecoration(gradient: headerGradient),
+                    child: Row(children: [
+                      Expanded(
+                          child: Text('Level',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: headerText, fontWeight: FontWeight.w900))),
+                      Expanded(
+                          child: Text('Label',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: headerText, fontWeight: FontWeight.w900))),
+                    ]),
+                  ),
+                  ...levelBands.asMap().entries.map((entry) {
+                    final b = entry.value;
+                    final parts = b.$1.split('-');
+                    final lo = int.tryParse(parts.first) ?? 0;
+                    final hi = int.tryParse(parts.last) ?? 0;
+                    final isCurrent = level >= lo && level <= hi;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+                      decoration: BoxDecoration(
+                        color: isCurrent
+                            ? accent.withValues(alpha: _wealth ? 0.22 : 0.16)
+                            : (entry.key.isOdd ? rowAlt : Colors.transparent),
+                        border: Border(bottom: BorderSide(color: rowDivider)),
+                      ),
+                      child: Row(children: [
+                        Expanded(
+                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Text(b.$1,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: isCurrent ? accent : bodyColor)),
+                            if (isCurrent) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                decoration: BoxDecoration(
+                                    gradient: AppColors.goldGradient,
+                                    borderRadius: BorderRadius.circular(8)),
+                                child: const Text('You',
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.goldText)),
+                              ),
+                            ],
+                          ]),
+                        ),
+                        Expanded(child: Center(child: _medal(b.$2))),
+                      ]),
+                    );
+                  }),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: Text(
+                'Level quantities are sample values — final numbers to be confirmed.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: mutedColor, fontSize: 11.5),
+              ),
+            ),
           ]),
         ),
-        const SizedBox(height: 12),
-        const Center(child: Text('Level quantities are sample values — final numbers to be confirmed.',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 11.5))),
       ]),
     );
   }
@@ -201,7 +389,11 @@ class _LevelsScreenState extends State<LevelsScreen> {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      decoration: BoxDecoration(gradient: LinearGradient(colors: colors), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: colors),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.goldBorder.withValues(alpha: 0.7)),
+      ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.military_tech, color: Colors.white, size: 15),
         const SizedBox(width: 4),

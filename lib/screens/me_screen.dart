@@ -25,10 +25,11 @@ import 'gift_records_screen.dart';
 import 'coin_seller_screen.dart';
 import '../services/photo_picker.dart';
 
-/// Me / Profile section — v2.0.0 client golden design: Jutt Sahib
-/// star badges (star + number, NO "Lv."), thick golden border on
-/// EVERY card, big golden 3D icons on every menu row, bold black
-/// titles. Menu order + role gating exactly as before.
+/// Me / Profile section — v2.0.0 client golden design (thick golden
+/// border on EVERY card, big golden 3D icons, bold black titles),
+/// v2.1.0 points 12–14: small shining Sending/Receiving badges +
+/// role tags beside them + achieved-tags line below. Menu order +
+/// role gating exactly as before.
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
 
@@ -100,25 +101,51 @@ class MeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // v2.0.0 (client) — Jutt Sahib style badges: glossy
-                // star pill + number ONLY, no "Lv." text. Wealth
-                // (sending) dark/strong, Charm (receiving) light.
-                // Tap opens the Level page on the matching tab.
-                Row(children: [
-                  StarLevelBadge(
-                    level: me.wealthLevel,
-                    wealth: true,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen(initialWealth: true))),
-                  ),
-                  const SizedBox(width: 8),
-                  StarLevelBadge(
-                    level: me.charmLevel,
-                    wealth: false,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen(initialWealth: false))),
-                  ),
-                ]),
-                // v1.8.0 — badge equipped from Honor "My Pocket".
-                if (state.equippedBadge != null) ...[
+                // v2.1.0 points 12/13 (client) — SMALL glossy shining
+                // Sending + Receiving badges (Hoby size; the old 5/5
+                // buttons were far too big), with the real role tag(s)
+                // beside them (Agency / Coin Seller / Manager /
+                // Official — only when the user actually holds the
+                // role). Tap opens the Level page on the matching tab.
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen(initialWealth: true))),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: SmallLevelBadge(level: me.sendingLevel, sending: true),
+                      ),
+                    ),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen(initialWealth: false))),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: SmallLevelBadge(level: me.receivingLevel, sending: false),
+                      ),
+                    ),
+                    ...state.roleTags.map((t) => RoleTagChip(label: t)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                // v2.1.0 point 14 (client) — full sequence line of
+                // achieved tags below the badges. Only tags actually
+                // earned (state.achievedTags); honest empty state,
+                // nothing invented.
+                if (state.achievedTags.isNotEmpty)
+                  TagsLine(tags: state.achievedTags)
+                else
+                  const Text('No tags yet',
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                // v1.8.0 — badge equipped from Honor "My Pocket"
+                // (shown separately only if it is not already in the
+                // achieved-tags line above, to avoid a duplicate).
+                if (state.equippedBadge != null &&
+                    !state.achievedTags.contains(state.equippedBadge)) ...[
                   const SizedBox(height: 6),
                   Row(children: [
                     Container(

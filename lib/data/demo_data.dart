@@ -6,48 +6,10 @@ import '../theme/app_theme.dart';
 /// the official sheets win for money values; the demo wins for screens,
 /// layout and feature structure.
 
-// ---------------------------------------------------------------------------
-// Gold Salary table (demo §6.9.2 — also shown in Host Data Center)
-// NOTE: this is the demo's received-coins level system. It differs from the
-// official target-based Salary Sheet; flagged for the client to confirm.
-// ---------------------------------------------------------------------------
-class GoldSalaryLevel {
-  final int level;
-  final int receivedCoins;
-  final double salaryUsd;
-  const GoldSalaryLevel(this.level, this.receivedCoins, this.salaryUsd);
-}
-
-const goldSalaryLevels = <GoldSalaryLevel>[
-  GoldSalaryLevel(1, 230000, 2.5),
-  GoldSalaryLevel(2, 460000, 4.9),
-  GoldSalaryLevel(3, 830000, 8.2),
-  GoldSalaryLevel(4, 1250000, 12.8),
-  GoldSalaryLevel(5, 1850000, 17.6),
-  GoldSalaryLevel(6, 2600000, 24.8),
-  GoldSalaryLevel(7, 3750000, 36),
-  GoldSalaryLevel(8, 5730000, 56),
-  GoldSalaryLevel(9, 8400000, 84),
-  GoldSalaryLevel(10, 11250000, 112),
-  GoldSalaryLevel(11, 16500000, 164.8),
-  GoldSalaryLevel(12, 23000000, 224),
-  GoldSalaryLevel(13, 31000000, 280),
-  GoldSalaryLevel(14, 41500000, 368),
-  GoldSalaryLevel(15, 55000000, 480),
-  GoldSalaryLevel(16, 72000000, 608),
-  GoldSalaryLevel(17, 93000000, 637),
-  GoldSalaryLevel(18, 120000000, 840),
-  GoldSalaryLevel(19, 154000000, 1050),
-  GoldSalaryLevel(20, 197000000, 1344),
-];
-
-GoldSalaryLevel goldLevelFor(int receivedCoins) {
-  var current = goldSalaryLevels.first;
-  for (final l in goldSalaryLevels) {
-    if (receivedCoins >= l.receivedCoins) current = l;
-  }
-  return current;
-}
+// v2.1.0 — DEMO Gold Salary table DELETED (client point 27): it was
+// Hoby's sheet (230,000 received coins -> $2.50). The ONLY salary
+// source now is the official Apni Duniya sheet in lib/data/salary.dart
+// (Level 1-20, targets 100k..38.2M PKR, host salary beside).
 
 // ---------------------------------------------------------------------------
 // Mall (demo §6.5) — 6 categories x 6 items, all 7 days, price ladder
@@ -179,22 +141,14 @@ class CenterMessage {
 
 const messageCategories = ['All', 'Friends', 'System', 'App', 'Coins', 'Target', 'Events', 'Games', 'Level Up'];
 
+// v2.1.0 — fake seeded messages removed (client point 10): no invented
+// coin/reward/target messages presented as real. Real messages come
+// from AppState.inboxMessages (official / messageCenter / system
+// threads); this legacy seed keeps only generic announcements until
+// wave 2 deletes the categories page.
 List<CenterMessage> seedCenterMessages() => [
-      CenterMessage('Friends', 'Ayesha', 'New message from Ayesha', "Hi! How are you? I am online now. Let's talk in the room.", '2 min ago'),
-      CenterMessage('Friends', 'Ali', 'New message from Ali', 'Hello friend! I sent you a gift. Check it out.', '8 min ago'),
+      CenterMessage('System', 'System Notification', 'Welcome to Apni Duniya', 'Welcome! Explore rooms, chat with friends, join events and enjoy your community.', 'Today'),
       CenterMessage('System', 'System Notification', 'Account security reminder', 'Keep your account safe. Never share your password or verification code with anyone.', 'Today'),
-      CenterMessage('App', 'Apni Duniya', 'App update available', 'A new version of Apni Duniya is available with improvements and new features.', 'Today'),
-      CenterMessage('Coins', 'Coin Center', 'Coins received', 'Congratulations! 500 coins have been added to your account.', 'Today'),
-      CenterMessage('Coins', 'Coin Center', 'Daily coin reward', 'Your daily reward is ready. Open the reward center to collect your coins.', 'Today'),
-      CenterMessage('Target', 'Target Center', 'Target progress update', 'You have completed 70% of your weekly target. Keep going!', 'Today'),
-      CenterMessage('Events', 'Event Center', 'New event started', 'A new community event has started. Join now and take part in the activities.', 'Today'),
-      CenterMessage('Games', 'Game Center', 'Game invitation', 'Your friend invited you to play a game. Open the Games section to join.', 'Today'),
-      CenterMessage('Level Up', 'Level Center', 'Level up congratulations!', 'Congratulations! Your profile has reached the next level.', 'Yesterday'),
-      CenterMessage('Friends', 'Sara', 'New message from Sara', 'Thank you for joining my room yesterday!', 'Yesterday'),
-      CenterMessage('System', 'System Notification', 'Welcome to Apni Duniya', 'Welcome! Explore rooms, chat with friends, join events and enjoy your community.', 'Yesterday'),
-      CenterMessage('Coins', 'Coin Center', 'Coin activity summary', 'Your latest coin activity is ready to review in the Coin Center.', 'Yesterday'),
-      CenterMessage('Target', 'Target Center', 'Daily target reminder', 'Your daily activity target is waiting. Complete it to earn progress rewards.', 'Yesterday'),
-      CenterMessage('App', 'Apni Duniya', 'A community for you', 'Discover new friends and enjoy your time in Apni Duniya.', 'Yesterday'),
     ];
 
 IconData centerCategoryIcon(String c) => switch (c) {

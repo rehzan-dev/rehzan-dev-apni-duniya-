@@ -170,6 +170,12 @@ class _PrizeScreenState extends State<_PrizeScreen> {
   }
 
   void _openBox(BuildContext context) {
+    // v2.1.0: these prize boxes are still empty (client has not added
+    // gifts/coins/prizes yet — see the note above), so opening one
+    // wins nothing and must NOT call state.recordRewardBoxWin():
+    // that would fake progress on the Lucky Star "Get 1000 times
+    // the reward" task. Wire recordRewardBoxWin() here only when a
+    // real prize is actually granted to the user.
     showDialog(context: context, builder: (ctx) => AlertDialog(
       title: Text(widget.name),
       content: Column(mainAxisSize: MainAxisSize.min, children: [

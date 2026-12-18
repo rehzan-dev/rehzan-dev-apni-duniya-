@@ -19,7 +19,10 @@ class AppUser {
   bool isHost;
   bool isAgencyOwner;
   bool isCoinSeller;
+  bool isOfficial; // v2.1.0 — Official role tag source
   bool verified;
+  String gender; // v2.1.0 — 'Male' / 'Female' / '' (unknown)
+  List<String> tags; // v2.1.0 — honor/role tags shown on friend rows
   String? agencyId;
   int following;
   int followers;
@@ -40,13 +43,23 @@ class AppUser {
     this.isHost = false,
     this.isAgencyOwner = false,
     this.isCoinSeller = false,
+    this.isOfficial = false,
     this.verified = false,
+    this.gender = '',
+    List<String>? tags,
     this.agencyId,
     this.following = 0,
     this.followers = 0,
     this.agencyName = '—',
     this.photoBytes,
-  });
+  }) : tags = tags ?? <String>[];
+
+  /// v2.1.0 — Sending level = Wealth level, Receiving = Charm level
+  /// (client naming). Single source of truth stays wealth/charm.
+  int get sendingLevel => wealthLevel;
+  set sendingLevel(int v) => wealthLevel = v;
+  int get receivingLevel => charmLevel;
+  set receivingLevel(int v) => charmLevel = v;
 }
 
 enum SeatState { empty, locked, occupied }
@@ -178,7 +191,23 @@ class RoomRewardClaim {
   }
 }
 
-enum LedgerType { recharge, giftSent, giftReceived, withdrawal, bonus, adjustment }
+/// v2.1.0 — rechargePending records a recharge attempt whose payment
+/// account is not connected yet (NO coins are credited for it).
+/// Exchange/purchase/reward entries power the real Transaction /
+/// Exchange History. Old values kept for existing screens.
+enum LedgerType {
+  recharge,
+  rechargePending,
+  exchangeCoinsToDiamonds,
+  exchangeDiamondsToCoins,
+  giftSent,
+  giftReceived,
+  purchase,
+  reward,
+  withdrawal,
+  bonus,
+  adjustment,
+}
 
 class LedgerEntry {
   final String id;
@@ -197,6 +226,35 @@ class LedgerEntry {
     required this.note,
     required this.time,
   });
+
+  /// Signed amount in [currency] (the non-zero delta of this entry).
+  int get amount =>
+      coinsDelta != 0 ? coinsDelta : (diamondsDelta != 0 ? diamondsDelta : rubiesDelta);
+
+  /// 'coins' | 'diamonds' | 'rubies' — currency of [amount].
+  String get currency =>
+      coinsDelta != 0 ? 'coins' : (diamondsDelta != 0 ? 'diamonds' : 'rubies');
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'type': type.name,
+        'coinsDelta': coinsDelta,
+        'diamondsDelta': diamondsDelta,
+        'rubiesDelta': rubiesDelta,
+        'note': note,
+        'time': time.toIso8601String(),
+      };
+
+  factory LedgerEntry.fromJson(Map<String, dynamic> j) => LedgerEntry(
+        id: j['id'] as String? ?? '',
+        type: LedgerType.values.firstWhere((t) => t.name == j['type'],
+            orElse: () => LedgerType.adjustment),
+        coinsDelta: (j['coinsDelta'] as num?)?.toInt() ?? 0,
+        diamondsDelta: (j['diamondsDelta'] as num?)?.toInt() ?? 0,
+        rubiesDelta: (j['rubiesDelta'] as num?)?.toInt() ?? 0,
+        note: j['note'] as String? ?? '',
+        time: DateTime.tryParse(j['time'] as String? ?? '') ?? DateTime.now(),
+      );
 }
 
 class RoomChatMessage {
@@ -337,6 +395,11 @@ class MomentPost {
   final List<String> comments;
   int gifts;
   final DateTime time;
+  // v2.1.0 — gallery photos (base64, stored on device) + visibility
+  // ('Public' / 'Friends' / 'Private'). Own posts persist across
+  // restarts and always sit at the very top (newest first).
+  final List<String> photosBase64;
+  final String visibility;
   MomentPost({
     required this.id,
     required this.author,
@@ -346,7 +409,39 @@ class MomentPost {
     List<String>? comments,
     this.gifts = 0,
     required this.time,
-  }) : comments = comments ?? [];
+    List<String>? photosBase64,
+    this.visibility = 'Public',
+  })  : comments = comments ?? [],
+        photosBase64 = photosBase64 ?? <String>[];
+
+  String get authorName => author.name;
+  String get authorId => author.id;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'authorName': authorName,
+        'authorId': authorId,
+        'text': text,
+        'photosBase64': photosBase64,
+        'visibility': visibility,
+        'time': time.toIso8601String(),
+        'likes': likes,
+      };
+
+  factory MomentPost.fromJson(Map<String, dynamic> j) => MomentPost(
+        id: j['id'] as String? ?? '',
+        author: AppUser(
+          id: j['authorId'] as String? ?? '',
+          name: j['authorName'] as String? ?? '',
+          avatarSeed: j['authorName'] as String? ?? '',
+        ),
+        text: j['text'] as String? ?? '',
+        photosBase64:
+            ((j['photosBase64'] as List?) ?? const []).map((e) => '$e').toList(),
+        visibility: j['visibility'] as String? ?? 'Public',
+        time: DateTime.tryParse(j['time'] as String? ?? '') ?? DateTime.now(),
+        likes: (j['likes'] as num?)?.toInt() ?? 0,
+      );
 }
 
 class AppNotification {
@@ -395,4 +490,148 @@ class AppEvent {
   final String kind; // featured, festival, cp, lucky, recharge
   final DateTime endsAt;
   AppEvent(this.id, this.title, this.subtitle, this.kind, this.endsAt);
+}
+
+// ---------------------------------------------------------------------------
+// v2.1.0 foundation models (production pass)
+// ---------------------------------------------------------------------------
+
+/// The three real message threads (client point 9): each opens ONLY
+/// its own messages. The old 9-category page is deleted in wave 2.
+enum InboxThread { official, messageCenter, system }
+
+/// One real inbox message, created by an actual in-app event
+/// (reward claimed, item received, agency joined, payment pending…)
+/// — never seeded fake coin/reward messages.
+class InboxMessage {
+  final String id;
+  final InboxThread thread;
+  final String title;
+  final String body;
+  final DateTime time;
+  bool read;
+  InboxMessage({
+    required this.id,
+    required this.thread,
+    required this.title,
+    required this.body,
+    required this.time,
+    this.read = false,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'thread': thread.name,
+        'title': title,
+        'body': body,
+        'time': time.toIso8601String(),
+        'read': read,
+      };
+
+  factory InboxMessage.fromJson(Map<String, dynamic> j) => InboxMessage(
+        id: j['id'] as String? ?? '',
+        thread: InboxThread.values.firstWhere((t) => t.name == j['thread'],
+            orElse: () => InboxThread.system),
+        title: j['title'] as String? ?? '',
+        body: j['body'] as String? ?? '',
+        time: DateTime.tryParse(j['time'] as String? ?? '') ?? DateTime.now(),
+        read: j['read'] as bool? ?? false,
+      );
+}
+
+/// One day of the Agency Living Record (client point 28): real
+/// activity only — days with no activity stay honest zeros.
+class ActivityEntry {
+  final String dateKey; // yyyy-MM-dd (local)
+  int liveMinutes;
+  int sendingCoins;
+  int receivingCoins;
+  ActivityEntry({
+    required this.dateKey,
+    this.liveMinutes = 0,
+    this.sendingCoins = 0,
+    this.receivingCoins = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'dateKey': dateKey,
+        'liveMinutes': liveMinutes,
+        'sendingCoins': sendingCoins,
+        'receivingCoins': receivingCoins,
+      };
+
+  factory ActivityEntry.fromJson(Map<String, dynamic> j) => ActivityEntry(
+        dateKey: j['dateKey'] as String? ?? '',
+        liveMinutes: (j['liveMinutes'] as num?)?.toInt() ?? 0,
+        sendingCoins: (j['sendingCoins'] as num?)?.toInt() ?? 0,
+        receivingCoins: (j['receivingCoins'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// One owned My Pocket item with a real expiry (mall purchase, event
+/// reward, headdress…). Expired items stay listed but labelled.
+class OwnedItem {
+  final String name;
+  final String category; // Frame / Entry / Entry Effect / Room Card / VIP …
+  final String? asset;
+  final DateTime grantedAt;
+  final DateTime expiresAt;
+  const OwnedItem({
+    required this.name,
+    required this.category,
+    this.asset,
+    required this.grantedAt,
+    required this.expiresAt,
+  });
+
+  bool get isExpired => !expiresAt.isAfter(DateTime.now());
+  int get daysLeft =>
+      expiresAt.difference(DateTime.now()).inHours <= 0
+          ? 0
+          : (expiresAt.difference(DateTime.now()).inHours / 24).ceil();
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'category': category,
+        'asset': asset,
+        'grantedAt': grantedAt.toIso8601String(),
+        'expiresAt': expiresAt.toIso8601String(),
+      };
+
+  factory OwnedItem.fromJson(Map<String, dynamic> j) => OwnedItem(
+        name: j['name'] as String? ?? '',
+        category: j['category'] as String? ?? '',
+        asset: j['asset'] as String?,
+        grantedAt:
+            DateTime.tryParse(j['grantedAt'] as String? ?? '') ?? DateTime.now(),
+        expiresAt:
+            DateTime.tryParse(j['expiresAt'] as String? ?? '') ?? DateTime.now(),
+      );
+}
+
+/// Payment methods shown on recharge (client points 19/23). NONE is
+/// connected yet — merchant accounts (Play Console / JazzCash /
+/// easypaisa / card / PayPal) are client accounts still to connect,
+/// so selecting one records an honest pending attempt and credits
+/// ZERO coins. See AppState.paymentConnected.
+enum PaymentMethod {
+  googlePlay,
+  jazzCash,
+  easypaisa,
+  creditCard,
+  visaDebit,
+  mastercard,
+  paypal,
+}
+
+extension PaymentMethodLabel on PaymentMethod {
+  String get label => switch (this) {
+        PaymentMethod.googlePlay => 'Google Play',
+        PaymentMethod.jazzCash => 'JazzCash',
+        PaymentMethod.easypaisa => 'easypaisa',
+        PaymentMethod.creditCard => 'Credit Card',
+        PaymentMethod.visaDebit => 'VISA Debit',
+        PaymentMethod.mastercard => 'Mastercard',
+        PaymentMethod.paypal => 'PayPal',
+      };
 }

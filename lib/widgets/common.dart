@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lottie/lottie.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../models/models.dart';
+import '../state/app_state.dart';
 
 /// Hoby Lottie animation (v1.6.0) with a graceful fallback: if the asset
 /// fails to load, a glossy icon is shown instead so the UI never breaks.
@@ -392,4 +394,240 @@ class CountryBadge extends StatelessWidget {
       child: Text(code, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.32)),
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// v2.1.0 foundation widgets (client points 11/12/13/14/19)
+// ---------------------------------------------------------------------------
+
+/// Small glossy Sending/Receiving level badge (client point 12):
+/// Hoby size — much smaller than the Me-page StarLevelBadge — with an
+/// animated shine sweep. Sending (Wealth) = dark green, Receiving
+/// (Charm) = light pink.
+class SmallLevelBadge extends StatefulWidget {
+  final int level;
+  final bool sending;
+  const SmallLevelBadge({super.key, required this.level, required this.sending});
+
+  @override
+  State<SmallLevelBadge> createState() => _SmallLevelBadgeState();
+}
+
+class _SmallLevelBadgeState extends State<SmallLevelBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shine = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _shine.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sending = widget.sending;
+    final colors = sending
+        ? const [Color(0xFF43A047), Color(0xFF1B5E20)]
+        : const [Color(0xFFFCE4EC), Color(0xFFF48FB1)];
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+              color: sending ? const Color(0xFF1B5E20) : const Color(0xFFF06292),
+              width: 1),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 3, offset: const Offset(0, 1)),
+          ],
+        ),
+        child: Stack(children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Image.asset('assets/generated/icon_star_coin.webp',
+                width: 12, height: 12, fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Icon(Icons.star,
+                    size: 12,
+                    color: sending ? const Color(0xFFFFD54F) : const Color(0xFFC2185B))),
+            const SizedBox(width: 3),
+            Text('${widget.level}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 11,
+                  height: 1.1,
+                  color: sending ? Colors.white : const Color(0xFF880E4F),
+                  shadows: sending
+                      ? const [Shadow(color: Colors.black38, blurRadius: 2, offset: Offset(0, 1))]
+                      : null,
+                )),
+          ]),
+          // Animated shine sweep across the pill.
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: _shine,
+              builder: (_, __) {
+                final t = _shine.value;
+                return FractionalTranslation(
+                  translation: Offset(-1.6 + 3.2 * t, 0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [
+                        Colors.white.withValues(alpha: 0),
+                        Colors.white.withValues(alpha: 0.45),
+                        Colors.white.withValues(alpha: 0),
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Glossy golden role/achievement chip (Agency / Coin Seller /
+/// Manager / Official / honor tags) — client points 13/14.
+class RoleTagChip extends StatelessWidget {
+  final String label;
+  const RoleTagChip({super.key, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFE082), Color(0xFFFFB300), Color(0xFFFF8F00)],
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.goldDeep, width: 1),
+        boxShadow: [
+          BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.35), blurRadius: 4, offset: const Offset(0, 2)),
+        ],
+      ),
+      child: Text(label,
+          style: const TextStyle(
+              fontSize: 10.5, fontWeight: FontWeight.w900, color: AppColors.goldText, height: 1.1)),
+    );
+  }
+}
+
+/// One sequence line of achieved tags (client point 14): chips flow
+/// in a single line and wrap to the next line beyond screen width.
+class TagsLine extends StatelessWidget {
+  final List<String> tags;
+  const TagsLine({super.key, required this.tags});
+
+  @override
+  Widget build(BuildContext context) {
+    if (tags.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: tags.map((t) => RoleTagChip(label: t)).toList(),
+    );
+  }
+}
+
+/// Payment method sheet (client points 19/23): golden-bordered method
+/// tiles with golden icons. Tapping a method calls
+/// AppState.attemptRecharge and shows the honest not-connected
+/// dialog — it NEVER adds coins. Returns the chosen method or null.
+class PaymentMethodSheet {
+  static Future<PaymentMethod?> show(
+    BuildContext context, {
+    required int coins,
+    required int pricePkr,
+    List<PaymentMethod> methods = PaymentMethod.values,
+  }) async {
+    final state = context.read<AppState>();
+    final method = await showModalBottomSheet<PaymentMethod>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: AppColors.goldCardBorder(width: 2.5),
+          boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.3), blurRadius: 14, offset: const Offset(0, 6))],
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Choose Payment Method',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.textDark)),
+          const SizedBox(height: 3),
+          Text('${fmtMoney(coins)} coins  ·  Rs ${fmtMoney(pricePkr)}',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.goldDark)),
+          const SizedBox(height: 12),
+          ...methods.map((m) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => Navigator.pop(ctx, m),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.creamBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.goldBorder, width: 1.8),
+                    ),
+                    child: Row(children: [
+                      GlossyIcon(icon: _methodIcon(m), size: 38, gradient: AppColors.goldGradient, color: AppColors.goldText),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(m.label,
+                          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800))),
+                      const Icon(Icons.arrow_forward_ios, size: 15, color: AppColors.goldDark),
+                    ]),
+                  ),
+                ),
+              )),
+        ]),
+      ),
+    );
+    if (method == null) return null;
+    // Honest pending state: no merchant account connected, no coins.
+    final message = await state.attemptRecharge(
+        coins: coins, pricePkr: pricePkr, method: method);
+    if (context.mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: AppColors.goldBorder, width: 2)),
+          title: const Row(children: [
+            GlossyIcon(icon: Icons.hourglass_top, size: 34, gradient: AppColors.goldGradient, color: AppColors.goldText),
+            SizedBox(width: 10),
+            Expanded(child: Text('Payment Pending', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+          ]),
+          content: Text(message, style: const TextStyle(fontSize: 13.5, height: 1.35)),
+          actions: [
+            GoldPillButton(label: 'OK', onPressed: () => Navigator.pop(ctx)),
+          ],
+        ),
+      );
+    }
+    return method;
+  }
+
+  static IconData _methodIcon(PaymentMethod m) => switch (m) {
+        PaymentMethod.googlePlay => Icons.play_circle_fill,
+        PaymentMethod.jazzCash => Icons.phone_android,
+        PaymentMethod.easypaisa => Icons.account_balance_wallet,
+        PaymentMethod.creditCard => Icons.credit_card,
+        PaymentMethod.visaDebit => Icons.credit_card,
+        PaymentMethod.mastercard => Icons.credit_card,
+        PaymentMethod.paypal => Icons.paypal,
+      };
 }

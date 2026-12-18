@@ -77,8 +77,24 @@ class SalarySheetTable extends StatelessWidget {
   final bool hostOnly;
   const SalarySheetTable({super.key, required this.hostOnly});
 
+  // Point 32: flexible column widths — every column (incl. Host
+  // Salary) fits the full table width, nothing cut, no sideways
+  // scrolling. Cell text scales down instead of overflowing.
+  static const _hostFlex = [7, 22, 22, 19, 19];
+  static const _agencyFlex = [6, 19, 19, 16, 16, 20, 16];
+
   @override
   Widget build(BuildContext context) {
+    final flex = hostOnly ? _hostFlex : _agencyFlex;
+    final headers = [
+      'No.',
+      'Target (PKR)',
+      'Exchange (PKR)',
+      'Exchange (USD)',
+      hostOnly ? 'Host Salary' : 'Host Salary (USD)',
+      if (!hostOnly) 'Agent Salary & Commission (USD)',
+      if (!hostOnly) 'Total Salary (USD)',
+    ];
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -87,39 +103,63 @@ class SalarySheetTable extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
-            headingRowColor: WidgetStateProperty.all(AppColors.pink),
-            headingTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
-            dataTextStyle: const TextStyle(fontSize: 12, color: AppColors.textDark),
-            columnSpacing: 16,
-            columns: [
-              const DataColumn(label: Text('No.')),
-              const DataColumn(label: Text('Target (PKR)')),
-              const DataColumn(label: Text('Exchange (PKR)')),
-              const DataColumn(label: Text('Exchange (USD)')),
-              DataColumn(label: Text(hostOnly ? 'Host Salary' : 'Host Salary (USD)')),
-              if (!hostOnly) const DataColumn(label: Text('Agent Salary & Commission (USD)')),
-              if (!hostOnly) const DataColumn(label: Text('Total Salary (USD)')),
-            ],
-            rows: [
-              for (var i = 0; i < salaryTiers.length; i++)
-                DataRow(cells: [
-                  DataCell(Text('${i + 1}')),
-                  DataCell(Text(fmtPkr(salaryTiers[i].targetPkr))),
-                  DataCell(Text(fmtPkr(salaryTiers[i].exchangePkr))),
-                  DataCell(Text(fmtUsd(salaryTiers[i].exchangeUsd))),
-                  DataCell(Text(fmtUsd(salaryTiers[i].hostUsd),
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldDark))),
-                  if (!hostOnly) DataCell(Text(fmtUsd(salaryTiers[i].agentUsd))),
-                  if (!hostOnly)
-                    DataCell(Text(fmtUsd(salaryTiers[i].totalUsd),
-                        style: const TextStyle(fontWeight: FontWeight.w800))),
-                ]),
-            ],
+        child: Column(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+            decoration: const BoxDecoration(gradient: AppColors.goldGradient),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                for (var c = 0; c < headers.length; c++)
+                  Expanded(
+                    flex: flex[c],
+                    child: Text(headers[c],
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: AppColors.deepPurple,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 11,
+                            height: 1.15)),
+                  ),
+              ],
+            ),
           ),
-        ),
+          for (var i = 0; i < salaryTiers.length; i++)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+              decoration: BoxDecoration(
+                color: i.isOdd ? AppColors.creamBg : Colors.white,
+                border: const Border(bottom: BorderSide(color: Color(0xFFE8EAF6))),
+              ),
+              child: Row(children: [
+                _cell(flex[0], '${i + 1}', bold: true),
+                _cell(flex[1], fmtPkr(salaryTiers[i].targetPkr)),
+                _cell(flex[2], fmtPkr(salaryTiers[i].exchangePkr)),
+                _cell(flex[3], fmtUsd(salaryTiers[i].exchangeUsd)),
+                _cell(flex[4], fmtUsd(salaryTiers[i].hostUsd),
+                    bold: true, color: AppColors.goldDark),
+                if (!hostOnly) _cell(flex[5], fmtUsd(salaryTiers[i].agentUsd)),
+                if (!hostOnly)
+                  _cell(flex[6], fmtUsd(salaryTiers[i].totalUsd), bold: true),
+              ]),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _cell(int flex, String value, {bool bold = false, Color? color}) {
+    return Expanded(
+      flex: flex,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(value,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+                color: color ?? AppColors.textDark)),
       ),
     );
   }

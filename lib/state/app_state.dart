@@ -101,15 +101,20 @@ class AppState extends ChangeNotifier {
   String joinedAgencyName = 'Mahwish Agency';
 
   Future<void> joinAgency(String id, String name) async {
+    // v2.1.0 (client point 29): joining NEVER overwrites the user's
+    // own name or an existing agency name — empty input keeps current.
+    if (id.trim().isEmpty) return;
     joinedAgencyId = id;
-    joinedAgencyName = name;
+    if (name.trim().isNotEmpty) joinedAgencyName = name.trim();
     if (currentUser != null) {
       currentUser!.agencyId = id;
       currentUser!.agencyName = name;
     }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('joined_agency_id', id);
-    await prefs.setString('joined_agency_name', name);
+    await prefs.setString('joined_agency_id', joinedAgencyId!);
+    await prefs.setString('joined_agency_name', joinedAgencyName);
+    addInboxMessage(InboxThread.system, 'Agency joined',
+        'You have joined $joinedAgencyName (Agency ID: $joinedAgencyId).');
     notifyListeners();
   }
 
@@ -215,9 +220,13 @@ class AppState extends ChangeNotifier {
 
   void sellerTopUp(int amount) {
     if (amount <= 0) return;
-    sellerBalance += amount;
-    sellerTotalPurchase += amount;
-    _persistSeller();
+    // v2.1.0 — top-up is a payment: while no merchant account is
+    // connected it must NOT add free balance. Records an honest
+    // pending attempt instead (same gate as recharge).
+    _addLedger(LedgerType.rechargePending,
+        note: 'Coin Seller top-up pending — $amount coins: payment account not connected, no balance credited');
+    addInboxMessage(InboxThread.messageCenter, 'Top-up pending',
+        '$amount coins top-up: Payment account abhi connect nahi hai — balance add nahi hua.');
     notifyListeners();
   }
 
@@ -374,9 +383,10 @@ class AppState extends ChangeNotifier {
       MomentPost(id: 'm1', author: users[2], text: 'Just hosted an amazing voice chat session! Thank you to everyone who joined #nightchat #music', likes: 1200, gifts: 124, time: DateTime.now().subtract(const Duration(hours: 2)), comments: ['Amazing session!', 'Loved it']),
       MomentPost(id: 'm2', author: users[3], text: 'New gaming room is live now! Join me for PUBG chat', likes: 340, gifts: 18, time: DateTime.now().subtract(const Duration(hours: 5))),
     ]);
+    // v2.1.0 — fake seeded notifications removed (no invented recharge
+    // bonus). Real messages live in inboxMessages; only the generic
+    // welcome remains here for the legacy notifications screen.
     notifications.addAll([
-      AppNotification('n1', 'Weekly CP is live', 'Weekly CP ranking has started. Join a room and find your CP!', DateTime.now().subtract(const Duration(hours: 1))),
-      AppNotification('n2', 'Recharge bonus', 'Recharge today and get up to 30% bonus coins.', DateTime.now().subtract(const Duration(hours: 3))),
       AppNotification('n3', 'Welcome to Apni Duniya', 'Complete your profile and join your first voice room.', DateTime.now().subtract(const Duration(days: 1)), read: true),
     ]);
     // Demo agency for the signed-in host persona (data visibility rules in Agency Center)
@@ -390,6 +400,368 @@ class AppState extends ChangeNotifier {
 
   int get unreadNotifications => notifications.where((n) => !n.read).length;
   int get unreadMessages => conversations.fold(0, (s, c) => s + c.unread);
+
+  // =====================================================================
+  // v2.1.0 FOUNDATION (production pass, client points 6/9/10/11/13/14/
+  // 19/27/28) — real inbox, activity log, Lucky Star event state,
+  // pocket grants with expiry, honest payment, roles/tags, moments.
+  // Everything here is persisted via SharedPreferences (existing
+  // pattern) and driven by REAL in-app events only: no fake success,
+  // no free coins, no invented rewards.
+  // =====================================================================
+
+  // ---- 1. Inbox / notifications (Official / Message Center / System) ----
+  final List<InboxMessage> inboxMessages = [];
+
+  int unreadCount(InboxThread t) =>
+      inboxMessages.where((m) => m.thread == t && !m.read).length;
+
+  /// Messages of one thread only, newest first.
+  List<InboxMessage> messagesFor(InboxThread t) {
+    final list = inboxMessages.where((m) => m.thread == t).toList()
+      ..sort((a, b) => b.time.compareTo(a.time));
+    return list;
+  }
+
+  void addInboxMessage(InboxThread t, String title, String body) {
+    inboxMessages.insert(0, InboxMessage(
+      id: 'in${DateTime.now().millisecondsSinceEpoch}-${inboxMessages.length}',
+      thread: t, title: title, body: body, time: DateTime.now(),
+    ));
+    _persistFoundation();
+    notifyListeners();
+  }
+
+  void markThreadRead(InboxThread t) {
+    var changed = false;
+    for (final m in inboxMessages.where((m) => m.thread == t)) {
+      if (!m.read) {
+        m.read = true;
+        changed = true;
+      }
+    }
+    if (changed) {
+      _persistFoundation();
+      notifyListeners();
+    }
+  }
+
+  // ---- 2. Activity log (Agency Living Record, 15 days) ----
+  final List<ActivityEntry> activityLog = [];
+
+  static String activityDateKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  void recordActivity({int liveMinutes = 0, int sendingCoins = 0, int receivingCoins = 0}) {
+    if (liveMinutes == 0 && sendingCoins == 0 && receivingCoins == 0) return;
+    final key = activityDateKey(DateTime.now());
+    var entry = activityLog.where((e) => e.dateKey == key).firstOrNull;
+    if (entry == null) {
+      entry = ActivityEntry(dateKey: key);
+      activityLog.insert(0, entry);
+    }
+    entry.liveMinutes += liveMinutes;
+    entry.sendingCoins += sendingCoins;
+    entry.receivingCoins += receivingCoins;
+    _persistFoundation();
+    notifyListeners();
+  }
+
+  /// Exactly 15 entries, today first; days with no real activity are
+  /// honest zeros (never invented numbers).
+  List<ActivityEntry> last15Days() {
+    final today = DateTime.now();
+    return List.generate(15, (i) {
+      final key = activityDateKey(DateTime(today.year, today.month, today.day - i));
+      return activityLog.where((e) => e.dateKey == key).firstOrNull ??
+          ActivityEntry(dateKey: key);
+    });
+  }
+
+  // ---- 3. Lucky Star event state (real counters, no fake tasks) ----
+  int luckyStarGiftsSent = 0;
+  int goldenMicGiftsSent = 0;
+  int rewardBoxWins = 0;
+  bool headdressReceived = false;
+  final Set<String> claimedEventTasks = {};
+  DateTime? _luckyStarEndsAt;
+
+  /// Real fixed event end: next Sunday 23:59 local, computed once and
+  /// persisted; once passed it rolls to the following Sunday.
+  DateTime get luckyStarEndsAt {
+    final now = DateTime.now();
+    var end = _luckyStarEndsAt;
+    if (end == null || !end.isAfter(now)) {
+      final add = (7 - now.weekday) % 7; // days to Sunday (0 = today)
+      end = DateTime(now.year, now.month, now.day + add, 23, 59, 59);
+      if (!end.isAfter(now)) end = end.add(const Duration(days: 7));
+      _luckyStarEndsAt = end;
+      _persistFoundation();
+    }
+    return end;
+  }
+
+  /// Count one real reward-box win. Wired to treasure-chest opening
+  /// and red-packet claiming below; the Gift Boxes prize screen
+  /// (wave 2) must call this when a prize box is actually won.
+  void recordRewardBoxWin() {
+    rewardBoxWins += 1;
+    _persistFoundation();
+    notifyListeners();
+  }
+
+  /// Receive the Lucky Star headdress (7 days, lands in My Pocket).
+  /// Idempotent: a second tap grants nothing again.
+  void receiveHeaddress() {
+    if (headdressReceived) return;
+    headdressReceived = true;
+    grantPocketItem(name: 'Lucky Star Headdress', category: 'Entry Effect', days: 7);
+    _persistFoundation();
+    notifyListeners();
+  }
+
+  /// Claim a Lucky Star task reward ONLY when the real counter has
+  /// actually reached the threshold. Returns false when incomplete
+  /// or already claimed — never fake completion.
+  /// 'lucky500' 500 Lucky Star gifts -> entry item (7 days)
+  /// 'mic1000' 1000 Golden Microphone gifts -> frame item (7 days)
+  /// 'reward10' 10 reward-box wins -> room card item (7 days)
+  bool claimEventTask(String taskId) {
+    if (claimedEventTasks.contains(taskId)) return false;
+    final (complete, itemName, category, label) = switch (taskId) {
+      'lucky500' => (luckyStarGiftsSent >= 500, 'Lucky Star Entry', 'Entry', 'Send Lucky Star 500'),
+      'mic1000' => (goldenMicGiftsSent >= 1000, 'Golden Microphone Frame', 'Frame', 'Send Golden Microphone 1000'),
+      'reward10' => (rewardBoxWins >= 10, 'Lucky Star Room Card', 'Room Card', 'Get reward 10 times'),
+      _ => (false, '', '', ''),
+    };
+    if (!complete) return false;
+    claimedEventTasks.add(taskId);
+    grantPocketItem(name: itemName, category: category, days: 7, notifyInbox: false);
+    addInboxMessage(InboxThread.system, 'Event reward received',
+        'Received $itemName *7 days — Lucky Star task "$label" completed.');
+    addInboxMessage(InboxThread.messageCenter, 'Lucky Star task completed',
+        'Task "$label" completed. $itemName (7 days) has been added to My Pocket.');
+    _persistFoundation();
+    notifyListeners();
+    return true;
+  }
+
+  // ---- 4. Pocket grants (owned items with real expiry) ----
+  final List<OwnedItem> ownedItems = [];
+
+  List<OwnedItem> get activeOwnedItems =>
+      ownedItems.where((i) => !i.isExpired).toList();
+  List<OwnedItem> get expiredOwnedItems =>
+      ownedItems.where((i) => i.isExpired).toList();
+
+  /// Grant an item into My Pocket for [days] days (mall purchase,
+  /// event reward, headdress). Re-granting the same item extends its
+  /// expiry. Mirrors into the legacy ownedMallItems string list so
+  /// existing pocket screens keep showing it, and posts a System
+  /// Notification ("Received X *N days", like the client reference).
+  void grantPocketItem({required String name, required String category, required int days, String? asset, bool notifyInbox = true}) {
+    final now = DateTime.now();
+    final idx = ownedItems.indexWhere((i) => i.name == name && i.category == category);
+    if (idx >= 0) {
+      final old = ownedItems[idx];
+      final base = old.expiresAt.isAfter(now) ? old.expiresAt : now;
+      ownedItems[idx] = OwnedItem(
+        name: name, category: category, asset: asset ?? old.asset,
+        grantedAt: old.grantedAt, expiresAt: base.add(Duration(days: days)),
+      );
+    } else {
+      ownedItems.insert(0, OwnedItem(
+        name: name, category: category, asset: asset,
+        grantedAt: now, expiresAt: now.add(Duration(days: days)),
+      ));
+    }
+    final legacy = '$category: $name';
+    if (!ownedMallItems.contains(legacy)) ownedMallItems.insert(0, legacy);
+    if (notifyInbox) {
+      addInboxMessage(InboxThread.system, 'Item received', 'Received $name *$days days');
+    }
+    _persistFoundation();
+    _persistHobyPhase1();
+    notifyListeners();
+  }
+
+  // ---- 5. Payment (honest: no merchant account connected, no coins) ----
+  /// SINGLE SOURCE OF TRUTH for payment connectivity. Every method is
+  /// FALSE until the client's real merchant account is connected
+  /// (Google Play Console / JazzCash / easypaisa / card / PayPal).
+  /// Flip a value here ONLY when that account actually charges.
+  static const Map<PaymentMethod, bool> paymentConnected = {
+    PaymentMethod.googlePlay: false,
+    PaymentMethod.jazzCash: false,
+    PaymentMethod.easypaisa: false,
+    PaymentMethod.creditCard: false,
+    PaymentMethod.visaDebit: false,
+    PaymentMethod.mastercard: false,
+    PaymentMethod.paypal: false,
+  };
+
+  bool isPaymentConnected(PaymentMethod m) => paymentConnected[m] ?? false;
+
+  /// Attempt a recharge. While the method's merchant account is not
+  /// connected this adds NOTHING: it records a pending ledger entry
+  /// + Message Center note and returns the honest message. Coins are
+  /// credited only by a completed payment (backend/Play Billing).
+  Future<String> attemptRecharge({required int coins, required int pricePkr, required PaymentMethod method}) async {
+    if (!isPaymentConnected(method)) {
+      _addLedger(LedgerType.rechargePending,
+          note: 'Recharge pending — $coins coins (Rs $pricePkr) via ${method.label}: payment account not connected, no coins credited');
+      const msg = 'Payment account abhi connect nahi hai — recharge abhi available nahi, coins add nahi hue.';
+      addInboxMessage(InboxThread.messageCenter, 'Recharge pending',
+          '$coins coins (Rs $pricePkr) via ${method.label}: $msg');
+      notifyListeners();
+      return msg;
+    }
+    // Connected path is implemented when the merchant account exists;
+    // until then paymentConnected stays false and this is unreachable.
+    return 'Payment account abhi connect nahi hai.';
+  }
+
+  // ---- 7. Roles / tags (from real state only) ----
+  /// Role tags shown beside the level badges (client point 13).
+  List<String> get roleTags {
+    final me = currentUser;
+    return [
+      if (me?.isAgencyOwner ?? false) 'Agency',
+      if (isCoinSeller || (me?.isCoinSeller ?? false)) 'Coin Seller',
+      if (isPkManager) 'Manager',
+      if (me?.isOfficial ?? false) 'Official',
+    ];
+  }
+
+  /// Achieved honor tags actually earned (existing honor system).
+  /// Empty when none — no invented tags.
+  List<String> get achievedTags => achievedBadges.toList()..sort();
+
+  // ---- 8. Moment posts (own posts persisted, always on top) ----
+  final List<MomentPost> _ownMomentPosts = [];
+
+  /// All moment posts, newest first (own posts above seed posts).
+  List<MomentPost> get momentPosts => moments;
+
+  void addMomentPost({required String text, required List<String> photosBase64, String visibility = 'Public'}) {
+    final me = currentUser;
+    if (me == null) return;
+    if (text.trim().isEmpty && photosBase64.isEmpty) return;
+    final post = MomentPost(
+      id: 'm${DateTime.now().millisecondsSinceEpoch}',
+      author: me, text: text.trim(), photosBase64: photosBase64,
+      visibility: visibility, time: DateTime.now(),
+    );
+    _ownMomentPosts.insert(0, post);
+    moments.insert(0, post); // own post at the very top (client point 8)
+    _persistFoundation();
+    notifyListeners();
+  }
+
+  // ---- 10. Agency members (name can never be overwritten) ----
+  /// Add a member/host to my agency. APPENDS only — it never changes
+  /// the agency name, the owner's name, or any existing member's
+  /// name (client point 29). Returns false if already a member.
+  bool addAgencyMember(AppUser member) {
+    final agency = myAgency;
+    if (agency == null) return false;
+    if (agency.hosts.any((h) => h.host.id == member.id)) return false;
+    agency.hosts.add(HostRecord(member));
+    addInboxMessage(InboxThread.system, 'Agency member added',
+        '${member.name} (ID: ${member.id}) has joined ${agency.name}.');
+    notifyListeners();
+    return true;
+  }
+
+  // ---- Foundation persistence ----
+  Future<void> _persistFoundation() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('inbox_messages',
+        jsonEncode(inboxMessages.map((m) => m.toJson()).toList()));
+    await prefs.setString('activity_log',
+        jsonEncode(activityLog.map((e) => e.toJson()).toList()));
+    await prefs.setInt('lucky_star_gifts_sent', luckyStarGiftsSent);
+    await prefs.setInt('golden_mic_gifts_sent', goldenMicGiftsSent);
+    await prefs.setInt('reward_box_wins', rewardBoxWins);
+    await prefs.setBool('headdress_received', headdressReceived);
+    await prefs.setStringList('claimed_event_tasks', claimedEventTasks.toList());
+    await prefs.setString('lucky_star_ends_at', _luckyStarEndsAt?.toIso8601String() ?? '');
+    await prefs.setString('owned_items',
+        jsonEncode(ownedItems.map((i) => i.toJson()).toList()));
+    await prefs.setString('own_moment_posts',
+        jsonEncode(_ownMomentPosts.map((p) => p.toJson()).toList()));
+  }
+
+  Future<void> _restoreFoundation(SharedPreferences prefs) async {
+    try {
+      final inbox = prefs.getString('inbox_messages');
+      if (inbox != null) {
+        inboxMessages
+          ..clear()
+          ..addAll((jsonDecode(inbox) as List)
+              .map((e) => InboxMessage.fromJson(Map<String, dynamic>.from(e as Map))));
+      }
+      // First run: ONE honest generic welcome per thread — no invented
+      // coin/reward messages presented as real (client point 10).
+      if (prefs.getBool('inbox_seeded') != true) {
+        await prefs.setBool('inbox_seeded', true);
+        if (inboxMessages.isEmpty) {
+          final now = DateTime.now();
+          inboxMessages.addAll([
+            InboxMessage(id: 'welcome-official', thread: InboxThread.official,
+                title: 'Welcome to Apni Duniya',
+                body: 'Welcome to Apni Duniya! Explore rooms, join events and enjoy your community.',
+                time: now),
+            InboxMessage(id: 'welcome-system', thread: InboxThread.system,
+                title: 'Account security reminder',
+                body: 'Keep your account safe. Never share your password or verification code with anyone.',
+                time: now),
+          ]);
+          await _persistFoundation();
+        }
+      }
+      final activity = prefs.getString('activity_log');
+      if (activity != null) {
+        activityLog
+          ..clear()
+          ..addAll((jsonDecode(activity) as List)
+              .map((e) => ActivityEntry.fromJson(Map<String, dynamic>.from(e as Map))));
+      }
+      luckyStarGiftsSent = prefs.getInt('lucky_star_gifts_sent') ?? 0;
+      goldenMicGiftsSent = prefs.getInt('golden_mic_gifts_sent') ?? 0;
+      rewardBoxWins = prefs.getInt('reward_box_wins') ?? 0;
+      headdressReceived = prefs.getBool('headdress_received') ?? false;
+      claimedEventTasks
+        ..clear()
+        ..addAll(prefs.getStringList('claimed_event_tasks') ?? <String>[]);
+      final ends = prefs.getString('lucky_star_ends_at') ?? '';
+      _luckyStarEndsAt = ends.isEmpty ? null : DateTime.tryParse(ends);
+      final owned = prefs.getString('owned_items');
+      if (owned != null) {
+        ownedItems
+          ..clear()
+          ..addAll((jsonDecode(owned) as List)
+              .map((e) => OwnedItem.fromJson(Map<String, dynamic>.from(e as Map))));
+      }
+      final ownPosts = prefs.getString('own_moment_posts');
+      if (ownPosts != null) {
+        _ownMomentPosts
+          ..clear()
+          ..addAll((jsonDecode(ownPosts) as List)
+              .map((e) => MomentPost.fromJson(Map<String, dynamic>.from(e as Map))));
+        // Own posts back on top, above the seed posts (newest first).
+        final ownIds = _ownMomentPosts.map((p) => p.id).toSet();
+        moments.removeWhere((p) => ownIds.contains(p.id));
+        moments.insertAll(0, _ownMomentPosts);
+      }
+      // Wallet ledger (exchange/transaction history survives restart).
+      final ledgerRaw = prefs.getString('wallet_ledger');
+      if (ledgerRaw != null && ledger.isEmpty) {
+        ledger.addAll((jsonDecode(ledgerRaw) as List)
+            .map((e) => LedgerEntry.fromJson(Map<String, dynamic>.from(e as Map))));
+      }
+    } catch (_) {}
+  }
 
   // ---------------- v1.8.0 — follow state, joined rooms, Room tab requests ----
   /// Users the signed-in user follows (v1.8.0 — friend profile
@@ -501,6 +873,7 @@ class AppState extends ChangeNotifier {
     _restoreManagerDashboard(prefs);
     await _restoreRoomRewards(prefs);
     await _restorePocketRewards(prefs);
+    await _restoreFoundation(prefs);
   }
 
   Future<void> signIn({required String name, String countryName = 'Pakistan', String countryCode = 'PK', Uint8List? photoBytes}) async {
@@ -616,7 +989,7 @@ class AppState extends ChangeNotifier {
     if (coins < costCoins) return 'Not enough coins — please recharge';
     coins -= costCoins;
     currentUser!.vipLevel = level;
-    _addLedger(LedgerType.adjustment, coinsDelta: -costCoins, note: 'VIP $level activated (30 days)');
+    _addLedger(LedgerType.purchase, coinsDelta: -costCoins, note: 'VIP $level activated (30 days)');
     _persistWallet();
     notifyListeners();
     return null;
@@ -632,19 +1005,25 @@ class AppState extends ChangeNotifier {
 
   void _addLedger(LedgerType type, {int coinsDelta = 0, int diamondsDelta = 0, int rubiesDelta = 0, required String note}) {
     ledger.insert(0, LedgerEntry(
-      id: 'TX${ledger.length + 1}'.padLeft(8, '0'),
+      id: 'TX${DateTime.now().millisecondsSinceEpoch}',
       type: type, coinsDelta: coinsDelta, diamondsDelta: diamondsDelta, rubiesDelta: rubiesDelta,
       note: note, time: DateTime.now(),
     ));
+    _persistLedger();
   }
 
+  Future<void> _persistLedger() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('wallet_ledger',
+        jsonEncode(ledger.take(300).map((e) => e.toJson()).toList()));
+  }
+
+  /// Legacy entry point (wallet / recharge-center screens). v2.1.0:
+  /// gated through attemptRecharge — tapping a package NO LONGER adds
+  /// free coins (client point 19). Wave 2 screens show
+  /// PaymentMethodSheet and the honest pending dialog.
   void recharge(int packageCoins, int rs) {
-    coins += packageCoins;
-    _addLedger(LedgerType.recharge, coinsDelta: packageCoins, note: 'Recharge $packageCoins coins (Rs $rs)');
-    // v1.8.0 — recharging earns the Recharge King badge.
-    _awardBadge('Recharge King');
-    _persistWallet();
-    notifyListeners();
+    attemptRecharge(coins: packageCoins, pricePkr: rs, method: PaymentMethod.googlePlay);
   }
 
   /// Send a gift. Enforces: balance check (never negative), ledger entries,
@@ -668,6 +1047,22 @@ class AppState extends ChangeNotifier {
     // weekly Room Rewards spend (CP gifts sent outside a room do not).
     if (activeRoom != null && !roomMinimised) {
       _addRoomRewardSpend(activeRoom!.id, cost);
+    }
+    // v2.1.0 foundation hooks: real activity + Lucky Star counters.
+    recordActivity(sendingCoins: cost);
+    final giftKey = '${gift.id} ${gift.name}'.toLowerCase().replaceAll(' ', '');
+    if (giftKey.contains('luckystar')) {
+      luckyStarGiftsSent += quantity;
+      _persistFoundation();
+    }
+    if (giftKey.contains('goldenmicrophone')) {
+      goldenMicGiftsSent += quantity;
+      _persistFoundation();
+    }
+    if (currentUser != null && receiver.id == currentUser!.id) {
+      recordActivity(receivingCoins: cost);
+      addInboxMessage(InboxThread.system, 'Gift received',
+          'You received ${gift.name} x$quantity ($cost coins).');
     }
     // CP Ring: sending it creates a CP request for the receiver
     // (client meeting 2026-12-10 — CP request in System Notification).
@@ -697,9 +1092,10 @@ class AppState extends ChangeNotifier {
   final List<String> myPocket = [];
 
   String? buyVipItem(String label, int price) {
-    final err = spendCoins(price, 'VIP purchase: $label');
+    final err = spendCoins(price, 'VIP purchase: $label', type: LedgerType.purchase);
     if (err != null) return err;
     myPocket.insert(0, label);
+    grantPocketItem(name: label, category: 'VIP', days: 30);
     notifyListeners();
     return null;
   }
@@ -709,10 +1105,11 @@ class AppState extends ChangeNotifier {
   final List<String> ownedMallItems = [];
 
   String? buyMallItem(String category, String name, int price) {
-    final err = spendCoins(price, 'Mall purchase: $name');
+    final err = spendCoins(price, 'Mall purchase: $name', type: LedgerType.purchase);
     if (err != null) return err;
-    ownedMallItems.insert(0, '$category: $name');
-    _persistHobyPhase1();
+    // Mall items are 7-day items (demo catalog): real expiry in
+    // ownedItems + System Notification via grantPocketItem.
+    grantPocketItem(name: name, category: category, days: 7);
     notifyListeners();
     return null;
   }
@@ -739,11 +1136,11 @@ class AppState extends ChangeNotifier {
 
   /// Generic coin spend (Mall purchases, CP Expansion Card, Lucky Bag,
   /// broadcast). Balance never goes negative; every spend is ledgered.
-  String? spendCoins(int amount, String note) {
+  String? spendCoins(int amount, String note, {LedgerType type = LedgerType.adjustment}) {
     if (amount <= 0) return 'Invalid amount.';
     if (coins < amount) return 'Not enough coins. You need ${amount - coins} more coins.';
     coins -= amount;
-    _addLedger(LedgerType.adjustment, coinsDelta: -amount, note: note);
+    _addLedger(type, coinsDelta: -amount, note: note);
     _persistWallet();
     notifyListeners();
     return null;
@@ -757,7 +1154,7 @@ class AppState extends ChangeNotifier {
     if (get <= 0) return 'Amount is too small to exchange.';
     diamonds -= diamondAmount;
     coins += get;
-    _addLedger(LedgerType.adjustment, coinsDelta: get, diamondsDelta: -diamondAmount, note: 'Exchange $diamondAmount diamonds to $get coins');
+    _addLedger(LedgerType.exchangeDiamondsToCoins, coinsDelta: get, diamondsDelta: -diamondAmount, note: 'Exchange $diamondAmount diamonds to $get coins');
     _persistWallet();
     notifyListeners();
     return null;
@@ -770,7 +1167,7 @@ class AppState extends ChangeNotifier {
     if (get <= 0) return 'Amount is too small to exchange.';
     coins -= coinAmount;
     diamonds += get;
-    _addLedger(LedgerType.adjustment, coinsDelta: -coinAmount, diamondsDelta: get, note: 'Exchange $coinAmount coins to $get diamonds');
+    _addLedger(LedgerType.exchangeCoinsToDiamonds, coinsDelta: -coinAmount, diamondsDelta: get, note: 'Exchange $coinAmount coins to $get diamonds');
     _persistWallet();
     notifyListeners();
     return null;
@@ -834,9 +1231,12 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------------- Rooms ----------------
+  DateTime? _roomEnteredAt;
+
   Future<void> enterRoom(Room room) async {
     if (blockedInRoom.contains('${room.id}:${currentUser?.id}')) return;
     activeRoom = room;
+    _roomEnteredAt = DateTime.now();
     roomMinimised = false;
     // v1.8.0 — remember rooms the user joined (Mine "Joined" row).
     if (!enteredRoomIds.contains(room.id)) enteredRoomIds.insert(0, room.id);
@@ -857,6 +1257,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> leaveRoom() async {
+    // Real live time for the Agency Living Record.
+    if (_roomEnteredAt != null) {
+      final mins = DateTime.now().difference(_roomEnteredAt!).inMinutes;
+      if (mins > 0) recordActivity(liveMinutes: mins);
+      _roomEnteredAt = null;
+    }
     activeRoom = null;
     seats = [];
     roomChat.clear();
@@ -1135,10 +1541,12 @@ class AppState extends ChangeNotifier {
       return 'Pending confirmation — the reward percentage for this tier is not confirmed yet.';
     }
     coins += reward;
-    _addLedger(LedgerType.bonus, coinsDelta: reward, note: 'Room Rewards Lv$level claimed — ${room.name} (confirmed ${fmtRewardPercent(tier.confirmedRewardPercent!)}% of target)');
+    _addLedger(LedgerType.reward, coinsDelta: reward, note: 'Room Rewards Lv$level claimed — ${room.name} (confirmed ${fmtRewardPercent(tier.confirmedRewardPercent!)}% of target)');
     _roomRewardClaimed.putIfAbsent(room.id, () => <int>{}).add(level);
     _roomRewardClaims.add(RoomRewardClaim(roomId: room.id, roomName: room.name, level: level, percent: tier.confirmedRewardPercent!, coins: reward, time: DateTime.now()));
     notifications.insert(0, AppNotification('rr${DateTime.now().millisecondsSinceEpoch}', 'Room Reward', 'Room Reward ke coins aapke wallet mein aagaye hain', DateTime.now()));
+    addInboxMessage(InboxThread.system, 'Weekly room reward',
+        'Room Rewards Lv$level (${room.name}): $reward coins received in your wallet.');
     _persistRoomReward(room.id);
     _persistRoomRewardClaims();
     _persistWallet();
@@ -1167,6 +1575,9 @@ class AppState extends ChangeNotifier {
     if (roomRewardSpendFor(room.id) < box.targetCoins!) return 'Room weekly spend has not reached this chest target yet.';
     _openedChestLevels.add(level);
     pocketRewards.insert(0, PocketReward(label: 'Treasure Chest Lv$level', coins: box.prizeCoins!, time: DateTime.now()));
+    recordRewardBoxWin();
+    addInboxMessage(InboxThread.system, 'Reward received',
+        'Treasure Chest Lv$level opened: ${box.prizeCoins} coins added to My Pocket.');
     _persistPocketRewards();
     notifyListeners();
     return null;
@@ -1381,7 +1792,11 @@ class AppState extends ChangeNotifier {
     if (task.done) return 'Task already completed today.';
     task.done = true;
     coins += task.rewardCoins;
-    _addLedger(LedgerType.bonus, coinsDelta: task.rewardCoins, note: 'Task reward: ${task.title}');
+    _addLedger(LedgerType.reward, coinsDelta: task.rewardCoins, note: 'Task reward: ${task.title}');
+    addInboxMessage(InboxThread.system, 'Task reward received',
+        '${task.title}: ${task.rewardCoins} coins received.');
+    addInboxMessage(InboxThread.messageCenter, 'Task completed',
+        'Task "${task.title}" completed. ${task.rewardCoins} coins added to your wallet.');
     _persistWallet();
     _persistHobyPhase1();
     notifyListeners();
@@ -1427,12 +1842,13 @@ class AppState extends ChangeNotifier {
     lastSignInDate = now;
     final reward = HobyData.signInRewardDays[signInStreak - 1];
     if (reward.isFrame) {
-      final entry = 'Frame: ${reward.frameName}';
-      if (!ownedMallItems.contains(entry)) ownedMallItems.insert(0, entry);
-      _addLedger(LedgerType.bonus, coinsDelta: 0, note: 'Daily sign-in reward — Day $signInStreak: ${reward.frameName}');
+      _addLedger(LedgerType.reward, coinsDelta: 0, note: 'Daily sign-in reward — Day $signInStreak: ${reward.frameName}');
+      grantPocketItem(name: reward.frameName!, category: 'Frame', days: 7, asset: reward.frameAsset);
     } else {
       coins += reward.coins;
-      _addLedger(LedgerType.bonus, coinsDelta: reward.coins, note: 'Daily sign-in reward — Day $signInStreak');
+      _addLedger(LedgerType.reward, coinsDelta: reward.coins, note: 'Daily sign-in reward — Day $signInStreak');
+      addInboxMessage(InboxThread.system, 'Daily reward received',
+          'Day $signInStreak sign-in reward: ${reward.coins} coins received.');
     }
     _persistWallet();
     _persistHobyPhase1();
@@ -1497,7 +1913,11 @@ class AppState extends ChangeNotifier {
     packet.claimedByMe = true;
     packet.claimedCount += 1;
     coins += share;
-    _addLedger(LedgerType.bonus, coinsDelta: share, note: 'Red packet from ${packet.sender.name} (+$share coins)');
+    _addLedger(LedgerType.reward, coinsDelta: share, note: 'Red packet from ${packet.sender.name} (+$share coins)');
+    recordRewardBoxWin();
+    recordActivity(receivingCoins: share);
+    addInboxMessage(InboxThread.system, 'Coins received',
+        'Red packet from ${packet.sender.name}: $share coins received.');
     _persistWallet();
     notifyListeners();
     return null;
@@ -1692,9 +2112,7 @@ class AppState extends ChangeNotifier {
 
   // ---------------- Moments ----------------
   void createMoment(String text) {
-    if (currentUser == null || text.trim().isEmpty) return;
-    moments.insert(0, MomentPost(id: 'm${DateTime.now().millisecondsSinceEpoch}', author: currentUser!, text: text.trim(), time: DateTime.now()));
-    notifyListeners();
+    addMomentPost(text: text, photosBase64: const []);
   }
 
   void toggleMomentLike(MomentPost post) {

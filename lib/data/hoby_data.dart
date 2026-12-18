@@ -93,10 +93,13 @@ class HobyData {
   static const Map<String, List<String>> giftCategories = {
     'Gift': ['lion_crown', 'golden_apple', 'gem_scepter', 'crown_gold', 'lion_king', 'bb_gun', 'anubis', 'birthday'],
     'Activity': ['cyber_car', 'knight', 'sky_city', 'gift_box', 'diamond_gift', 'winter_tree', 'workshop', 'flame_feast'],
-    'Lucky': ['orange_juice', 'coconut', 'popsicle', 'swim_ring', 'mask', 'ice_sword', 'ice_totem', 'ice_wand'],
+    // v2.1.0 (Lucky Star event): the event gifts live in the room
+    // gift panel — 'lucky_star' (100 coins) first in Lucky, and
+    // 'golden_microphone' (1000 coins) + 'lucky_star' in Custom.
+    'Lucky': ['lucky_star', 'orange_juice', 'coconut', 'popsicle', 'swim_ring', 'mask', 'ice_sword', 'ice_totem', 'ice_wand'],
     'Relationship': ['cp_ring', 'spring', 'magic', 'moon', 'rose_vow', 'flower_sea'],
     'BlindBox': [],
-    'Custom': ['microphone'],
+    'Custom': ['golden_microphone', 'lucky_star', 'microphone'],
   };
 
   /// Treasure-chest boxes (Room Rewards). Targets/prizes as shown in
@@ -131,7 +134,7 @@ class HobyData {
     // v1.9.0 (client): Apni Duniya logo FIRST in the strip, then Coin
     // Seller, Asia Official, PK Manager, top users. The salary sheet
     // must never be in this carousel.
-    PopularBanner('assets/generated/apni_duniya_logo.webp', 'Apni Duniya', 'Live Chat & Voice Room', 'logo', '', false),
+    PopularBanner('assets/generated/banner_logo_wide.webp', 'Apni Duniya', 'Live Chat & Voice Room', 'logo', '', false),
     PopularBanner('assets/generated/banner_mehwish_coins.webp', 'Mehwish — Coin Seller', 'Coin packages · 1 USD = 280 PKR', 'coins', '', false),
     PopularBanner('assets/generated/banner_asia.webp', 'Asia Faisal', 'Asia Official · Play · Earn · Grow', 'asia', '', false),
     PopularBanner('assets/generated/banner_ali_pk.webp', 'Mr. Ali — PK Manager', 'Apni Duniya Live Chat & Voice Room', 'pk', '', false),

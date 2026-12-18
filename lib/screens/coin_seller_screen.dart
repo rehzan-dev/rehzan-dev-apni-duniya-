@@ -387,11 +387,22 @@ class _CoinSellerScreenState extends State<CoinSellerScreen> {
   }
 
   void _topUpDialog(BuildContext context, AppState state) {
+    // v2.1.0 honesty (point 19): top-up is a payment. While no
+    // merchant account is connected, sellerTopUp records a pending
+    // attempt and adds NO balance — the UI must say exactly that,
+    // never "topped up".
     final amtCtrl = TextEditingController();
     showDialog(context: context, builder: (ctx) => AlertDialog(
           title: const Text('Top up'),
-          content: TextField(controller: amtCtrl, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Coins to add', prefixIcon: Icon(Icons.monetization_on))),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: amtCtrl, keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Coins to top up', prefixIcon: Icon(Icons.monetization_on))),
+            const SizedBox(height: 10),
+            const Text(
+                'Payment account abhi connect nahi hai — top-up pending '
+                'rahega aur balance add nahi hoga jab tak payment complete na ho.',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+          ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
             GoldButton(label: 'Top up', compact: true, onPressed: () {
@@ -402,7 +413,8 @@ class _CoinSellerScreenState extends State<CoinSellerScreen> {
               }
               state.sellerTopUp(amount);
               Navigator.pop(ctx);
-              showToast(context, 'Topped up ${fmtIndian(amount)} coins');
+              showToast(context,
+                  'Top-up pending — ${fmtIndian(amount)} coins: payment account not connected, balance add nahi hua');
             }),
           ],
         ));

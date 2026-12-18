@@ -1,154 +1,340 @@
 import 'package:material_ui/material_ui.dart';
-import '../theme/app_theme.dart';
-import '../widgets/common.dart';
-import '../data/demo_data.dart';
+import 'package:provider/provider.dart';
 
-/// Message Center (demo §5): 9 category chips, message list with unread
-/// dots, detail view and Mark all read. (Private chats live on the
-/// Messages tab; this is the notification-style center from the demo.)
-class MessageCenterScreen extends StatefulWidget {
-  const MessageCenterScreen({super.key});
+import '../theme/app_theme.dart';
+import '../state/app_state.dart';
+import '../models/models.dart';
+import '../widgets/common.dart';
+
+/// v2.1.0 (client points 9/10) — the old 9-category page
+/// (All/Friends/System/App/Coins/Target/Events/Games/Level Up) is
+/// DELETED. Each row on the Message tab now opens ONLY its own
+/// thread: Official, Message Center, or System Notification.
+/// Messages are the real [InboxMessage]s created by actual in-app
+/// events (reward claimed, item/frame received, agency joined,
+/// payment pending…) via [AppState.addInboxMessage] — no demo
+/// messages are seeded here.
+class InboxThreadScreen extends StatefulWidget {
+  final InboxThread thread;
+  const InboxThreadScreen({super.key, required this.thread});
+
   @override
-  State<MessageCenterScreen> createState() => _MessageCenterScreenState();
+  State<InboxThreadScreen> createState() => _InboxThreadScreenState();
 }
 
-class _MessageCenterScreenState extends State<MessageCenterScreen> {
-  final List<CenterMessage> _messages = seedCenterMessages();
-  String _category = 'All';
+/// Back-compat entry point (voice-room mail button, older routes):
+/// opens the Message Center thread by default, or [thread] when given.
+class MessageCenterScreen extends StatelessWidget {
+  final InboxThread thread;
+  const MessageCenterScreen({
+    super.key,
+    this.thread = InboxThread.messageCenter,
+  });
 
-  int get _unread => _messages.where((m) => !m.read).length;
+  @override
+  Widget build(BuildContext context) => InboxThreadScreen(thread: thread);
+}
+
+String inboxThreadTitle(InboxThread t) => switch (t) {
+  InboxThread.official => 'Apni Duniya Official',
+  InboxThread.messageCenter => 'Message Center',
+  InboxThread.system => 'System Notification',
+};
+
+String _threadIconAsset(InboxThread t) => switch (t) {
+  InboxThread.official => 'assets/generated/icon_official_medallion.webp',
+  InboxThread.messageCenter => 'assets/generated/icon_envelope_purple.webp',
+  InboxThread.system => 'assets/generated/icon_bell_blue.webp',
+};
+
+IconData _threadFallbackIcon(InboxThread t) => switch (t) {
+  InboxThread.official => Icons.campaign,
+  InboxThread.messageCenter => Icons.mail,
+  InboxThread.system => Icons.notifications,
+};
+
+/// "10:25 PM" today, "Yesterday 10:25 PM", else "12 Dec 2026, 10:25 PM".
+String formatInboxTime(DateTime t) {
+  final now = DateTime.now();
+  final hour12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final ampm = t.hour < 12 ? 'AM' : 'PM';
+  final hm = '$hour12:${t.minute.toString().padLeft(2, '0')} $ampm';
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(t.year, t.month, t.day);
+  final diffDays = today.difference(day).inDays;
+  if (diffDays == 0) return hm;
+  if (diffDays == 1) return 'Yesterday, $hm';
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${t.day} ${months[t.month - 1]} ${t.year}, $hm';
+}
+
+class _InboxThreadScreenState extends State<InboxThreadScreen> {
+  /// Ids that were unread when the thread was opened — they keep
+  /// their gold highlight for this visit even though opening the
+  /// thread marks everything read for real.
+  Set<String> _wasUnread = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = context.read<AppState>();
+      _wasUnread = state
+          .messagesFor(widget.thread)
+          .where((m) => !m.read)
+          .map((m) => m.id)
+          .toSet();
+      state.markThreadRead(widget.thread);
+      if (mounted) setState(() {});
+    });
+  }
+
+  String get _emptyText => switch (widget.thread) {
+    InboxThread.official => 'No official announcements yet.',
+    InboxThread.messageCenter =>
+      'No messages yet. Task and payment updates will appear here.',
+    InboxThread.system => 'No system notifications yet. Rewards, frames and other items you receive will appear here.',
+  };
 
   @override
   Widget build(BuildContext context) {
-    final shown = _category == 'All' ? _messages : _messages.where((m) => m.category == _category).toList();
+    final state = context.watch<AppState>();
+    final messages = state.messagesFor(widget.thread);
+    final cpFrom = widget.thread == InboxThread.system
+        ? state.cpRequestFrom
+        : null;
     return GradientScaffold(
-      title: 'Messages',
-      body: Column(children: [
-        // Summary card
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.15))),
-            child: Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Message Center', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                Text('$_unread unread messages', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-              ])),
-              TextButton(
-                onPressed: () => setState(() {
-                  for (final m in _messages) {
-                    m.read = true;
-                  }
-                }),
-                child: const Text('Mark all read'),
-              ),
-            ]),
-          ),
+      title: inboxThreadTitle(widget.thread),
+      headerGradient: AppColors.goldGradient,
+      headerColor: AppColors.goldText,
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.done_all, color: AppColors.goldText),
+          tooltip: 'Mark all read',
+          onPressed: () {
+            state.markThreadRead(widget.thread);
+            setState(() => _wasUnread = {});
+            showToast(context, 'All messages marked as read');
+          },
         ),
-        // Category chips
-        GridView.count(
-          crossAxisCount: 4,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.45,
-          children: messageCategories.map((c) {
-            final selected = _category == c;
-            return InkWell(
-              onTap: () => setState(() => _category = c),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.gold.withValues(alpha: 0.25) : Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: selected ? AppColors.goldDark : AppColors.purple.withValues(alpha: 0.15)),
-                ),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(c == 'All' ? Icons.mail : centerCategoryIcon(c), size: 21, color: AppColors.purple),
-                  const SizedBox(height: 3),
-                  Text(c, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                ]),
-              ),
-            );
-          }).toList(),
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Align(alignment: Alignment.centerLeft, child: Text('All Messages', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-        ),
-        Expanded(
-          child: shown.isEmpty
-              ? const Center(child: Text('No messages in this category', style: TextStyle(color: AppColors.textMuted)))
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  itemCount: shown.length,
-                  itemBuilder: (_, i) {
-                    final m = shown[i];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.purple.withValues(alpha: 0.1),
-                          child: Icon(centerCategoryIcon(m.category), color: AppColors.purple, size: 21),
-                        ),
-                        title: Text(m.sender, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${m.title} — ${m.body}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          Text(m.time, style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5)),
-                          const SizedBox(height: 5),
-                          if (!m.read) Container(width: 9, height: 9, decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle)),
-                        ]),
-                        onTap: () {
-                          setState(() => m.read = true);
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => _MessageDetail(message: m)));
-                        },
+      ],
+      body: Container(
+        color: AppColors.creamBg,
+        child: (messages.isEmpty && cpFrom == null)
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AssetIcon(
+                        asset: _threadIconAsset(widget.thread),
+                        size: 72,
+                        fallback: _threadFallbackIcon(widget.thread),
                       ),
-                    );
-                  },
+                      const SizedBox(height: 14),
+                      Text(
+                        _emptyText,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-        ),
-      ]),
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
+                itemCount: messages.length + (cpFrom != null ? 1 : 0),
+                itemBuilder: (_, i) {
+                  if (cpFrom != null && i == 0) {
+                    return _cpRequestCard(context, state, cpFrom);
+                  }
+                  final m = messages[i - (cpFrom != null ? 1 : 0)];
+                  return _messageCard(m);
+                },
+              ),
+      ),
     );
   }
-}
 
-class _MessageDetail extends StatelessWidget {
-  final CenterMessage message;
-  const _MessageDetail({required this.message});
+  /// A real pending CP request surfaces at the top of the System
+  /// Notification thread with working Accept / Decline.
+  Widget _cpRequestCard(BuildContext context, AppState state, AppUser from) {
+    return GoldCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              UserAvatar(user: from, size: 48, showFrame: true),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'CP Request',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15.5,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${from.name} wants to be your CP with you.',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        color: Color(0xFF555555),
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    state.declineCp();
+                    showToast(context, 'CP request declined');
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(
+                      color: AppColors.goldBorder,
+                      width: 1.6,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  child: const Text(
+                    'Decline',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: GoldButton(
+                  label: 'Accept',
+                  compact: true,
+                  onPressed: () {
+                    state.acceptCp();
+                    showToast(context, 'CP partnership started — Level 1');
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    return GradientScaffold(
-      title: 'Apni Duniya - Message Center',
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            CircleAvatar(
-              backgroundColor: AppColors.purple.withValues(alpha: 0.1),
-              child: Icon(centerCategoryIcon(message.category), color: AppColors.purple),
+  Widget _messageCard(InboxMessage m) {
+    final wasUnread = _wasUnread.contains(m.id);
+    return GoldCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AssetIcon(
+            asset: _threadIconAsset(widget.thread),
+            size: 46,
+            fallback: _threadFallbackIcon(widget.thread),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        m.title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                          color: Colors.black,
+                          height: 1.25,
+                        ),
+                      ),
+                    ),
+                    if (wasUnread) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 10,
+                        height: 10,
+                        margin: const EdgeInsets.only(top: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.goldBorder,
+                            width: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (m.body.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    m.body,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      color: Color(0xFF444444),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 7),
+                Text(
+                  formatInboxTime(m.time),
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(message.sender, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              Text(message.time, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-            ])),
-            TextButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                showToast(context, 'Message deleted');
-              },
-              icon: const Icon(Icons.delete_outline, size: 18),
-              label: const Text('Delete'),
-            ),
-          ]),
-          const SizedBox(height: 14),
-          Text(message.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-          const SizedBox(height: 8),
-          Text(message.body, style: const TextStyle(fontSize: 14.5, height: 1.45)),
-        ]),
+          ),
+        ],
       ),
     );
   }

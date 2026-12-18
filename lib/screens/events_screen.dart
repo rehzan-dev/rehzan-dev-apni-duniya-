@@ -45,6 +45,13 @@ class _EventsContentState extends State<EventsContent> {
 
   static const _festivalKeys = ['eid', 'christmas', 'diwali', 'world_festivals'];
 
+  /// v2.1.0 (client point 4): Ramadan Mubarak + Happy New Year cards,
+  /// same golden festival style as Eid/Christmas/Diwali/World
+  /// Festivals. Defined here (the shared catalog is another file);
+  /// each opens its own detail page with its own gift artwork.
+  static const _ramadan = EventDef('ramadan', 'Festival Event', 'RAMADAN MUBARAK', 'Blessed month of Ramadan', Icons.nightlight_round, 'gold', ['Activities', 'Tasks', 'Rewards'], 'A Ramadan celebration space with its own golden lantern gift, activities and rewards for the community.', 'Worldwide Top Ranking');
+  static const _newYear = EventDef('new_year', 'Festival Event', 'HAPPY NEW YEAR', 'Celebrate the new year together', Icons.celebration, 'gold', ['Activities', 'Tasks', 'Rewards'], 'A New Year celebration space with its own golden fireworks gift, activities and rewards for the community.', 'Worldwide Top Ranking');
+
   @override
   void dispose() {
     _broadcastCtrl.dispose();
@@ -57,7 +64,7 @@ class _EventsContentState extends State<EventsContent> {
   Widget build(BuildContext context) {
     final officialBanners = _officialKeys.map(_byKey).toList();
     final roomBanners = _roomKeys.map(_byKey).toList();
-    final festivals = _festivalKeys.map(_byKey).toList();
+    final festivals = [_ramadan, _byKey('eid'), _byKey('christmas'), _byKey('diwali'), _newYear, _byKey('world_festivals')];
     final shownKeys = {..._officialKeys, ..._roomKeys, ..._festivalKeys};
     final moreEvents = eventCatalog.where((e) => !shownKeys.contains(e.key)).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
@@ -170,7 +177,7 @@ class _EventsContentState extends State<EventsContent> {
 
   /// Big golden 3D icon per event key (v2.0.0 client LEFT ref).
   String _eventIconAsset(String key) => switch (key) {
-        'lucky_star' => 'assets/generated/icon_trophy.webp',
+        'lucky_star' => 'assets/generated/lucky_star_big.webp',
         'customized_gift_battle' => 'assets/generated/icon_gift_battle.webp',
         'royal_glory' => 'assets/generated/icon_crown_red.webp',
         'weekly_star' => 'assets/generated/icon_star_laurel.webp',
@@ -183,8 +190,13 @@ class _EventsContentState extends State<EventsContent> {
         'pk_battle' => 'assets/generated/icon_trophy.webp',
         'premium_id' => 'assets/generated/icon_crown_gold2.webp',
         'game_winner' => 'assets/generated/icon_trophy.webp',
-        'eid' || 'christmas' || 'diwali' || 'world_festivals' =>
-          'assets/generated/icon_gift_gold.webp',
+        // v2.1.0: festival cards carry that festival's OWN gift art.
+        'ramadan' => 'assets/generated/event_gift_ramadan.webp',
+        'new_year' => 'assets/generated/icon_event_newyear.webp',
+        'eid' => 'assets/generated/icon_event_eid.webp',
+        'christmas' => 'assets/generated/icon_event_christmas.webp',
+        'diwali' => 'assets/generated/event_gift_diwali.webp',
+        'world_festivals' => 'assets/generated/event_gift_world.webp',
         _ => 'assets/generated/icon_crown_gold2.webp',
       };
 
@@ -197,7 +209,10 @@ class _EventsContentState extends State<EventsContent> {
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(event: e))),
       child: Row(children: [
-        AssetIcon(asset: _eventIconAsset(e.key), size: 66, fallback: e.icon),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: AssetIcon(asset: _eventIconAsset(e.key), size: 66, fallback: e.icon),
+        ),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(e.tag, style: const TextStyle(color: Colors.black, fontSize: 12.5, fontWeight: FontWeight.w700)),

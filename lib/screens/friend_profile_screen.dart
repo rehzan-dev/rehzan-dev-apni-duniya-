@@ -12,6 +12,10 @@ import 'chat_screen.dart';
 /// Follow/Unfollow toggle button, then that friend's messages below
 /// (the same thread ChatScreen shows, read-only here). A "Message"
 /// button at the bottom opens the chat.
+/// v2.1.0 (client points 12–14 consistency): small shining
+/// Sending + Receiving badges, real role tag(s) beside them and
+/// the achieved-tags line below — only data actually present on
+/// the peer, nothing invented.
 class FriendProfileScreen extends StatelessWidget {
   final AppUser peer;
   const FriendProfileScreen({super.key, required this.peer});
@@ -21,12 +25,22 @@ class FriendProfileScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final following = state.isFollowing(peer.id);
     final msgs = state.threads[peer.id] ?? [];
+    // Role tags from the peer's real role flags only.
+    final roleTags = <String>[
+      if (peer.isAgencyOwner) 'Agency',
+      if (peer.isCoinSeller) 'Coin Seller',
+      if (peer.isOfficial) 'Official',
+    ];
+    // Achieved tags actually present on the peer (role tags are
+    // shown beside the badges, so they are not repeated here).
+    final achievedTags =
+        peer.tags.where((t) => !roleTags.contains(t)).toList();
     return GradientScaffold(
       title: peer.name,
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.6))),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: AppColors.goldCardBorder(width: 2.5)),
           child: Column(children: [
             UserAvatar(user: peer, size: 84, showFrame: true),
             const SizedBox(height: 10),
@@ -48,6 +62,24 @@ class FriendProfileScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 6),
             CountryBadge(code: peer.countryCode, size: 26),
+            const SizedBox(height: 8),
+            // Small Sending + Receiving badges + role tag(s).
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SmallLevelBadge(level: peer.sendingLevel, sending: true),
+                SmallLevelBadge(level: peer.receivingLevel, sending: false),
+                ...roleTags.map((t) => RoleTagChip(label: t)),
+              ],
+            ),
+            // Achieved-tags line — only when the peer has tags.
+            if (achievedTags.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              TagsLine(tags: achievedTags),
+            ],
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,

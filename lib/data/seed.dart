@@ -156,6 +156,13 @@ class Seed {
     Gift('flower_sea', 'Sea of Flowers', 3111108, true, imageAsset: 'assets/generated/gift_flower_sea.webp', isPremium: true),
     // Custom tab
     Gift('microphone', 'Microphone', 3240, false, imageAsset: 'assets/generated/gift_microphone.webp'),
+    // v2.1.0 Lucky Star event gifts (client point 6) — these did NOT
+    // exist in the catalog. Prices are existing-scale placeholders
+    // (Rose 10 / Heart 25 / Teddy 120 / Microphone 3240) for the
+    // client to confirm; sending them counts toward the real event
+    // tasks (500 Lucky Star / 1000 Golden Microphone).
+    Gift('lucky_star', 'Lucky Star', 100, true, imageAsset: 'assets/generated/lucky_star_big.webp', isPremium: true),
+    Gift('golden_microphone', 'Golden Microphone', 1000, true, imageAsset: 'assets/generated/gift_microphone.webp', isPremium: true),
   ];
 
   /// Coin packages — CLIENT-CONFIRMED rates (Coin Sheet, 2026-12-04):
@@ -164,23 +171,26 @@ class Seed {
     for (var pkr = 1000; pkr <= 20000; pkr += 1000) {'coins': pkr * 100, 'rs': pkr},
   ];
 
-  static AppUser user(String id, String name, {int points = 0, int level = 1, bool host = false, bool verified = false, String country = 'Pakistan'}) {
-    return AppUser(id: id, name: name, points: points, level: level, isHost: host, verified: verified, countryName: country, avatarSeed: name);
+  static AppUser user(String id, String name, {int points = 0, int level = 1, bool host = false, bool verified = false, String country = 'Pakistan', String countryCode = 'PK', int wealth = 1, int charm = 1, String gender = '', List<String>? tags}) {
+    return AppUser(id: id, name: name, points: points, level: level, isHost: host, verified: verified, countryName: country, countryCode: countryCode, avatarSeed: name, wealthLevel: wealth, charmLevel: charm, gender: gender, tags: tags);
   }
 
+  // Sample people (pre-backend app) — existing names/values kept;
+  // v2.1.0 adds sending/receiving levels, gender, country, tags so
+  // the Friends list (client point 11) renders from real records.
   static List<AppUser> topUsers() => [
-        user('1004', 'Mahwish', points: 12560, level: 12, host: true, verified: true),
-        user('1001', 'Ali Khan', points: 1250, level: 6, host: true),
-        user('1002', 'Sara Malik', points: 980, level: 5),
-        user('1003', 'Ahmed Raza', points: 762, level: 4),
-        user('1005', 'Ayesha Noor', points: 12500, level: 11, host: true, verified: true),
-        user('1006', 'Hamza Khan', points: 7840, level: 9, host: true),
-        user('1007', 'Maira Ali', points: 11200, level: 10, host: true),
-        user('1008', 'Usman Shah', points: 6310, level: 8),
+        user('1004', 'Mahwish', points: 12560, level: 12, host: true, verified: true, wealth: 24, charm: 27, gender: 'Female', tags: ['Agency', 'Host Star']),
+        user('1001', 'Ali Khan', points: 1250, level: 6, host: true, wealth: 15, charm: 12, gender: 'Male'),
+        user('1002', 'Sara Malik', points: 980, level: 5, wealth: 9, charm: 14, gender: 'Female'),
+        user('1003', 'Ahmed Raza', points: 762, level: 4, wealth: 11, charm: 8, gender: 'Male'),
+        user('1005', 'Ayesha Noor', points: 12500, level: 11, host: true, verified: true, wealth: 21, charm: 25, gender: 'Female', tags: ['Weekly Star']),
+        user('1006', 'Hamza Khan', points: 7840, level: 9, host: true, wealth: 18, charm: 16, gender: 'Male'),
+        user('1007', 'Maira Ali', points: 11200, level: 10, host: true, wealth: 13, charm: 19, gender: 'Female'),
+        user('1008', 'Usman Shah', points: 6310, level: 8, wealth: 16, charm: 10, gender: 'Male'),
       ];
 
   static AppUser official() => AppUser(
-        id: '1', name: 'Apni Duniya Official', verified: true, avatarSeed: 'official', level: 99,
+        id: '1', name: 'Apni Duniya Official', verified: true, isOfficial: true, avatarSeed: 'official', level: 99, tags: ['Official'],
       );
 
   static AppUser coinSeller() => AppUser(

@@ -83,7 +83,11 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
         state.clearRequestedRoomTab();
       });
     }
-    final rooms = List<Room>.of(state.allRooms)..sort((a, b) => b.online.compareTo(a.online));
+    final rooms = List<Room>.of(state.allRooms)
+      ..sort((a, b) {
+        final byOnline = b.online.compareTo(a.online);
+        return byOnline != 0 ? byOnline : a.id.compareTo(b.id);
+      });
     final myRooms = state.allRooms.where((r) => r.owner.id == me.id).toList();
 
     return Container(
@@ -149,15 +153,13 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(16),
                                     child: Stack(fit: StackFit.expand, children: [
-                                      // v2.0.0 (client): the logo banner must
-                                      // show the FULL logo uncropped — contain
-                                      // on a soft pink/cream ground inside the
-                                      // 16:9 golden frame. Other banners cover.
-                                      if (banner.kind == 'logo') ...[
-                                        Container(color: const Color(0xFFFFE9F2)),
-                                        GeneratedImage(asset: banner.asset, fit: BoxFit.contain, fallbackIcon: Icons.celebration),
-                                      ] else
-                                        GeneratedImage(asset: banner.asset, fallbackIcon: Icons.celebration),
+                                      // v2.1.0 QA fix (client point 1): wide
+                                      // 16:9 AD logo banner artwork fills the
+                                      // FULL card edge to edge (BoxFit.cover,
+                                      // no empty pink sides, nothing cut).
+                                      // The square logo asset stays for
+                                      // login/Mine and other uses.
+                                      GeneratedImage(asset: banner.asset, fallbackIcon: Icons.celebration),
                                       // Label only on the generated banners
                                       // — the three client banners already
                                       // carry their own names/text.
@@ -200,8 +202,8 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                           _segmentTab('Country', 2),
                         ]),
                         const SizedBox(height: 12),
-                        if (_segment == 0) _roomGrid(context, rooms, ranked: true),
-                        if (_segment == 1) _roomGrid(context, List<Room>.of(state.allRooms)..sort((a, b) => b.id.compareTo(a.id))),
+                        if (_segment == 0) _roomGrid(context, rooms, ranked: true, starBadge: true),
+                        if (_segment == 1) _roomGrid(context, List<Room>.of(state.allRooms)..sort((a, b) => b.id.compareTo(a.id)), ranked: true),
                         if (_segment == 2)
                           ..._countryGroups(rooms).entries.map((en) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Row(children: [
@@ -211,7 +213,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                                   Text(' · ${en.value.$2.length} rooms', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
                                 ]),
                                 const SizedBox(height: 8),
-                                _roomGrid(context, en.value.$2),
+                                _roomGrid(context, en.value.$2, ranked: true),
                                 const SizedBox(height: 12),
                               ])),
                       ] else ...[
@@ -567,14 +569,26 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   /// Wealth / Family tile (v2.0.0 ref): white, thick golden border,
   /// big icon, bold black text, chevron.
   Widget _featureTile(BuildContext context, String asset, IconData icon, String label, VoidCallback onTap) {
+    // v2.1.0 (client point 2): 'Wealth' must stay on ONE line like
+    // 'Family' (it wrapped as Wealt/h). Slightly smaller icon/padding
+    // plus a scale-down FittedBox + no-wrap text guarantee one line
+    // on narrow phones for both tiles.
     return GoldCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       onTap: onTap,
       child: Row(children: [
-        AssetIcon(asset: asset, size: 52, fallback: icon),
-        const SizedBox(width: 10),
-        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: Colors.black))),
-        const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 26),
+        AssetIcon(asset: asset, size: 46, fallback: icon),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(label,
+                maxLines: 1, softWrap: false,
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: Colors.black)),
+          ),
+        ),
+        const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 24),
       ]),
     );
   }
@@ -592,7 +606,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   /// bold with shadow, country text chip, avatar row + online count.
   /// v1.8.0: on the ranked (Hot) grid a gold rank corner + crown are
   /// added, matching the client's Popular design.
-  Widget _roomGrid(BuildContext context, List<Room> rooms, {bool ranked = false}) {
+  Widget _roomGrid(BuildContext context, List<Room> rooms, {bool ranked = false, bool starBadge = false}) {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -619,7 +633,9 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
               child: Stack(fit: StackFit.expand, children: [
                 GeneratedImage(asset: HobyData.coverAssetForRoom(room.id), fallbackIcon: Icons.music_note),
                 Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withValues(alpha: 0.65)]))),
-                if (ranked)
+                // v2.1.0 (client point 3): rank number badge ONLY on
+                // Top 1, 2, 3 — no numbers on any other room.
+                if (ranked && i < 3)
                   Positioned(
                     left: 0, top: 0,
                     child: ClipPath(
@@ -630,7 +646,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                       ),
                     ),
                   ),
-                if (ranked)
+                if (ranked && i < 3)
                   Positioned(
                     left: 6, top: 3,
                     child: Text('${i + 1}', style: const TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w900, fontSize: 14)),
@@ -638,7 +654,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                 // v2.0.0: Popular (ranked) keeps the golden star badge
                 // top-right; Mine/other grids show the pink heart in a
                 // white circle, exactly like the client's LEFT refs.
-                if (ranked)
+                if (starBadge)
                   Positioned(
                     right: 8, top: 8,
                     child: Container(

@@ -12,14 +12,23 @@ import '../theme/app_theme.dart';
 // (Level 1-20, targets 100k..38.2M PKR, host salary beside).
 
 // ---------------------------------------------------------------------------
-// Mall (demo §6.5) — 6 categories x 6 items, all 7 days, price ladder
-// 500 / 750 / 1000 / 1250 / 1500 / 2000 coins in every category.
+// Mall — CLIENT OFFICIAL catalog (2026-12-21 price sheets + voice notes).
+// 6 categories x Normal/Premium/Super, prices in COINS exactly as the
+// client's sheets show (image prices win over the text summary where
+// they differed — see client-changes-2026-12-21/ANALYSIS.md).
+// Frame 1,00,000/3,00,000/5,00,000 · Entry 1,00,000 / 3,00,000+5,00,000 /
+// 10,00,000 · Entry Effect 10,000/25,000/50,000 · Message Card
+// 10,000/25,000/50,000 · Profile Card 1,00,000/3,00,000/5,00,000 ·
+// Mic Sound Wave 1,00,000/2,00,000/3,00,000 (text; no sheet sent).
+// Artwork cropped from the client's own sheets. 7 days per item.
 // ---------------------------------------------------------------------------
 class MallItem {
   final String name;
   final IconData icon;
-  final int price;
-  const MallItem(this.name, this.icon, this.price);
+  final int price; // coins
+  final String tier; // Normal | Premium | Super
+  final String asset;
+  const MallItem(this.name, this.icon, this.price, this.tier, this.asset);
 }
 
 class MallCategory {
@@ -31,52 +40,95 @@ class MallCategory {
 
 const mallCatalog = <MallCategory>[
   MallCategory('Frame', Icons.workspace_premium, [
-    MallItem('Golden Crown Frame', Icons.workspace_premium, 500),
-    MallItem('Love Heart Frame', Icons.favorite, 750),
-    MallItem('Blue Royal Frame', Icons.flutter_dash, 1000),
-    MallItem('Rose Garden Frame', Icons.local_florist, 1250),
-    MallItem('Starry Frame', Icons.star, 1500),
-    MallItem('Golden Wings Frame', Icons.flight, 2000),
+    MallItem('Violet Crystal Frame', Icons.workspace_premium, 100000, 'Normal', 'assets/generated/mall2_frame_01.webp'),
+    MallItem('Flame Pearl Frame', Icons.workspace_premium, 100000, 'Normal', 'assets/generated/mall2_frame_02.webp'),
+    MallItem('Starlight Frame', Icons.workspace_premium, 100000, 'Normal', 'assets/generated/mall2_frame_03.webp'),
+    MallItem('Rose Blossom Frame', Icons.workspace_premium, 100000, 'Normal', 'assets/generated/mall2_frame_04.webp'),
+    MallItem('Pink Crown Frame', Icons.workspace_premium, 100000, 'Normal', 'assets/generated/mall2_frame_05.webp'),
+    MallItem('Eagle Crown Frame', Icons.workspace_premium, 300000, 'Premium', 'assets/generated/mall2_frame_06.webp'),
+    MallItem('Lion Crown Frame', Icons.workspace_premium, 300000, 'Premium', 'assets/generated/mall2_frame_07.webp'),
+    MallItem('Royal Gold Frame', Icons.workspace_premium, 300000, 'Premium', 'assets/generated/mall2_frame_08.webp'),
+    MallItem('Flame Lion Frame', Icons.workspace_premium, 300000, 'Premium', 'assets/generated/mall2_frame_09.webp'),
+    MallItem('Radiant Wings Frame', Icons.workspace_premium, 500000, 'Super', 'assets/generated/mall2_frame_10.webp'),
+    MallItem('Golden Wings Frame', Icons.workspace_premium, 500000, 'Super', 'assets/generated/mall2_frame_11.webp'),
+    MallItem('Pink Royal Frame', Icons.workspace_premium, 500000, 'Super', 'assets/generated/mall2_frame_12.webp'),
+    MallItem('Imperial Crown Frame', Icons.workspace_premium, 500000, 'Super', 'assets/generated/mall2_frame_13.webp'),
   ]),
   MallCategory('Entry', Icons.door_front_door, [
-    MallItem('Royal Gate Entry', Icons.door_front_door, 500),
-    MallItem('Sparkle Portal', Icons.auto_awesome, 750),
-    MallItem('Diamond Entrance', Icons.diamond, 1000),
-    MallItem('Flower Entrance', Icons.local_florist, 1250),
-    MallItem('Galaxy Portal', Icons.nightlight_round, 1500),
-    MallItem('Golden Palace Entry', Icons.castle, 2000),
+    MallItem('Cosmic Jet Entry', Icons.door_front_door, 100000, 'Normal', 'assets/generated/mall2_entry_01.webp'),
+    MallItem('Golden Luxury Car', Icons.door_front_door, 100000, 'Normal', 'assets/generated/mall2_entry_02.webp'),
+    MallItem('Pony Ride Entry', Icons.door_front_door, 100000, 'Normal', 'assets/generated/mall2_entry_03.webp'),
+    MallItem('Golden Sports Car', Icons.door_front_door, 100000, 'Normal', 'assets/generated/mall2_entry_04.webp'),
+    MallItem('Red Sports Car', Icons.door_front_door, 300000, 'Premium', 'assets/generated/mall2_entry_05.webp'),
+    MallItem('Royal Bike Entry', Icons.door_front_door, 300000, 'Premium', 'assets/generated/mall2_entry_06.webp'),
+    MallItem('Sky Helicopter', Icons.door_front_door, 500000, 'Premium', 'assets/generated/mall2_entry_07.webp'),
+    MallItem('Crown Lion Entry', Icons.door_front_door, 500000, 'Premium', 'assets/generated/mall2_entry_08.webp'),
+    MallItem('Midnight Supercar', Icons.door_front_door, 1000000, 'Super', 'assets/generated/mall2_entry_09.webp'),
+    MallItem('Royal Yacht Entry', Icons.door_front_door, 1000000, 'Super', 'assets/generated/mall2_entry_10.webp'),
+    MallItem('Fire Dragon Entry', Icons.door_front_door, 1000000, 'Super', 'assets/generated/mall2_entry_11.webp'),
+    MallItem('Golden Phoenix Entry', Icons.door_front_door, 1000000, 'Super', 'assets/generated/mall2_entry_12.webp'),
   ]),
   MallCategory('Entry Effect', Icons.flight, [
-    MallItem('Royal Wings Effect', Icons.flight, 500),
-    MallItem('Heart Spark Effect', Icons.favorite, 750),
-    MallItem('Blue Star Effect', Icons.star, 1000),
-    MallItem('Rose Glow Effect', Icons.local_florist, 1250),
-    MallItem('Galaxy Effect', Icons.auto_awesome, 1500),
-    MallItem('Golden Aura Effect', Icons.wb_sunny, 2000),
+    MallItem('Pink Heart Effect', Icons.flight, 10000, 'Normal', 'assets/generated/mall2_effect_01.webp'),
+    MallItem('Blue Butterfly Effect', Icons.flight, 10000, 'Normal', 'assets/generated/mall2_effect_02.webp'),
+    MallItem('Red Heart Effect', Icons.flight, 10000, 'Normal', 'assets/generated/mall2_effect_03.webp'),
+    MallItem('Purple Heart Effect', Icons.flight, 10000, 'Normal', 'assets/generated/mall2_effect_04.webp'),
+    MallItem('Black Crown Effect', Icons.flight, 25000, 'Premium', 'assets/generated/mall2_effect_05.webp'),
+    MallItem('Pink Rose Effect', Icons.flight, 25000, 'Premium', 'assets/generated/mall2_effect_06.webp'),
+    MallItem('Blue Crown Effect', Icons.flight, 25000, 'Premium', 'assets/generated/mall2_effect_07.webp'),
+    MallItem('Purple Crown Effect', Icons.flight, 25000, 'Premium', 'assets/generated/mall2_effect_08.webp'),
+    MallItem('Golden Crown Effect', Icons.flight, 50000, 'Super', 'assets/generated/mall2_effect_09.webp'),
+    MallItem('Pink Wings Effect', Icons.flight, 50000, 'Super', 'assets/generated/mall2_effect_10.webp'),
+    MallItem('Blue Wings Effect', Icons.flight, 50000, 'Super', 'assets/generated/mall2_effect_11.webp'),
+    MallItem('Red Crown Effect', Icons.flight, 50000, 'Super', 'assets/generated/mall2_effect_12.webp'),
   ]),
-  MallCategory('Room Card', Icons.card_membership, [
-    MallItem('Royal Room Card', Icons.workspace_premium, 500),
-    MallItem('Love Room Card', Icons.favorite, 750),
-    MallItem('Diamond Room Card', Icons.diamond, 1000),
-    MallItem('Rose Room Card', Icons.local_florist, 1250),
-    MallItem('Star Room Card', Icons.star, 1500),
-    MallItem('Golden Room Card', Icons.emoji_events, 2000),
+  MallCategory('Message Card', Icons.chat_bubble, [
+    MallItem('Gold Heart Card', Icons.chat_bubble, 10000, 'Normal', 'assets/generated/mall2_message_01.webp'),
+    MallItem('Pink Heart Card', Icons.chat_bubble, 10000, 'Normal', 'assets/generated/mall2_message_02.webp'),
+    MallItem('Blue Star Card', Icons.chat_bubble, 10000, 'Normal', 'assets/generated/mall2_message_03.webp'),
+    MallItem('Purple Butterfly Card', Icons.chat_bubble, 10000, 'Normal', 'assets/generated/mall2_message_04.webp'),
+    MallItem('Green Leaf Card', Icons.chat_bubble, 10000, 'Normal', 'assets/generated/mall2_message_05.webp'),
+    MallItem('Red Heart Card', Icons.chat_bubble, 10000, 'Normal', 'assets/generated/mall2_message_06.webp'),
+    MallItem('Black Crown Card', Icons.chat_bubble, 25000, 'Premium', 'assets/generated/mall2_message_07.webp'),
+    MallItem('Pink Rose Card', Icons.chat_bubble, 25000, 'Premium', 'assets/generated/mall2_message_08.webp'),
+    MallItem('Blue Wings Card', Icons.chat_bubble, 25000, 'Premium', 'assets/generated/mall2_message_09.webp'),
+    MallItem('Purple Butterfly Premium Card', Icons.chat_bubble, 25000, 'Premium', 'assets/generated/mall2_message_10.webp'),
+    MallItem('Red Rose Card', Icons.chat_bubble, 25000, 'Premium', 'assets/generated/mall2_message_11.webp'),
+    MallItem('Green Star Card', Icons.chat_bubble, 25000, 'Premium', 'assets/generated/mall2_message_12.webp'),
+    MallItem('Golden Crown Card', Icons.chat_bubble, 50000, 'Super', 'assets/generated/mall2_message_13.webp'),
+    MallItem('Pink Wings Card', Icons.chat_bubble, 50000, 'Super', 'assets/generated/mall2_message_14.webp'),
+    MallItem('Blue Diamond Card', Icons.chat_bubble, 50000, 'Super', 'assets/generated/mall2_message_15.webp'),
+    MallItem('Purple Butterfly Super Card', Icons.chat_bubble, 50000, 'Super', 'assets/generated/mall2_message_16.webp'),
+    MallItem('Red Crown Card', Icons.chat_bubble, 50000, 'Super', 'assets/generated/mall2_message_17.webp'),
+    MallItem('Green Wings Card', Icons.chat_bubble, 50000, 'Super', 'assets/generated/mall2_message_18.webp'),
   ]),
-  MallCategory('Room Chat Card', Icons.chat_bubble, [
-    MallItem('Royal Chat Card', Icons.chat_bubble, 500),
-    MallItem('Love Chat Card', Icons.favorite, 750),
-    MallItem('Diamond Chat Card', Icons.diamond, 1000),
-    MallItem('Rose Chat Card', Icons.local_florist, 1250),
-    MallItem('Star Chat Card', Icons.star, 1500),
-    MallItem('Golden Chat Card', Icons.auto_awesome, 2000),
+  MallCategory('Profile Card', Icons.account_circle, [
+    MallItem('Black Gold Profile', Icons.account_circle, 100000, 'Normal', 'assets/generated/mall2_profile_01.webp'),
+    MallItem('Pink Rose Profile', Icons.account_circle, 100000, 'Normal', 'assets/generated/mall2_profile_02.webp'),
+    MallItem('Blue Wings Profile', Icons.account_circle, 100000, 'Normal', 'assets/generated/mall2_profile_03.webp'),
+    MallItem('Purple Crown Profile', Icons.account_circle, 100000, 'Normal', 'assets/generated/mall2_profile_04.webp'),
+    MallItem('Black Gold Premium Profile', Icons.account_circle, 300000, 'Premium', 'assets/generated/mall2_profile_05.webp'),
+    MallItem('Pink Rose Premium Profile', Icons.account_circle, 300000, 'Premium', 'assets/generated/mall2_profile_06.webp'),
+    MallItem('Blue Wings Premium Profile', Icons.account_circle, 300000, 'Premium', 'assets/generated/mall2_profile_07.webp'),
+    MallItem('Purple Crown Premium Profile', Icons.account_circle, 300000, 'Premium', 'assets/generated/mall2_profile_08.webp'),
+    MallItem('Black Gold Super Profile', Icons.account_circle, 500000, 'Super', 'assets/generated/mall2_profile_09.webp'),
+    MallItem('Pink Rose Super Profile', Icons.account_circle, 500000, 'Super', 'assets/generated/mall2_profile_10.webp'),
+    MallItem('Blue Wings Super Profile', Icons.account_circle, 500000, 'Super', 'assets/generated/mall2_profile_11.webp'),
+    MallItem('Purple Crown Super Profile', Icons.account_circle, 500000, 'Super', 'assets/generated/mall2_profile_12.webp'),
   ]),
-  MallCategory('Intro Sound', Icons.music_note, [
-    MallItem('Royal Intro Sound', Icons.music_note, 500),
-    MallItem('Love Intro Sound', Icons.favorite, 750),
-    MallItem('Magic Intro Sound', Icons.notifications, 1000),
-    MallItem('Rose Intro Sound', Icons.local_florist, 1250),
-    MallItem('Star Intro Sound', Icons.star, 1500),
-    MallItem('Victory Intro Sound', Icons.campaign, 2000),
+  MallCategory('Mic Sound Wave', Icons.mic, [
+    MallItem('Pink Heart Mic', Icons.mic, 100000, 'Normal', 'assets/generated/mall2_mic_01.webp'),
+    MallItem('Blue Butterfly Mic', Icons.mic, 100000, 'Normal', 'assets/generated/mall2_mic_02.webp'),
+    MallItem('Purple Crystal Mic', Icons.mic, 100000, 'Normal', 'assets/generated/mall2_mic_03.webp'),
+    MallItem('Green Emerald Mic', Icons.mic, 100000, 'Normal', 'assets/generated/mall2_mic_04.webp'),
+    MallItem('Golden Crown Mic', Icons.mic, 200000, 'Premium', 'assets/generated/mall2_mic_05.webp'),
+    MallItem('Red Rose Mic', Icons.mic, 200000, 'Premium', 'assets/generated/mall2_mic_06.webp'),
+    MallItem('Blue Diamond Mic', Icons.mic, 200000, 'Premium', 'assets/generated/mall2_mic_07.webp'),
+    MallItem('Violet Butterfly Mic', Icons.mic, 200000, 'Premium', 'assets/generated/mall2_mic_08.webp'),
+    MallItem('Imperial Wings Mic', Icons.mic, 300000, 'Super', 'assets/generated/mall2_mic_09.webp'),
+    MallItem('Phoenix Flame Mic', Icons.mic, 300000, 'Super', 'assets/generated/mall2_mic_10.webp'),
+    MallItem('Celestial Dragon Mic', Icons.mic, 300000, 'Super', 'assets/generated/mall2_mic_11.webp'),
+    MallItem('Supreme Crown Mic', Icons.mic, 300000, 'Super', 'assets/generated/mall2_mic_12.webp'),
   ]),
 ];
 

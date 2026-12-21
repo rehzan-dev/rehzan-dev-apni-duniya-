@@ -81,7 +81,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: selected ? Colors.transparent : AppColors.gold.withValues(alpha: 0.6)),
         ),
-        child: Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: selected ? Colors.white : AppColors.textDark)),
+        child: Align(alignment: Alignment.center, widthFactor: 1, heightFactor: 1, child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: selected ? Colors.white : AppColors.textDark))),
       ),
     );
   }

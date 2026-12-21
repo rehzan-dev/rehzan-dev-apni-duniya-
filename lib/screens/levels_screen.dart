@@ -7,6 +7,7 @@ import '../data/animation_catalog.dart';
 import '../widgets/common.dart';
 import '../widgets/anim_widgets.dart';
 import '../data/demo_data.dart';
+import '../data/levels.dart';
 
 /// Level: Wealth / Charm tabs, user card and the Privileges table
 /// (level band -> medal label 10..100).
@@ -34,12 +35,6 @@ class LevelsScreen extends StatefulWidget {
 class _LevelsScreenState extends State<LevelsScreen> {
   late bool _wealth = widget.initialWealth;
 
-  // Existing per-level threshold constants (coins per level step).
-  // These are the values already in the app; the client has not yet
-  // confirmed a final threshold table, so the sheet keeps the
-  // honest "sample values" note at the bottom.
-  static const _wealthCoinsPerLevel = 53990;
-  static const _charmCoinsPerLevel = 53988;
 
   @override
   Widget build(BuildContext context) {
@@ -47,26 +42,42 @@ class _LevelsScreenState extends State<LevelsScreen> {
     final me = state.currentUser;
     if (me == null) return const SizedBox();
 
-    final level = _wealth ? me.sendingLevel : me.receivingLevel;
     final label = _wealth ? 'Wealth' : 'Charm';
     final kind = _wealth ? 'Sending' : 'Receiving';
-    final nextLevel = level >= 100 ? 100 : level + 1;
 
-    // Real recorded totals: coins actually sent / received in the
-    // gift records. Need + progress are derived from these and the
-    // next level's cumulative threshold, so both stay consistent.
-    final currentCoins = state.giftRecords
-        .where((r) => r.sent == _wealth)
-        .fold<int>(0, (sum, r) => sum + r.coins);
-    final perLevel = _wealth ? _wealthCoinsPerLevel : _charmCoinsPerLevel;
-    final nextThreshold = perLevel * nextLevel;
-    final needQty =
-        level >= 100 ? 0 : (nextThreshold - currentCoins).clamp(0, nextThreshold);
-    final progress = level >= 100
-        ? 1.0
-        : (nextThreshold == 0 ? 0.0 : currentCoins / nextThreshold)
-            .clamp(0.0, 1.0)
-            .toDouble();
+    // ONE source (AppState): real recorded totals + level derived
+    // from them. Wealth = OFFICIAL client sending table
+    // (1,00,000 sent = Lv.1, below that Lv.0 in progress toward
+    // Lv.1); Charm = labelled sample table, same semantics.
+    // Me badges use the same getters, so badge/page/progress agree.
+    final currentCoins =
+        _wealth ? state.totalCoinsSent : state.totalCoinsReceived;
+    final level = _wealth ? state.wealthLevel : state.charmLevel;
+    final nextLevel = level >= 100 ? 100 : level + 1;
+    final int nextThreshold;
+    final int needQty;
+    final double progress;
+    if (_wealth) {
+      final next = nextSendingThreshold(currentCoins);
+      nextThreshold = next ?? sendingLevelThresholds[100];
+      needQty = next == null ? 0 : next - currentCoins;
+      // Previous threshold: Lv.0 starts at 0 sent.
+      final prev = level == 0 ? 0 : sendingLevelThresholds[level];
+      progress = next == null
+          ? 1.0
+          : ((currentCoins - prev) / (next - prev)).clamp(0.0, 1.0).toDouble();
+    } else {
+      nextThreshold = charmCoinsPerLevel * nextLevel;
+      needQty = level >= 100
+          ? 0
+          : (nextThreshold - currentCoins).clamp(0, nextThreshold);
+      final prev = charmCoinsPerLevel * level;
+      progress = level >= 100
+          ? 1.0
+          : ((currentCoins - prev) / charmCoinsPerLevel)
+              .clamp(0.0, 1.0)
+              .toDouble();
+    }
 
     // ---- Lower-sheet palette: Wealth DARK, Charm LIGHT (point 15).
     final sheetGradient = _wealth
@@ -329,13 +340,33 @@ class _LevelsScreenState extends State<LevelsScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Center(
-              child: Text(
-                'Level quantities are sample values — final numbers to be confirmed.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: mutedColor, fontSize: 11.5),
+            if (_wealth)
+              Center(
+                child: GoldPillButton(
+                  label: 'Copy Table',
+                  onPressed: () async {
+                    final buf = StringBuffer(
+                        'Apni Duniya Wealth (Sending) Level Table\n');
+                    for (var l = 1; l <= 100; l++) {
+                      buf.writeln(
+                          'Level $l: ${fmtMoney(sendingLevelThresholds[l])} coins');
+                    }
+                    await Clipboard.setData(
+                        ClipboardData(text: buf.toString()));
+                    if (context.mounted) {
+                      showToast(context, 'Wealth level table copied');
+                    }
+                  },
+                ),
+              )
+            else
+              Center(
+                child: Text(
+                  'Level quantities are sample values — final numbers to be confirmed.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: mutedColor, fontSize: 11.5),
+                ),
               ),
-            ),
           ]),
         ),
       ]),
@@ -374,30 +405,27 @@ class _LevelsScreenState extends State<LevelsScreen> {
     );
   }
 
+  /// Decade label exactly like the client's label images:
+  /// Wealth = diamond label, Charm = LIGHT label with the heart
+  /// (dil) in the SAME colour as the label colour.
   Widget _medal(int value) {
-    final colors = switch (value) {
-      10 => const [Color(0xFF4DB6AC), Color(0xFF00897B)],
-      20 => const [Color(0xFF4FC3F7), Color(0xFF0288D1)],
-      30 => const [Color(0xFFBA68C8), Color(0xFF8E24AA)],
-      40 => const [Color(0xFFF06292), Color(0xFFD81B60)],
-      50 => const [Color(0xFFFFB74D), Color(0xFFF57C00)],
-      60 => const [Color(0xFF9575CD), Color(0xFF5E35B1)],
-      70 => const [Color(0xFFF48FB1), Color(0xFFC2185B)],
-      80 => const [Color(0xFFFF8A65), Color(0xFFE64A19)],
-      90 => const [Color(0xFF64B5F6), Color(0xFF1976D2)],
-      _ => const [Color(0xFFFFD54F), Color(0xFFFF8F00)],
-    };
+    final style = labelStyleFor(wealth: _wealth, level: value);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: colors),
+        gradient: LinearGradient(colors: [style.light, style.label]),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.goldBorder.withValues(alpha: 0.7)),
+        border: Border.all(color: AppColors.goldBorder),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.military_tech, color: Colors.white, size: 15),
+        Icon(_wealth ? Icons.diamond : Icons.favorite,
+            color: _wealth ? Colors.white : style.label, size: 15),
         const SizedBox(width: 4),
-        Text('$value', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+        Text('$value',
+            style: TextStyle(
+                color: _wealth ? Colors.white : const Color(0xFF4A2436),
+                fontWeight: FontWeight.w900,
+                fontSize: 13)),
       ]),
     );
   }

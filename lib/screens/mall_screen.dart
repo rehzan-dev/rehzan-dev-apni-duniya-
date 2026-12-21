@@ -8,19 +8,13 @@ import '../data/demo_data.dart';
 import 'wallet_screen.dart';
 import 'my_pocket_screen.dart';
 
-/// Mall (v2.1.0, client point 24): golden borders everywhere and
-/// premium original glossy artwork for Frame / Entry / Entry Effect /
-/// Room Card (tiered: each next item is more premium than the last).
-///
-/// PRICES: the existing price values are kept exactly as they are.
-/// pending client confirmation — do not change without client.
-/// (Client said prettier items should cost more coins, but gave no
-/// new prices, so no price has been invented or raised here.)
-///
-/// Purchase is real: balance check, coins deducted with a ledger
-/// entry, item granted into My Pocket with a 7-day expiry and a
-/// System Notification. Insufficient balance is shown honestly and
-/// nothing is deducted or granted.
+/// Mall — CLIENT OFFICIAL catalog (2026-12-21 sheets + voice notes):
+/// Frame / Entry / Entry Effect / Message Card / Profile Card /
+/// Mic Sound Wave, each Normal / Premium / Super at the exact coin
+/// prices on the client's sheets, artwork cropped from those sheets.
+/// Purchase = pay coins, item into My Pocket (7 days). Send = pay
+/// coins, send to another ID. Real deduction + ledger + notification;
+/// insufficient balance deducts nothing and says so honestly.
 class MallScreen extends StatefulWidget {
   const MallScreen({super.key});
   @override
@@ -30,49 +24,6 @@ class MallScreen extends StatefulWidget {
 class _MallScreenState extends State<MallScreen> {
   int _cat = 0;
 
-  /// Premium artwork per category, in catalog order (index 0..5,
-  /// least to most premium — matching the existing price ladder).
-  static const _artwork = <String, List<String>>{
-    'Frame': [
-      'assets/generated/mall_frame_1.webp',
-      'assets/generated/mall_frame_2.webp',
-      'assets/generated/mall_frame_3.webp',
-      'assets/generated/mall_frame_4.webp',
-      'assets/generated/mall_frame_5.webp',
-      'assets/generated/mall_frame_6.webp',
-    ],
-    'Entry': [
-      'assets/generated/mall_entry_1.webp',
-      'assets/generated/mall_entry_2.webp',
-      'assets/generated/mall_entry_3.webp',
-      'assets/generated/mall_entry_4.webp',
-      'assets/generated/mall_entry_5.webp',
-      'assets/generated/mall_entry_6.webp',
-    ],
-    'Entry Effect': [
-      'assets/generated/mall_entry_effect_1.webp',
-      'assets/generated/mall_entry_effect_2.webp',
-      'assets/generated/mall_entry_effect_3.webp',
-      'assets/generated/mall_entry_effect_4.webp',
-      'assets/generated/mall_entry_effect_5.webp',
-      'assets/generated/mall_entry_effect_6.webp',
-    ],
-    'Room Card': [
-      'assets/generated/mall_room_card_1.webp',
-      'assets/generated/mall_room_card_2.webp',
-      'assets/generated/mall_room_card_3.webp',
-      'assets/generated/mall_room_card_4.webp',
-      'assets/generated/mall_room_card_5.webp',
-      'assets/generated/mall_room_card_6.webp',
-    ],
-  };
-
-  static String? artworkFor(String category, int index) {
-    final list = _artwork[category];
-    if (list == null || index < 0 || index >= list.length) return null;
-    return list[index];
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -81,8 +32,8 @@ class _MallScreenState extends State<MallScreen> {
       title: 'Mall',
       actions: [
         InkWell(
-          onTap: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const WalletScreen())),
+          onTap: () => Navigator.push(
+              context, MaterialPageRoute(builder: (_) => const WalletScreen())),
           child: Container(
             margin: const EdgeInsets.only(right: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -107,13 +58,8 @@ class _MallScreenState extends State<MallScreen> {
         ),
       ],
       body: Column(children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-          child: Text('Buy • Send • Use',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
           child: SizedBox(
             width: double.infinity,
             child: GoldButton(
@@ -124,12 +70,11 @@ class _MallScreenState extends State<MallScreen> {
             ),
           ),
         ),
-        // Category tabs — golden borders.
         SizedBox(
           height: 84,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(12, 8, 20, 8),
             itemCount: mallCatalog.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
@@ -139,22 +84,15 @@ class _MallScreenState extends State<MallScreen> {
                 borderRadius: BorderRadius.circular(16),
                 onTap: () => setState(() => _cat = i),
                 child: Container(
-                  width: 86,
+                  width: 104,
                   decoration: BoxDecoration(
                     gradient: selected ? AppColors.goldGradient : null,
                     color: selected ? null : Colors.white,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                        color: selected
-                            ? AppColors.goldDeep
-                            : AppColors.goldBorder,
+                        color:
+                            selected ? AppColors.goldDeep : AppColors.goldBorder,
                         width: selected ? 2.2 : 1.6),
-                    boxShadow: [
-                      BoxShadow(
-                          color: AppColors.goldBorder.withValues(alpha: 0.18),
-                          blurRadius: 5,
-                          offset: const Offset(0, 2))
-                    ],
                   ),
                   child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -166,7 +104,7 @@ class _MallScreenState extends State<MallScreen> {
                             color: AppColors.goldText),
                         const SizedBox(height: 4),
                         SizedBox(
-                          width: 78,
+                          width: 98,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(c.name,
@@ -185,55 +123,74 @@ class _MallScreenState extends State<MallScreen> {
             },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Row(children: [
-            GlossyIcon(
-                icon: category.icon,
-                size: 36,
-                gradient: AppColors.goldGradient,
-                color: AppColors.goldText),
-            const SizedBox(width: 8),
-            Text(category.name,
-                style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.purple)),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border:
-                      Border.all(color: AppColors.goldBorder, width: 1.6)),
-              child: Text(
-                  'Total ${mallCatalog.fold(0, (s, c) => s + c.items.length)} Items',
-                  style: const TextStyle(
-                      fontSize: 11.5, fontWeight: FontWeight.w600)),
-            ),
-          ]),
-        ),
         Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.all(12),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 0.78),
-            itemCount: category.items.length,
-            itemBuilder: (_, i) =>
-                _itemCard(context, state, category, category.items[i], i),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+            children: [
+              for (final tier in ['Normal', 'Premium', 'Super']) ...[
+                _tierHeader(category.name, tier),
+                const SizedBox(height: 10),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 0.82),
+                  itemCount:
+                      category.items.where((i) => i.tier == tier).length,
+                  itemBuilder: (_, i) {
+                    final items =
+                        category.items.where((x) => x.tier == tier).toList();
+                    return _itemCard(context, state, category, items[i]);
+                  },
+                ),
+                const SizedBox(height: 16),
+              ],
+            ],
           ),
         ),
       ]),
     );
   }
 
+  Widget _tierHeader(String category, String tier) {
+    final icon = tier == 'Super'
+        ? Icons.diamond
+        : tier == 'Premium'
+            ? Icons.workspace_premium
+            : Icons.star;
+    return Row(children: [
+      const Expanded(child: Divider(color: AppColors.goldBorder, thickness: 2)),
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+              colors: [Color(0xFFF8BBD0), Color(0xFFF48FB1)]),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.goldBorder, width: 1.8),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 17, color: AppColors.goldDeep),
+          const SizedBox(width: 6),
+          Text('$tier $category',
+              style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 14.5,
+                  color: Color(0xFF880E4F))),
+          const SizedBox(width: 6),
+          Icon(icon, size: 17, color: AppColors.goldDeep),
+        ]),
+      ),
+      const Expanded(child: Divider(color: AppColors.goldBorder, thickness: 2)),
+    ]);
+  }
+
   Widget _itemCard(BuildContext context, AppState state,
-      MallCategory category, MallItem item, int index) {
-    final art = artworkFor(category.name, index);
+      MallCategory category, MallItem item) {
     final owned = state.activeOwnedItems
         .any((o) => o.name == item.name && o.category == category.name);
     return Container(
@@ -255,18 +212,42 @@ class _MallScreenState extends State<MallScreen> {
               child: ClipRRect(
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(16)),
-                child: art != null
-                    ? Image.asset(art,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _iconPreview(item))
-                    : _iconPreview(item),
+                // Entry Effect / Message Card art is a wide banner:
+                // contain on dark golden fill so the full banner
+                // shows (cover zoomed it into fragments). Other
+                // categories keep cover. Golden placeholder while
+                // loading so cards never look blank white.
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF2A1A05), Color(0xFF171006)],
+                    ),
+                  ),
+                  child: Image.asset(item.asset,
+                    fit: (category.name == 'Entry Effect' ||
+                            category.name == 'Message Card')
+                        ? BoxFit.contain
+                        : BoxFit.cover,
+                    frameBuilder: goldenFrameBuilder,
+                    errorBuilder: (_, __, ___) => Container(
+                        decoration: const BoxDecoration(
+                            gradient: AppColors.violetGradient),
+                        child: Center(
+                            child: GlossyIcon(
+                                icon: item.icon,
+                                size: 64,
+                                gradient: AppColors.goldGradient,
+                                color: AppColors.goldText))))),
               ),
             ),
             Positioned(
               top: 8,
               right: 8,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                     gradient: AppColors.goldGradient,
                     borderRadius: BorderRadius.circular(10),
@@ -314,21 +295,21 @@ class _MallScreenState extends State<MallScreen> {
                   size: 22,
                   fallback: Icons.monetization_on),
               const SizedBox(width: 4),
-              // Price value unchanged — pending client confirmation,
-              // do not change without client.
-              Text(fmtMoney(item.price),
+              Text('${fmtMoney(item.price)} Coins',
                   style: const TextStyle(
-                      fontWeight: FontWeight.w800, color: AppColors.goldDark)),
+                      fontWeight: FontWeight.w900, color: AppColors.goldDark)),
             ]),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(
-                  child: _smallButton('Send', AppColors.skyBlue,
-                      () => _send(context, state, category, item, index))),
+                  child: _smallButton('Send', const Color(0xFFFFC107),
+                      Colors.black, Icons.send,
+                      () => _send(context, state, category, item))),
               const SizedBox(width: 8),
               Expanded(
-                  child: _smallButton('Purchase', AppColors.goldDark,
-                      () => _purchase(context, state, category, item, index))),
+                  child: _smallButton('Purchase', const Color(0xFFD81B9A),
+                      Colors.white, Icons.shopping_cart,
+                      () => _purchase(context, state, category, item))),
             ]),
           ]),
         ),
@@ -336,43 +317,30 @@ class _MallScreenState extends State<MallScreen> {
     );
   }
 
-  Widget _iconPreview(MallItem item) {
-    return Container(
-      decoration: const BoxDecoration(gradient: AppColors.violetGradient),
-      child: Center(
-        child: GlossyIcon(
-            icon: item.icon,
-            size: 72,
-            gradient: AppColors.goldGradient,
-            color: AppColors.goldText),
-      ),
-    );
-  }
-
-  Widget _smallButton(String label, Color color, VoidCallback onTap) {
+  Widget _smallButton(String label, Color bg, Color fg, IconData icon,
+      VoidCallback onTap) {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 7),
         decoration: BoxDecoration(
-            color: color,
+            color: bg,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppColors.goldBorder, width: 1.2)),
-        child: Text(label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 12)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 4),
+          Text(label,
+              style: TextStyle(
+                  color: fg, fontWeight: FontWeight.w900, fontSize: 12)),
+        ]),
       ),
     );
   }
 
   void _purchase(BuildContext context, AppState state, MallCategory category,
-      MallItem item, int index) {
-    // Real purchase: deduct first (balance-checked, ledgered); only
-    // then grant into My Pocket with expiry + System Notification.
+      MallItem item) {
     final err = state.spendCoins(item.price, 'Mall purchase: ${item.name}',
         type: LedgerType.purchase);
     if (err != null) {
@@ -380,10 +348,7 @@ class _MallScreenState extends State<MallScreen> {
       return;
     }
     state.grantPocketItem(
-        name: item.name,
-        category: category.name,
-        days: 7,
-        asset: artworkFor(category.name, index));
+        name: item.name, category: category.name, days: 7, asset: item.asset);
     showToast(context,
         '${item.name} purchased for ${fmtMoney(item.price)} coins (7 days) — added to My Pocket');
   }
@@ -422,12 +387,12 @@ class _MallScreenState extends State<MallScreen> {
   }
 
   void _send(BuildContext context, AppState state, MallCategory category,
-      MallItem item, int index) {
-    // Send-to-friend: pick a real user, confirm, deduct the real
-    // price with a ledger entry. Insufficient balance deducts nothing.
+      MallItem item) {
+    final ctrl = TextEditingController();
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (ctx) => Container(
         margin: const EdgeInsets.all(12),
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
@@ -441,11 +406,35 @@ class _MallScreenState extends State<MallScreen> {
               style:
                   const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           const SizedBox(height: 3),
-          Text('${fmtMoney(item.price)} coins · 7 days · choose a friend',
+          Text(
+              '${fmtMoney(item.price)} coins · 7 days · choose a friend or enter ID',
               style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   color: AppColors.goldDark)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: ctrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                    labelText: 'User ID', border: OutlineInputBorder()),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GoldPillButton(
+                label: 'Send',
+                onPressed: () {
+                  final id = ctrl.text.trim();
+                  if (id.isEmpty) {
+                    showToast(context, 'Please enter a User ID.');
+                    return;
+                  }
+                  Navigator.pop(ctx);
+                  _confirmSend(context, state, category, item, 'User $id', id);
+                }),
+          ]),
           const SizedBox(height: 12),
           Flexible(
             child: ListView(
@@ -460,7 +449,7 @@ class _MallScreenState extends State<MallScreen> {
                           onTap: () {
                             Navigator.pop(ctx);
                             _confirmSend(
-                                context, state, category, item, u.name);
+                                context, state, category, item, u.name, u.id);
                           },
                           child: Row(children: [
                             UserAvatar(user: u, size: 40),
@@ -484,7 +473,7 @@ class _MallScreenState extends State<MallScreen> {
   }
 
   void _confirmSend(BuildContext context, AppState state,
-      MallCategory category, MallItem item, String friendName) {
+      MallCategory category, MallItem item, String toName, String toId) {
     showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -494,7 +483,7 @@ class _MallScreenState extends State<MallScreen> {
                       const BorderSide(color: AppColors.goldBorder, width: 2)),
               title: Text('Send ${category.name}'),
               content: Text(
-                  'Send "${item.name}" to $friendName for '
+                  'Send "${item.name}" to $toName (ID $toId) for '
                   '${fmtMoney(item.price)} coins (7 days)?'),
               actions: [
                 TextButton(
@@ -504,15 +493,18 @@ class _MallScreenState extends State<MallScreen> {
                     label: 'Send',
                     onPressed: () {
                       Navigator.pop(ctx);
-                      final err = state.spendCoins(item.price,
-                          'Mall send: ${item.name} to $friendName',
-                          type: LedgerType.purchase);
+                      final err = state.sendMallItemTo(
+                          category: category.name,
+                          name: item.name,
+                          price: item.price,
+                          toName: toName,
+                          toId: toId);
                       if (err != null) {
                         _insufficient(context, state, item);
                         return;
                       }
                       showToast(context,
-                          '${item.name} sent to $friendName (7 days) — ${fmtMoney(item.price)} coins deducted');
+                          '${item.name} sent to $toName (7 days) — ${fmtMoney(item.price)} coins deducted');
                     }),
               ],
             ));

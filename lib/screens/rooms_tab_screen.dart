@@ -50,6 +50,17 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   void initState() {
     super.initState();
     _startBannerTimer();
+    // Precache every carousel banner (incl. Lucky Star banner_stars)
+    // so no slide ever shows blank while its art loads; the golden
+    // placeholder in GeneratedImage covers the wait regardless.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final b in HobyData.popularBanners) {
+        precacheImage(AssetImage(b.asset), context);
+      }
+      precacheImage(
+          const AssetImage('assets/generated/event_popup.webp'), context);
+    });
   }
 
   void _startBannerTimer() {
@@ -582,8 +593,9 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
         Expanded(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: Alignment.center,
             child: Text(label,
+                textAlign: TextAlign.center,
                 maxLines: 1, softWrap: false,
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: Colors.black)),
           ),

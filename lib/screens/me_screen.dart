@@ -117,7 +117,7 @@ class MeScreen extends StatelessWidget {
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen(initialWealth: true))),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: SmallLevelBadge(level: me.sendingLevel, sending: true),
+                        child: SmallLevelBadge(level: state.wealthLevel, sending: true),
                       ),
                     ),
                     GestureDetector(
@@ -125,7 +125,7 @@ class MeScreen extends StatelessWidget {
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen(initialWealth: false))),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: SmallLevelBadge(level: me.receivingLevel, sending: false),
+                        child: SmallLevelBadge(level: state.charmLevel, sending: false),
                       ),
                     ),
                     ...state.roleTags.map((t) => RoleTagChip(label: t)),
@@ -240,7 +240,7 @@ class MeScreen extends StatelessWidget {
                     _menuAsset(context, 'assets/generated/icon_star_coin.webp', Icons.monetization_on, 'Coin Seller', 'Coin Seller Dashboard — balance & transfers', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CoinSellerScreen()))),
                   if (state.canSeeAgency)
                     _menuAsset(context, 'assets/generated/icon_agency.webp', Icons.groups, 'Agency', me.isAgencyOwner ? 'My agency dashboard' : 'Joined: ${state.joinedAgencyName}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen()))),
-                  _menuAsset(context, 'assets/generated/icon_level.webp', Icons.bar_chart, 'Level', 'Wealth Lv.${me.wealthLevel} · Charm Lv.${me.charmLevel}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen()))),
+                  _menuAsset(context, 'assets/generated/icon_level.webp', Icons.bar_chart, 'Level', 'Wealth Lv.${state.wealthLevel} · Charm Lv.${state.charmLevel}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelsScreen()))),
                   _menuAsset(context, 'assets/generated/icon_family.webp', Icons.family_restroom, 'Family', state.myFamily == null ? 'Create or join a family' : state.myFamily!.name, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen()))),
                   _menuAsset(context, 'assets/generated/icon_cp.webp', Icons.favorite, 'Relationship', state.cpPartner == null ? 'My CP & relationship' : 'CP: ${state.cpPartner!.name} · Level ${state.cpLevel}', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CpScreen()))),
                   _menuAsset(context, 'assets/generated/icon_invite.webp', Icons.person_add, 'Invite Friends', 'Earn rewards for invites', () async {
@@ -349,8 +349,8 @@ class MeScreen extends StatelessWidget {
 
   Widget _menuAsset(BuildContext context, String asset, IconData fallback, String title, String sub, VoidCallback onTap) => ListTile(
         leading: AssetIcon(asset: asset, size: 44, fallback: fallback),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: Colors.black)),
-        subtitle: sub.isEmpty ? null : Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFF666666))),
+        title: Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: Colors.black)),
+        subtitle: sub.isEmpty ? null : Text(sub, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF666666))),
         trailing: const Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
         onTap: onTap,
       );

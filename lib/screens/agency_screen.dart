@@ -158,6 +158,8 @@ class _PersonIdentityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final isMe = state.currentUser?.id == user.id;
     return GoldCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(heading, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
@@ -189,11 +191,11 @@ class _PersonIdentityCard extends StatelessWidget {
             Wrap(spacing: 10, runSpacing: 5, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
                 const Text('Sending ', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
-                SmallLevelBadge(level: user.wealthLevel, sending: true),
+                SmallLevelBadge(level: isMe ? state.wealthLevel : user.wealthLevel, sending: true),
               ]),
               Row(mainAxisSize: MainAxisSize.min, children: [
                 const Text('Receiving ', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
-                SmallLevelBadge(level: user.charmLevel, sending: false),
+                SmallLevelBadge(level: isMe ? state.charmLevel : user.charmLevel, sending: false),
               ]),
             ]),
           ])),
@@ -1058,9 +1060,9 @@ class _MembersScreenState extends State<_MembersScreen> {
           ],
           CountryBadge(code: u.countryCode, size: 22),
           const SizedBox(width: 6),
-          SmallLevelBadge(level: u.wealthLevel, sending: true),
+          SmallLevelBadge(level: state.currentUser?.id == u.id ? state.wealthLevel : u.wealthLevel, sending: true),
           const SizedBox(width: 4),
-          SmallLevelBadge(level: u.charmLevel, sending: false),
+          SmallLevelBadge(level: state.currentUser?.id == u.id ? state.charmLevel : u.charmLevel, sending: false),
           if (isOwner) ...[
             const SizedBox(width: 6),
             const RoleTagChip(label: 'Agency'),

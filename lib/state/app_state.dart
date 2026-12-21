@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../data/seed.dart';
 import '../data/hoby_data.dart';
+import '../data/levels.dart';
 import '../services/voice_service.dart';
 import '../services/google_signin.dart';
 
@@ -594,6 +595,7 @@ class AppState extends ChangeNotifier {
     PaymentMethod.googlePlay: false,
     PaymentMethod.jazzCash: false,
     PaymentMethod.easypaisa: false,
+    PaymentMethod.raast: false,
     PaymentMethod.creditCard: false,
     PaymentMethod.visaDebit: false,
     PaymentMethod.mastercard: false,
@@ -622,6 +624,20 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- 7. Roles / tags (from real state only) ----
+  // ---- Levels: ONE source for Me badges + Level page + progress ----
+  /// Real recorded totals from gift records.
+  int get totalCoinsSent =>
+      giftRecords.where((r) => r.sent).fold(0, (sum, r) => sum + r.coins);
+  int get totalCoinsReceived =>
+      giftRecords.where((r) => !r.sent).fold(0, (sum, r) => sum + r.coins);
+
+  /// Wealth/Sending level from the OFFICIAL client table
+  /// (1,00,000 sent = Lv.1; below that Lv.0 in progress).
+  int get wealthLevel => wealthLevelForSending(totalCoinsSent);
+
+  /// Charm/Receiving level from the labelled sample table.
+  int get charmLevel => charmLevelForReceiving(totalCoinsReceived);
+
   /// Role tags shown beside the level badges (client point 13).
   List<String> get roleTags {
     final me = currentUser;
@@ -1110,6 +1126,49 @@ class AppState extends ChangeNotifier {
     // Mall items are 7-day items (demo catalog): real expiry in
     // ownedItems + System Notification via grantPocketItem.
     grantPocketItem(name: name, category: category, days: 7);
+    notifyListeners();
+    return null;
+  }
+
+  /// v2.2.0 — Send a Mall item to another user ID: real deduction +
+  /// ledger + System Notification. Recipient delivery completes when
+  /// the backend is connected; the record is kept honestly here.
+  String? sendMallItemTo({required String category, required String name, required int price, required String toName, required String toId}) {
+    final err = spendCoins(price, 'Mall send: $name to $toName (ID $toId)', type: LedgerType.purchase);
+    if (err != null) return err;
+    addInboxMessage(InboxThread.system, 'Item sent',
+        'You sent $name ($category, 7 days) to $toName (ID $toId) for $price coins.');
+    notifyListeners();
+    return null;
+  }
+
+  /// v2.2.0 — VIP tier membership (client VIP design 2026-12-21):
+  /// 7 days, real deduction + ledger, the tier's 6 privilege items
+  /// granted into My Pocket, vipLevel set, System Notification.
+  /// VIP 6/7 are Official Gift Only and never reach this method.
+  String? purchaseVipTier({required int tier, required String tierName, required int priceCoins, required List<(String, String, String)> privileges}) {
+    if (currentUser == null) return 'Not signed in.';
+    final err = spendCoins(priceCoins, 'VIP $tier $tierName membership (7 days)', type: LedgerType.purchase);
+    if (err != null) return err;
+    currentUser!.vipLevel = tier;
+    for (final (cat, name, asset) in privileges) {
+      grantPocketItem(name: name, category: cat, days: 7, asset: asset, notifyInbox: false);
+    }
+    myPocket.insert(0, 'VIP $tier $tierName • 7 Days');
+    addInboxMessage(InboxThread.system, 'VIP activated',
+        'VIP $tier $tierName is active for 7 days. Frame, Entry, Entry Effect, Message Card, Profile Card and Mic Sound Wave added to My Pocket.');
+    notifyListeners();
+    return null;
+  }
+
+  /// v2.2.0 — Send VIP membership to another user ID (pay coins,
+  /// send to that ID). Ledger + notification; recipient activation
+  /// completes with the backend.
+  String? sendVipTier({required int tier, required String tierName, required int priceCoins, required String toName, required String toId}) {
+    final err = spendCoins(priceCoins, 'VIP $tier $tierName sent to $toName (ID $toId) — 7 days', type: LedgerType.purchase);
+    if (err != null) return err;
+    addInboxMessage(InboxThread.system, 'VIP sent',
+        'You sent VIP $tier $tierName (7 days) to $toName (ID $toId) for $priceCoins coins.');
     notifyListeners();
     return null;
   }
@@ -1734,7 +1793,7 @@ class AppState extends ChangeNotifier {
   String? joinFamily(Family family) {
     final me = currentUser;
     if (me == null) return 'Not signed in.';
-    if (me.charmLevel < family.requiredCharmLevel || me.wealthLevel < family.requiredWealthLevel) {
+    if (charmLevel < family.requiredCharmLevel || wealthLevel < family.requiredWealthLevel) {
       return 'You do not meet the requirements for joining. This family needs Charm Lv.${family.requiredCharmLevel} and Wealth Lv.${family.requiredWealthLevel}.';
     }
     if (myFamily != null && myFamily!.id == family.id) return 'You are already a member of this family.';

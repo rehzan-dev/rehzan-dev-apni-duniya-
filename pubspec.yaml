@@ -1,7 +1,7 @@
 name: apni_duniya
 description: Apni Duniya — Social Voice Chat & Entertainment Application
 publish_to: 'none'
-version: 2.1.0+16
+version: 2.2.0+17
 
 environment:
   sdk: '>=3.13.5 <4.0.0'

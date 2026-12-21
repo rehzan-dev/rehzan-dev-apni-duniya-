@@ -25,6 +25,7 @@ class GeneratedImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      frameBuilder: goldenFrameBuilder,
       errorBuilder: (_, __, ___) => GlossyIcon(icon: fallbackIcon, size: (width ?? 48) < (height ?? 48) ? (width ?? 48) : (height ?? 48)),
     );
   }
@@ -307,7 +308,7 @@ void showUserProfileCard(BuildContext context, AppUser user, {VoidCallback? onSe
             _bioRow('From', user.countryName),
             _bioRow('Room', roomName),
             _bioRow('Agency', agency),
-            _bioRow('Level', 'Lv.${user.level} · Wealth Lv.${user.wealthLevel} · Charm Lv.${user.charmLevel}'),
+            _bioRow('Level', 'Lv.${user.level} · Wealth Lv.${state.currentUser?.id == user.id ? state.wealthLevel : user.wealthLevel} · Charm Lv.${state.currentUser?.id == user.id ? state.charmLevel : user.charmLevel}'),
             _bioRow('Received / Sent', '${formatCount(user.points)} / —'),
             if (state.cpPartner?.id == user.id)
               _bioRow('CP', '${user.name} · Level ${state.cpLevel}'),

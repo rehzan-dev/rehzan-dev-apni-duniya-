@@ -366,8 +366,14 @@ class _ManagerScreenState extends State<ManagerScreen> {
           border: Border.all(color: border, width: primary ? 2.2 : 1.5),
           boxShadow: const [BoxShadow(color: Color(0x2298701E), blurRadius: 5, offset: Offset(0, 2))],
         ),
-        child: Text(label,
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: small ? 11.5 : 13.5, color: fg)),
+        child: Align(
+          alignment: Alignment.center,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(label,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: small ? 11.5 : 13.5, color: fg)),
+        ),
       ),
     );
   }

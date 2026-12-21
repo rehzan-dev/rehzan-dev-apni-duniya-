@@ -11,7 +11,7 @@ import 'wallet_screen.dart';
 
 /// Recharge Center (v2.1.0, client points 19/21/23): hub with
 /// Exchange + Recharge, and the Recharge & Reseller page.
-/// - The client's NEW MEHWISH coin sheet (19 packages) is shown with
+/// - The client's NEW MEHWISH coin sheet (20 packages) is shown with
 ///   a golden border, exactly as sent (point 21).
 /// - Golden icons + golden borders on every table/card (point 23).
 /// - Tapping any package opens PaymentMethodSheet with easypaisa /
@@ -35,21 +35,22 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
   static const _methods = <PaymentMethod>[
     PaymentMethod.easypaisa,
     PaymentMethod.jazzCash,
+    PaymentMethod.raast,
     PaymentMethod.creditCard,
     PaymentMethod.visaDebit,
     PaymentMethod.mastercard,
     PaymentMethod.paypal,
   ];
 
-  // New coin sheet packages: Rs 1,000..18,000 then Rs 20,000.
-  // Rs 19,000 is not on the sheet the client sent — not offered.
-  static final _packages =
-      Seed.rechargePackages.where((p) => p['rs'] != 19000).toList();
+  // Coin sheet packages (2026-12-21): all 20, Rs 1,000..20,000
+  // including Rs 19,000 = 19,00,000 coins.
+  static final _packages = Seed.rechargePackages;
 
   static IconData _methodIcon(PaymentMethod m) => switch (m) {
         PaymentMethod.googlePlay => Icons.play_circle_fill,
         PaymentMethod.jazzCash => Icons.phone_android,
         PaymentMethod.easypaisa => Icons.account_balance_wallet,
+        PaymentMethod.raast => Icons.account_balance,
         PaymentMethod.creditCard => Icons.credit_card,
         PaymentMethod.visaDebit => Icons.credit_card,
         PaymentMethod.mastercard => Icons.credit_card,
@@ -59,9 +60,22 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    return GradientScaffold(
-      title: _showRecharge ? 'Recharge & Reseller' : 'Recharge Center',
-      body: _showRecharge ? _rechargePage(context, state) : _hub(context, state),
+    // Back from Recharge & Reseller returns to the Recharge Center
+    // hub first (not straight out to Me); back on the hub pops.
+    return PopScope(
+      canPop: !_showRecharge,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _showRecharge) {
+          setState(() => _showRecharge = false);
+        }
+      },
+      child: GradientScaffold(
+        title: _showRecharge ? 'Recharge & Reseller' : 'Recharge Center',
+        onBack: _showRecharge
+            ? () => setState(() => _showRecharge = false)
+            : null,
+        body: _showRecharge ? _rechargePage(context, state) : _hub(context, state),
+      ),
     );
   }
 
@@ -128,24 +142,14 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
           'Add coins to your account',
           () => setState(() => _showRecharge = true)),
       const SizedBox(height: 12),
-      GoldCard(
-        padding: EdgeInsets.zero,
-        onTap: () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => const WalletScreen())),
-        child: ListTile(
-          leading: const GlossyIcon(
-              icon: Icons.account_balance_wallet,
-              size: 44,
-              gradient: AppColors.goldGradient,
-              color: AppColors.goldText),
-          title: const Text('My Wallet',
-              style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(
-              '${fmtMoney(state.coins)} Coins · ${fmtMoney(state.diamonds)} Diamonds — history'),
-          trailing: const Icon(Icons.chevron_right,
-              size: 19, color: AppColors.goldDark),
-        ),
-      ),
+      _hubButton(
+          context,
+          'assets/generated/icon_wallet.webp',
+          Icons.account_balance_wallet,
+          'My Wallet',
+          '${fmtMoney(state.coins)} Coins · ${fmtMoney(state.diamonds)} Diamonds — history',
+          () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const WalletScreen()))),
     ]);
   }
 
@@ -189,12 +193,14 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
           const SizedBox(width: 14),
           Expanded(
               child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                 Text(title,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontWeight: FontWeight.w800, fontSize: 16)),
                 Text(sub,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                         color: AppColors.textMuted, fontSize: 12.5)),
               ])),

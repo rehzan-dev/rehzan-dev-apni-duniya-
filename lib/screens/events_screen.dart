@@ -165,9 +165,9 @@ class _EventsContentState extends State<EventsContent> {
         child: Row(children: [
           AssetIcon(asset: asset, size: 52, fallback: fallback),
           const SizedBox(width: 8),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.black), overflow: TextOverflow.ellipsis),
-            Text(sub, style: const TextStyle(color: AppColors.textDark, fontSize: 11.5, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.black), overflow: TextOverflow.ellipsis),
+            Text(sub, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textDark, fontSize: 11.5, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
           ])),
           const AssetIcon(asset: 'assets/generated/icon_chevron_gold.webp', size: 28, fallback: Icons.chevron_right),
         ]),

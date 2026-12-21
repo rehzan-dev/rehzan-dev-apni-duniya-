@@ -875,7 +875,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           border: Border.all(color: AppColors.goldDeep, width: 1.3),
           boxShadow: selected ? [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.4), blurRadius: 6, offset: const Offset(0, 2))] : null,
         ),
-        child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: selected ? Colors.black : const Color(0xFF6B4A12))),
+        child: Align(alignment: Alignment.center, widthFactor: 1, heightFactor: 1, child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: selected ? Colors.black : const Color(0xFF6B4A12)))),
       ),
     );
   }
@@ -1496,7 +1496,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
       ),
-      child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: selected ? AppColors.goldText : Colors.white)),
+      child: Align(alignment: Alignment.center, widthFactor: 1, heightFactor: 1, child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: selected ? AppColors.goldText : Colors.white))),
     );
   }
 }

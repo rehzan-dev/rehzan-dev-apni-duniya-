@@ -22,12 +22,9 @@ class WalletScreen extends StatefulWidget {
 }
 
 class _WalletScreenState extends State<WalletScreen> {
-  // Client's new MEHWISH coin sheet (point 21): 19 packages,
-  // Rs 1,000..18,000 then Rs 20,000 — the Rs 19,000 package is not
-  // on the sheet the client sent, so it is not offered here either.
-  static final _packages = Seed.rechargePackages
-      .where((p) => p['rs'] != 19000)
-      .toList();
+  // Client's MEHWISH coin sheet (2026-12-21): all 20 packages,
+  // Rs 1,000..20,000 including Rs 19,000 = 19,00,000 coins.
+  static final _packages = Seed.rechargePackages;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +60,7 @@ class _WalletScreenState extends State<WalletScreen> {
       const SizedBox(height: 4),
       const Text(
           'Official Coin Sheet packages — 100 coins per PKR · 1 USD = 280 PKR. '
-          'Tap a package and choose a payment method: Google Play / JazzCash / easypaisa.',
+          'Tap a package and choose a payment method: Google Play / JazzCash / easypaisa / Raast.',
           style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
       const SizedBox(height: 10),
       GridView.builder(
@@ -87,6 +84,7 @@ class _WalletScreenState extends State<WalletScreen> {
                   PaymentMethod.googlePlay,
                   PaymentMethod.jazzCash,
                   PaymentMethod.easypaisa,
+                  PaymentMethod.raast,
                 ]),
             child: Container(
               decoration: BoxDecoration(

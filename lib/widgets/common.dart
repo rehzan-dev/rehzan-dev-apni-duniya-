@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../data/levels.dart';
 
 /// Hoby Lottie animation (v1.6.0) with a graceful fallback: if the asset
 /// fails to load, a glossy icon is shown instead so the UI never breaks.
@@ -31,13 +32,14 @@ class GradientScaffold extends StatelessWidget {
   final Widget body;
   final List<Widget>? actions;
   final bool showBack;
+  final VoidCallback? onBack;
   final PreferredSizeWidget? bottom;
   /// Header gradient/text colour — defaults to the coral-red primary
   /// gradient with white text; Nobility passes the Hoby gold gradient
   /// with dark-brown text instead.
   final Gradient? headerGradient;
   final Color headerColor;
-  const GradientScaffold({super.key, required this.title, required this.body, this.actions, this.showBack = true, this.bottom, this.headerGradient, this.headerColor = Colors.white});
+  const GradientScaffold({super.key, required this.title, required this.body, this.actions, this.showBack = true, this.onBack, this.bottom, this.headerGradient, this.headerColor = Colors.white});
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +54,7 @@ class GradientScaffold extends StatelessWidget {
                 child: Row(
                   children: [
                     if (showBack)
-                      IconButton(icon: Icon(Icons.arrow_back_ios_new, color: headerColor, size: 20), onPressed: () => Navigator.pop(context))
+                      IconButton(icon: Icon(Icons.arrow_back_ios_new, color: headerColor, size: 20), onPressed: onBack ?? () => Navigator.pop(context))
                     else
                       const SizedBox(width: 12),
                     Expanded(child: Text(title, style: TextStyle(color: headerColor, fontSize: 19, fontWeight: FontWeight.w700))),
@@ -169,10 +171,18 @@ class GoldButton extends StatelessWidget {
           onTap: onPressed,
           child: Padding(
             padding: compact ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8) : const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, color: AppColors.goldText, size: compact ? 15 : 19), const SizedBox(width: 6)],
-              Text(label, style: TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w800, fontSize: compact ? 12.5 : 15)),
-            ]),
+            // Center icon+text group even when the button is stretched
+            // full-width (Align shrink-wraps under loose constraints,
+            // centers under tight ones — size unchanged otherwise).
+            child: Align(
+              alignment: Alignment.center,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (icon != null) ...[Icon(icon, color: AppColors.goldText, size: compact ? 15 : 19), const SizedBox(width: 6)],
+                Text(label, textAlign: TextAlign.center, style: TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w800, fontSize: compact ? 12.5 : 15)),
+              ]),
+            ),
           ),
         ),
       ),
@@ -188,7 +198,7 @@ class LevelChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(10)),
-      child: Text('Lv.$level', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.goldText)),
+      child: Align(alignment: Alignment.center, widthFactor: 1, heightFactor: 1, child: Text('Lv.$level', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.goldText))),
     );
   }
 }
@@ -253,7 +263,11 @@ class StarLevelBadge extends StatelessWidget {
           border: Border.all(color: wealth ? const Color(0xFF1B5E20) : const Color(0xFFF06292), width: 1.4),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 5, offset: const Offset(0, 2))],
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+        child: Align(
+          alignment: Alignment.center,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.star, size: 19, color: wealth ? const Color(0xFFFFD54F) : const Color(0xFFC2185B),
               shadows: const [Shadow(color: Colors.black26, blurRadius: 2, offset: Offset(0, 1))]),
           const SizedBox(width: 5),
@@ -262,7 +276,8 @@ class StarLevelBadge extends StatelessWidget {
             color: wealth ? Colors.white : const Color(0xFF880E4F),
             shadows: wealth ? const [Shadow(color: Colors.black38, blurRadius: 2, offset: Offset(0, 1))] : null,
           )),
-        ]),
+          ]),
+        ),
       ),
     );
   }
@@ -289,7 +304,12 @@ class GoldPillButton extends StatelessWidget {
           border: Border.all(color: AppColors.goldDeep, width: 1.4),
           boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 3))],
         ),
-        child: Text(label, style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: fontSize)),
+        child: Align(
+          alignment: Alignment.center,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: fontSize)),
+        ),
       ),
     );
   }
@@ -302,14 +322,19 @@ String formatCount(int n) {
 }
 
 /// Full money formatting with thousands separators — Rs 1,000 not "Rs 1.0K".
+/// Indian grouping exactly like the client's coin sheets:
+/// 1,00,000 / 10,00,000 / 19,00,000.
 String fmtMoney(int n) {
   final s = n.abs().toString();
+  if (s.length <= 3) return (n < 0 ? '-' : '') + s;
+  final head = s.substring(0, s.length - 3);
+  final tail = s.substring(s.length - 3);
   final buf = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
-    buf.write(s[i]);
+  for (var i = 0; i < head.length; i++) {
+    if (i > 0 && (head.length - i) % 2 == 0) buf.write(',');
+    buf.write(head[i]);
   }
-  return (n < 0 ? '-' : '') + buf.toString();
+  return '${n < 0 ? '-' : ''}$buf,$tail';
 }
 
 void showToast(BuildContext context, String message) {
@@ -429,9 +454,12 @@ class _SmallLevelBadgeState extends State<SmallLevelBadge>
   @override
   Widget build(BuildContext context) {
     final sending = widget.sending;
+    // v2.2.0 (client): Charm colours LIGHT, and the heart (dil) is the
+    // SAME colour as the label colour for that level decade.
+    final charmStyle = labelStyleFor(wealth: false, level: widget.level);
     final colors = sending
         ? const [Color(0xFF43A047), Color(0xFF1B5E20)]
-        : const [Color(0xFFFCE4EC), Color(0xFFF48FB1)];
+        : [charmStyle.light, charmStyle.label.withValues(alpha: 0.45)];
     return ClipRRect(
       borderRadius: BorderRadius.circular(9),
       child: Container(
@@ -441,7 +469,7 @@ class _SmallLevelBadgeState extends State<SmallLevelBadge>
               begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
           borderRadius: BorderRadius.circular(9),
           border: Border.all(
-              color: sending ? const Color(0xFF1B5E20) : const Color(0xFFF06292),
+              color: sending ? const Color(0xFF1B5E20) : charmStyle.label,
               width: 1),
           boxShadow: [
             BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 3, offset: const Offset(0, 1)),
@@ -449,11 +477,14 @@ class _SmallLevelBadgeState extends State<SmallLevelBadge>
         ),
         child: Stack(children: [
           Row(mainAxisSize: MainAxisSize.min, children: [
-            Image.asset('assets/generated/icon_star_coin.webp',
-                width: 12, height: 12, fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Icon(Icons.star,
-                    size: 12,
-                    color: sending ? const Color(0xFFFFD54F) : const Color(0xFFC2185B))),
+            if (sending)
+              Image.asset('assets/generated/icon_star_coin.webp',
+                  width: 12, height: 12, fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(Icons.star,
+                      size: 12, color: Color(0xFFFFD54F)))
+            else
+              // Heart in the exact label colour (client instruction).
+              Icon(Icons.favorite, size: 12, color: charmStyle.label),
             const SizedBox(width: 3),
             Text('${widget.level}',
                 style: TextStyle(
@@ -515,9 +546,15 @@ class RoleTagChip extends StatelessWidget {
           BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.35), blurRadius: 4, offset: const Offset(0, 2)),
         ],
       ),
-      child: Text(label,
-          style: const TextStyle(
-              fontSize: 10.5, fontWeight: FontWeight.w900, color: AppColors.goldText, height: 1.1)),
+      child: Align(
+        alignment: Alignment.center,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontSize: 10.5, fontWeight: FontWeight.w900, color: AppColors.goldText, height: 1.1)),
+      ),
     );
   }
 }
@@ -537,6 +574,35 @@ class TagsLine extends StatelessWidget {
       children: tags.map((t) => RoleTagChip(label: t)).toList(),
     );
   }
+}
+
+/// Golden placeholder shown while an artwork image is still loading
+/// (web/slow network) so cards never look blank white or broken.
+class GoldenImagePlaceholder extends StatelessWidget {
+  final IconData icon;
+  const GoldenImagePlaceholder({super.key, this.icon = Icons.workspace_premium});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF3C4), Color(0xFFF6D58A), Color(0xFFFFE9A8)],
+        ),
+      ),
+      child: Center(
+        child: Icon(icon, size: 44, color: AppColors.goldDeep),
+      ),
+    );
+  }
+}
+
+/// frameBuilder for Image.asset: golden placeholder until first frame.
+Widget goldenFrameBuilder(
+    BuildContext context, Widget child, int? frame, bool wasSynchronouslyLoaded) {
+  if (wasSynchronouslyLoaded || frame != null) return child;
+  return const GoldenImagePlaceholder();
 }
 
 /// Payment method sheet (client points 19/23): golden-bordered method
@@ -586,6 +652,7 @@ class PaymentMethodSheet {
                       GlossyIcon(icon: _methodIcon(m), size: 38, gradient: AppColors.goldGradient, color: AppColors.goldText),
                       const SizedBox(width: 12),
                       Expanded(child: Text(m.label,
+                          textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800))),
                       const Icon(Icons.arrow_forward_ios, size: 15, color: AppColors.goldDark),
                     ]),
@@ -625,6 +692,7 @@ class PaymentMethodSheet {
         PaymentMethod.googlePlay => Icons.play_circle_fill,
         PaymentMethod.jazzCash => Icons.phone_android,
         PaymentMethod.easypaisa => Icons.account_balance_wallet,
+        PaymentMethod.raast => Icons.account_balance,
         PaymentMethod.creditCard => Icons.credit_card,
         PaymentMethod.visaDebit => Icons.credit_card,
         PaymentMethod.mastercard => Icons.credit_card,

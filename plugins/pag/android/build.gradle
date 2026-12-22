@@ -8,8 +8,8 @@ buildscript {
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.11.1'
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20"
+        classpath 'com.android.tools.build:gradle:9.3.1'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.20"
     }
 }
 
@@ -21,7 +21,6 @@ rootProject.allprojects {
 }
 
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
 
 android {
     namespace 'com.example.flutter_pag_plugin'

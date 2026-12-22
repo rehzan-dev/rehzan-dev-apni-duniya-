@@ -9,6 +9,7 @@ import '../data/animation_catalog.dart';
 import '../data/demo_data.dart';
 import '../data/hoby_data.dart';
 import '../widgets/common.dart';
+import '../widgets/brand_interaction.dart';
 import '../widgets/popups.dart';
 import 'voice_room_screen.dart';
 import 'search_screen.dart';
@@ -66,7 +67,12 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   void _startBannerTimer() {
     _bannerTimer?.cancel();
     _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted || _tab != 1 || !_bannerCtrl.hasClients) return;
+      if (!mounted || _tab != 1 || !_bannerCtrl.hasClients ||
+          MediaQuery.disableAnimationsOf(context) || !TickerMode.valuesOf(context).enabled ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          _bannerCtrl.position.isScrollingNotifier.value) {
+        return;
+      }
       final next = (_bannerIndex + 1) % HobyData.popularBanners.length;
       _bannerCtrl.animateToPage(next, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
     });
@@ -102,7 +108,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
     final myRooms = state.allRooms.where((r) => r.owner.id == me.id).toList();
 
     return Container(
-      color: Colors.white,
+      decoration: const BoxDecoration(gradient: AppColors.headerGradient),
       child: SafeArea(
         child: Column(children: [
           // Header (v2.0.0 golden ref): Mine / Popular / Events bold,
@@ -110,12 +116,17 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
             child: Row(children: [
-              _topTab('Mine', _tab == 0, () => setState(() => _tab = 0)),
-              const SizedBox(width: 20),
-              _topTab('Popular', _tab == 1, () => setState(() => _tab = 1)),
-              const SizedBox(width: 20),
-              _topTab('Events', _tab == 2, () => setState(() => _tab = 2)),
-              const Spacer(),
+              Expanded(child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  _topTab('Mine', _tab == 0, () => setState(() => _tab = 0)),
+                  const SizedBox(width: 16),
+                  _topTab('Popular', _tab == 1, () => setState(() => _tab = 1)),
+                  const SizedBox(width: 16),
+                  _topTab('Events', _tab == 2, () => setState(() => _tab = 2)),
+                ]),
+              )),
               IconButton(
                 icon: const Icon(Icons.search, color: AppColors.deepPurple, size: 28),
                 tooltip: 'Search',
@@ -134,14 +145,14 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                     border: Border.all(color: AppColors.goldDeep, width: 1.6),
                     boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.4), blurRadius: 6, offset: const Offset(0, 3))],
                   ),
-                  child: const Icon(Icons.add, color: Colors.black, size: 24),
+                  child: const Icon(Icons.add, color: AppColors.textDark, size: 24),
                 ),
               ),
             ]),
           ),
           Expanded(
             child: Container(
-              color: Colors.white,
+              color: AppColors.pearl,
               child: _tab == 2
                   ? const EventsContent()
                   : ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 16), children: [
@@ -192,10 +203,11 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(HobyData.popularBanners.length, (i) => Container(
+                        Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(HobyData.popularBanners.length, (i) => AnimatedContainer(
+                              duration: AppMotion.duration(context),
                               margin: const EdgeInsets.symmetric(horizontal: 3),
                               width: _bannerIndex == i ? 18 : 7, height: 7,
-                              decoration: BoxDecoration(color: _bannerIndex == i ? AppColors.goldDark : AppColors.divider, borderRadius: BorderRadius.circular(4)),
+                              decoration: BoxDecoration(color: _bannerIndex == i ? AppColors.primary : AppColors.divider, borderRadius: BorderRadius.circular(4)),
                             ))),
                         const SizedBox(height: 14),
                         // Wealth / Family tiles
@@ -249,9 +261,9 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                               boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 3))],
                             ),
                             child: const Row(children: [
-                              Text('CREATE MY ROOM', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 0.4)),
+                              Text('CREATE MY ROOM', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 0.4)),
                               Spacer(),
-                              Icon(Icons.chevron_right, color: Colors.black, size: 24),
+                              Icon(Icons.chevron_right, color: AppColors.textDark, size: 24),
                             ]),
                           ),
                         ),
@@ -324,7 +336,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Flexible(child: Text(state.joinedAgencyName,
-                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 16.5),
+                style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 16.5),
                 overflow: TextOverflow.ellipsis)),
             const SizedBox(width: 5),
             const AssetIcon(asset: 'assets/generated/icon_verified_gold.webp', size: 21, fallback: Icons.verified),
@@ -334,7 +346,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
             const Icon(Icons.person, size: 15, color: AppColors.goldDeep),
             const SizedBox(width: 3),
             Text('ID: $agencyId',
-                style: const TextStyle(color: Colors.black, fontSize: 13, fontWeight: FontWeight.w700)),
+                style: const TextStyle(color: AppColors.textDark, fontSize: 13, fontWeight: FontWeight.w700)),
             const SizedBox(width: 7),
             // Copy chip — copies the agency ID.
             InkWell(
@@ -351,9 +363,9 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                   border: Border.all(color: AppColors.goldBorder, width: 1.4),
                 ),
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.content_copy, size: 13, color: Colors.black),
+                  Icon(Icons.content_copy, size: 13, color: AppColors.textDark),
                   SizedBox(width: 3),
-                  Text('Copy', style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w800)),
+                  Text('Copy', style: TextStyle(color: AppColors.textDark, fontSize: 11, fontWeight: FontWeight.w800)),
                 ]),
               ),
             ),
@@ -374,7 +386,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
               child: const Row(children: [
                 Expanded(child: Text('Your Agency Room',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 14.5))),
+                    style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 14.5))),
                 AssetIcon(asset: 'assets/generated/icon_chevron_gold.webp', size: 34, fallback: Icons.chevron_right),
               ]),
             ),
@@ -431,7 +443,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
             onTap: room == null ? () => _createRoomDialog(context, state) : () => _renameRoomDialog(context, state),
             child: Row(children: [
               Flexible(child: Text(room?.name ?? 'Your Room',
-                  style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 15.5),
+                  style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 15.5),
                   overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 5),
               const Icon(Icons.edit, size: 14, color: AppColors.goldDeep),
@@ -527,12 +539,13 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   }
 
   Widget _topTab(String label, bool active, VoidCallback onTap) {
-    return InkWell(
+    return BrandInteraction(
+      selected: active,
       onTap: onTap,
       child: Column(children: [
-        Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17.5, color: active ? Colors.black : AppColors.textMuted)),
+        Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17.5, color: active ? AppColors.primary : AppColors.textMuted)),
         const SizedBox(height: 3),
-        Container(height: 3.5, width: 36, decoration: BoxDecoration(color: active ? AppColors.goldBorder : Colors.transparent, borderRadius: BorderRadius.circular(2))),
+        AnimatedContainer(duration: AppMotion.duration(context), height: 3.5, width: active ? 36 : 12, decoration: BoxDecoration(color: active ? AppColors.goldBorder : Colors.transparent, borderRadius: BorderRadius.circular(2))),
       ]),
     );
   }
@@ -543,14 +556,15 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   Widget _segmentTab(String label, int index, {bool showFlame = false}) {
     final selected = _segment == index;
     return Expanded(
-      child: InkWell(
+      child: BrandInteraction(
+        selected: selected,
         onTap: () => setState(() => _segment = index),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (showFlame) ...[const LottieAnim(asset: AnimCatalog.lottieHot, size: 20), const SizedBox(width: 2)],
           Column(children: [
-            Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: selected ? Colors.black : AppColors.textMuted)),
+            Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: selected ? AppColors.primary : AppColors.textMuted)),
             const SizedBox(height: 3),
-            Container(height: 3.5, width: 32, decoration: BoxDecoration(color: selected ? AppColors.goldBorder : Colors.transparent, borderRadius: BorderRadius.circular(2))),
+            AnimatedContainer(duration: AppMotion.duration(context), height: 3.5, width: selected ? 32 : 12, decoration: BoxDecoration(color: selected ? AppColors.goldBorder : Colors.transparent, borderRadius: BorderRadius.circular(2))),
           ]),
         ]),
       ),
@@ -562,16 +576,17 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   Widget _mineTab(String asset, IconData fallback, String label, int index) {
     final selected = _mineFilter == index;
     return Expanded(
-      child: InkWell(
+      child: BrandInteraction(
+        selected: selected,
         onTap: () => setState(() => _mineFilter = index),
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             AssetIcon(asset: asset, size: 30, fallback: fallback),
             const SizedBox(width: 5),
-            Flexible(child: Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: selected ? Colors.black : AppColors.textMuted), overflow: TextOverflow.ellipsis)),
+            Flexible(child: Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: selected ? AppColors.primary : AppColors.textMuted), overflow: TextOverflow.ellipsis)),
           ]),
           const SizedBox(height: 3),
-          Container(height: 3.5, width: 38, decoration: BoxDecoration(color: selected ? AppColors.goldBorder : Colors.transparent, borderRadius: BorderRadius.circular(2))),
+          AnimatedContainer(duration: AppMotion.duration(context), height: 3.5, width: selected ? 38 : 12, decoration: BoxDecoration(color: selected ? AppColors.goldBorder : Colors.transparent, borderRadius: BorderRadius.circular(2))),
         ]),
       ),
     );
@@ -588,7 +603,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       onTap: onTap,
       child: Row(children: [
-        AssetIcon(asset: asset, size: 46, fallback: icon),
+        AssetIcon(asset: asset, size: 38, fallback: icon),
         const SizedBox(width: 8),
         Expanded(
           child: FittedBox(
@@ -597,7 +612,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
             child: Text(label,
                 textAlign: TextAlign.center,
                 maxLines: 1, softWrap: false,
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: Colors.black)),
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: AppColors.textDark)),
           ),
         ),
         const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 24),

@@ -24,7 +24,7 @@ class _RoomGridScreenState extends State<RoomGridScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rooms = widget.countryMode ? countryRooms[_country]!.$2 : widget.rooms!;
+    final rooms = widget.countryMode ? countryRooms[_country]!.$2 : (widget.rooms ?? hotRooms);
     return GradientScaffold(
       title: widget.title,
       body: Column(children: [

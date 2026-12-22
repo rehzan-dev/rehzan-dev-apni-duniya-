@@ -64,6 +64,7 @@ class _MusicScreenState extends State<MusicScreen> {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     final raw = prefs.getStringList('my_music') ?? [];
     setState(() {
       _songs
@@ -155,7 +156,7 @@ class _MusicScreenState extends State<MusicScreen> {
         Row(children: [
           const Icon(Icons.library_music, color: AppColors.purple, size: 20),
           const SizedBox(width: 8),
-          Text('My Music — ${_songs.length} Songs', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          Expanded(child: Text('My Music — ${_songs.length} Songs', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
         ]),
         const SizedBox(height: 8),
         if (_songs.isEmpty)

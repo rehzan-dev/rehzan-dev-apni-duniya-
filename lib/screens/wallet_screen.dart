@@ -35,7 +35,7 @@ class _WalletScreenState extends State<WalletScreen> {
         title: 'My Wallet',
         bottom: const TabBar(
           labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
+          unselectedLabelColor: Colors.white,
           indicatorColor: Colors.white,
           tabs: [
             Tab(text: 'Coins'),
@@ -70,7 +70,7 @@ class _WalletScreenState extends State<WalletScreen> {
             crossAxisCount: 3,
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
-            childAspectRatio: 0.95),
+            mainAxisExtent: 124),
         itemCount: _packages.length,
         itemBuilder: (_, i) {
           final p = _packages[i];
@@ -111,7 +111,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 const SizedBox(height: 4),
                 Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                     decoration: BoxDecoration(
                         gradient: AppColors.goldGradient,
                         borderRadius: BorderRadius.circular(10),

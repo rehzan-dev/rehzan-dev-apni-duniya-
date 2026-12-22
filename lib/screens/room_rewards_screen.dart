@@ -103,7 +103,7 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
                   const PagAnim(asset: AnimCatalog.pagRewardCircle, size: 150, loop: true, fallbackLottie: AnimCatalog.lottieCannonFire),
                   GlossyIcon(icon: Icons.card_giftcard, size: 104, gradient: tier.chestGradient),
                 ]),
-                const SizedBox(width: 10),
+                const SizedBox(width: 5),
                 _arrow(Icons.chevron_right, _selected < tiers.length - 1 ? () => setState(() => _selected++) : null),
               ]),
               const SizedBox(height: 12),
@@ -121,7 +121,7 @@ class _RoomRewardsScreenState extends State<RoomRewardsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text('Current progress: ${fmtMoney(spend)} / ${fmtMoney(tier.targetCoins)}', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    Flexible(child: Text('Current progress: ${fmtMoney(spend)} / ${fmtMoney(tier.targetCoins)}', style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w700, fontSize: 12.5))),
                     Text('${(progress * 100).toStringAsFixed(progress * 100 < 1 ? 2 : 1)}%', style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700, fontSize: 12)),
                   ]),
                   const SizedBox(height: 6),

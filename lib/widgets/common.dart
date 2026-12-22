@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import 'brand_interaction.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../data/levels.dart';
@@ -24,9 +25,7 @@ class LottieAnim extends StatelessWidget {
   }
 }
 
-/// Hoby-style page shell (v1.6.0 restyle): red-pink gradient header
-/// strip with WHITE title/back icon, body in a light-grey rounded
-/// container. White-on-red-pink stays readable; body text is dark #333.
+/// High-contrast page header above a pastel reading surface.
 class GradientScaffold extends StatelessWidget {
   final String title;
   final Widget body;
@@ -34,7 +33,7 @@ class GradientScaffold extends StatelessWidget {
   final bool showBack;
   final VoidCallback? onBack;
   final PreferredSizeWidget? bottom;
-  /// Header gradient/text colour — defaults to the coral-red primary
+  /// Header gradient/text colour — defaults to the plum and pink
   /// gradient with white text; Nobility passes the Hoby gold gradient
   /// with dark-brown text instead.
   final Gradient? headerGradient;
@@ -69,7 +68,7 @@ class GradientScaffold extends StatelessWidget {
                     color: AppColors.bgSoft,
                     borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                   ),
-                  child: body,
+                  child: Material(type: MaterialType.transparency, child: body),
                 ),
               ),
             ],
@@ -93,13 +92,12 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Hoby tones — white initials stay readable on all of them.
-    final colors = [
-      const Color(0xFFFF2D55), const Color(0xFF6750A4), const Color(0xFF2F74FB),
-      const Color(0xFFFE2532), const Color(0xFF06997C), const Color(0xFFF4B50B),
+    const colors = [
+      AppColors.primary, AppColors.purple, AppColors.royalBlue,
+      AppColors.primaryDark, AppColors.success, AppColors.goldDark,
     ];
     final c = colors[user.name.hashCode.abs() % colors.length];
-    final initials = user.name.trim().isEmpty ? '?' : user.name.trim().split(' ').map((w) => w[0]).take(2).join();
+    final initials = user.name.trim().isEmpty ? '?' : user.name.trim().split(RegExp(r'\s+')).map((w) => w.characters.first).take(2).join();
     // v1.9.0 — real DP photo when the user picked one.
     final core = user.photoBytes != null
         ? ClipOval(child: Image.memory(user.photoBytes!, width: size, height: size, fit: BoxFit.cover,
@@ -130,7 +128,7 @@ class UserAvatar extends StatelessWidget {
         width: size, height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(colors: [c, c.withValues(alpha: 0.65)]),
+          gradient: LinearGradient(colors: [c, Color.lerp(c, AppColors.launch, 0.28)!]),
         ),
         alignment: Alignment.center,
         child: Text(initials, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * 0.38)),
@@ -163,11 +161,11 @@ class GoldButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(gradient: AppColors.goldGradient, borderRadius: BorderRadius.circular(28),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))]),
+          boxShadow: const [BoxShadow(color: Color(0x2084460A), blurRadius: 9, offset: Offset(0, 3))]),
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(28),
+        child: BrandInteraction(
+          radius: 28,
           onTap: onPressed,
           child: Padding(
             padding: compact ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8) : const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
@@ -180,7 +178,7 @@ class GoldButton extends StatelessWidget {
               heightFactor: 1,
               child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                 if (icon != null) ...[Icon(icon, color: AppColors.goldText, size: compact ? 15 : 19), const SizedBox(width: 6)],
-                Text(label, textAlign: TextAlign.center, style: TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w800, fontSize: compact ? 12.5 : 15)),
+                Flexible(child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w800, fontSize: compact ? 12.5 : 15))),
               ]),
             ),
           ),
@@ -229,12 +227,12 @@ class GoldCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(radius),
         border: AppColors.goldCardBorder(),
-        boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.18), blurRadius: 8, offset: const Offset(0, 3))],
+        boxShadow: [BoxShadow(color: AppColors.deepPurple.withValues(alpha: 0.055), blurRadius: 12, offset: const Offset(0, 3))],
       ),
-      child: child,
+      child: Material(type: MaterialType.transparency, child: child),
     );
     if (onTap == null) return card;
-    return InkWell(borderRadius: BorderRadius.circular(radius), onTap: onTap, child: card);
+    return BrandInteraction(radius: radius, onTap: onTap, child: card);
   }
 }
 
@@ -293,8 +291,7 @@ class GoldPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(22),
+    return BrandInteraction(
       onTap: onPressed,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -308,7 +305,7 @@ class GoldPillButton extends StatelessWidget {
           alignment: Alignment.center,
           widthFactor: 1,
           heightFactor: 1,
-          child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: fontSize)),
+          child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w900, fontSize: fontSize)),
         ),
       ),
     );
@@ -367,7 +364,7 @@ class GlossyIcon extends StatelessWidget {
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(size)),
           ),
         ),
-        Icon(icon, color: color ?? Colors.white, size: size * 0.52),
+        Icon(icon, color: color ?? (gradient == AppColors.goldGradient ? AppColors.goldText : Colors.white), size: size * 0.52),
       ]),
     );
   }

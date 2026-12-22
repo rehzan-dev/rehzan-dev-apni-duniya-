@@ -119,7 +119,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                 decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x2EFFFFFF), Color(0x14FFFFFF), Color(0x38FFD6E8)])),
               ),
             ),
-            Column(children: [
+            LayoutBuilder(builder: (context, box) {
+              final compact = box.maxHeight < 500;
+              return Column(children: [
               // Header: host DP (gold ring) + name/ID on translucent
               // white pill; golden circle actions on the right.
               Padding(
@@ -192,6 +194,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   ),
                 ]),
               ),
+              if (!compact) ...[
               // Announcement chip — translucent white, golden border.
               Container(
                 margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
@@ -248,14 +251,17 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               // Seats: 20 golden chairs, 5 columns x 4 rows (No.1–No.20).
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
-                child: GridView.builder(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: (box.maxHeight - 478).clamp(88.0, 364.0)),
+                  child: GridView.builder(
+                  padding: const EdgeInsets.only(top: 10),
                   shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 5, mainAxisSpacing: 4, crossAxisSpacing: 4, childAspectRatio: 0.98),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 5, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 86),
                   itemCount: seatCount,
                   itemBuilder: (_, i) => _seatWidget(context, state, state.seats[i]),
-                ),
+                )),
               ),
+              ],
               // Chat tabs: All / Chat / Gifts / Notify golden pills.
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
@@ -310,8 +316,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   ),
                   Positioned(
                     right: 10,
-                    top: 6,
-                    child: Column(children: [
+                    top: 6, bottom: 0,
+                    child: SingleChildScrollView(child: Column(children: [
                       _floatCard(
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen())),
                         child: const Column(mainAxisSize: MainAxisSize.min, children: [
@@ -346,12 +352,12 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                           Text('Games', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF3A2410))),
                         ]),
                       ),
-                    ]),
+                    ])),
                   ),
                 ]),
               ),
               // Mic-action pills row (Invite/Mute/Lock/Lucky Bag/…).
-              _micControls(context, state, mySeat),
+              if (!compact) _micControls(context, state, mySeat),
               // Slim message input row above the golden control bar.
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 7, 12, 0),
@@ -391,6 +397,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   ),
                 ]),
               ),
+              if (!compact)
               // Golden bottom control bar (client LEFT design): chat,
               // mute, emoji, BIG gift centre, speaker, mail, menu.
               Padding(
@@ -458,7 +465,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   _bottomBtn('assets/generated/icon_menu_gold.webp', Icons.menu, 'More actions', () => _moreActionSheet(context, state)),
                 ]),
               ),
-            ]),
+            ]);
+            }),
             // Entry effect overlay (animated golden welcome banner,
             // SVGA sign_enter) — floats over the chips for ~2.5s,
             // never covers the header or seats, layout does not jump.
@@ -558,7 +566,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         customBorder: const CircleBorder(),
         child: Container(
           decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.35), blurRadius: 7, offset: const Offset(0, 2))]),
-          child: AssetIcon(asset: asset, size: 44, fallback: fallback),
+          child: AssetIcon(asset: asset, size: MediaQuery.sizeOf(context).width < 360 ? 37 : 44, fallback: fallback),
         ),
       ),
     );
@@ -867,7 +875,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       onTap: () => setState(() => _chatTab = index),
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width < 360 ? 10 : 15, vertical: 6),
         decoration: BoxDecoration(
           gradient: selected ? AppColors.goldPillGradient : null,
           color: selected ? null : Colors.white.withValues(alpha: 0.72),
@@ -926,7 +934,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     return Container(
       constraints: const BoxConstraints(maxWidth: 86),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: const Color(0xFF3A2410).withValues(alpha: 0.62), borderRadius: BorderRadius.circular(9)),
+      decoration: BoxDecoration(color: AppColors.launch.withValues(alpha: 0.82), borderRadius: BorderRadius.circular(9)),
       child: child,
     );
   }
@@ -996,7 +1004,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     return InkWell(
       onTap: () => _seatTap(context, state, seat),
       onLongPress: state.iAmHost ? () => state.toggleSeatLock(seat.index) : null,
-      child: inner,
+      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter,
+          child: SizedBox(width: 70, child: inner)),
     );
   }
 

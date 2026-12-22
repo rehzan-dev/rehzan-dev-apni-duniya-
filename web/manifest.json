@@ -1,11 +1,11 @@
 {
-    "name": "apni_duniya",
-    "short_name": "apni_duniya",
+    "name": "Apni Duniya",
+    "short_name": "Apni Duniya",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#290D32",
+    "theme_color": "#290D32",
+    "description": "Live Chat and Voice Room",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

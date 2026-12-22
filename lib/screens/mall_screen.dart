@@ -329,11 +329,13 @@ class _MallScreenState extends State<MallScreen> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppColors.goldBorder, width: 1.2)),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 13, color: fg),
-          const SizedBox(width: 4),
-          Text(label,
+          if (MediaQuery.sizeOf(context).width >= 360) ...[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label,
               style: TextStyle(
-                  color: fg, fontWeight: FontWeight.w900, fontSize: 12)),
+                  color: fg, fontWeight: FontWeight.w900, fontSize: 12)))) ,
         ]),
       ),
     );

@@ -10,6 +10,7 @@ import '../state/app_state.dart';
 import '../models/models.dart';
 import '../data/seed.dart';
 import '../widgets/common.dart';
+import '../widgets/brand_interaction.dart';
 import 'moment_detail_screen.dart';
 
 /// Short relative time for a moment, e.g. "5m ago", "2h ago", "3d ago".
@@ -162,7 +163,7 @@ class MomentPostCard extends StatelessWidget {
                             style: const TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: 15.5,
-                              color: Colors.black,
+                              color: AppColors.textDark,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -223,7 +224,7 @@ class MomentPostCard extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14.5,
                 height: 1.45,
-                color: Colors.black,
+                color: AppColors.textDark,
               ),
             ),
           ],
@@ -402,12 +403,12 @@ class _MomentAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.pink : Colors.black;
+    final color = active ? AppColors.pink : AppColors.textDark;
     return InkWell(
       borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width < 360 ? 3 : 8, vertical: 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -529,36 +530,37 @@ class _MomentFeedState extends State<MomentFeed> {
   Widget _filterChip(String label, _MomentFilter value) {
     final selected = _filter == value;
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+      child: BrandInteraction(
+        selected: selected,
         onTap: () => setState(() => _filter = value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 11),
+        child: AnimatedContainer(
+          duration: AppMotion.duration(context),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 3),
           decoration: BoxDecoration(
-            gradient: selected ? AppColors.goldPillGradient : null,
+            gradient: selected ? AppColors.pinkGradient : null,
             color: selected ? null : Colors.white,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-              color: selected ? AppColors.goldDeep : AppColors.goldBorder,
-              width: 2,
+              color: selected ? AppColors.primary : AppColors.goldBorderLight,
+              width: 1.25,
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.goldBorder.withValues(alpha: 0.22),
+                color: AppColors.deepPurple.withValues(alpha: 0.06),
                 blurRadius: 6,
                 offset: const Offset(0, 3),
               ),
             ],
           ),
           alignment: Alignment.center,
-          child: Text(
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(
             label,
             style: TextStyle(
-              color: Colors.black,
+              color: selected ? Colors.white : AppColors.textDark,
               fontWeight: selected ? FontWeight.w900 : FontWeight.w800,
               fontSize: 14.5,
             ),
-          ),
+          )),
         ),
       ),
     );
@@ -642,7 +644,7 @@ class MomentScreen extends StatelessWidget {
     // camera card "Moment / Share moments with friends". No
     // Mine/Popular/Events header and no Events underline on this tab.
     return Container(
-      color: Colors.white,
+      decoration: const BoxDecoration(gradient: AppColors.headerGradient),
       child: const SafeArea(
         child: Column(
           children: [
@@ -665,7 +667,7 @@ class MomentScreen extends StatelessWidget {
                           Text(
                             'Moment',
                             style: TextStyle(
-                              color: Colors.black,
+                              color: AppColors.textDark,
                               fontSize: 26,
                               fontWeight: FontWeight.w900,
                             ),
@@ -854,17 +856,17 @@ class _MomentPublishScreenState extends State<MomentPublishScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(_visibilityIcon, size: 15, color: Colors.black),
+            Icon(_visibilityIcon, size: 15, color: AppColors.textDark),
             const SizedBox(width: 5),
             Text(
               _visibility,
               style: const TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 12.5,
-                color: Colors.black,
+                color: AppColors.textDark,
               ),
             ),
-            const Icon(Icons.arrow_drop_down, size: 18, color: Colors.black),
+            const Icon(Icons.arrow_drop_down, size: 18, color: AppColors.textDark),
           ],
         ),
       ),
@@ -963,7 +965,7 @@ class _MomentPublishScreenState extends State<MomentPublishScreen> {
                     icon: const Icon(
                       Icons.close,
                       size: 27,
-                      color: Colors.black,
+                      color: AppColors.textDark,
                     ),
                     tooltip: 'Close',
                     onPressed: () => Navigator.pop(context),
@@ -974,7 +976,7 @@ class _MomentPublishScreenState extends State<MomentPublishScreen> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: Colors.black,
+                        color: AppColors.textDark,
                       ),
                     ),
                   ),
@@ -1010,7 +1012,7 @@ class _MomentPublishScreenState extends State<MomentPublishScreen> {
                               style: const TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 15.5,
-                                color: Colors.black,
+                                color: AppColors.textDark,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1032,7 +1034,7 @@ class _MomentPublishScreenState extends State<MomentPublishScreen> {
                     style: const TextStyle(
                       fontSize: 16,
                       height: 1.4,
-                      color: Colors.black,
+                      color: AppColors.textDark,
                     ),
                     decoration: const InputDecoration(
                       hintText: "What's new?",

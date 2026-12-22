@@ -58,7 +58,7 @@ class _CpScreenState extends State<CpScreen> {
         // v1.9.0 (client) — CP frame with DP on BOTH sides, beautiful
         // ornate border/frame, animated beautiful heart in the middle.
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+          padding: const EdgeInsets.fromLTRB(10, 20, 10, 18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(colors: [Color(0xFFFFF0F6), Color(0xFFFFE3EE), Color(0xFFFFF6D8)]),
             borderRadius: BorderRadius.circular(24),
@@ -70,29 +70,29 @@ class _CpScreenState extends State<CpScreen> {
             Column(children: [
               Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
                 // My DP in ornate frame
-                Column(children: [
+                Expanded(child: Column(children: [
                   UserAvatar(user: me, size: 72, showFrame: true,
                       frameAsset: 'assets/generated/frame_hearts.webp'),
                   const SizedBox(height: 6),
                   Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                   Text('ID: ${me.id}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
-                ]),
+                ])),
                 const SizedBox(width: 6),
                 const _PulsingHeart(),
                 const SizedBox(width: 6),
                 // Partner DP in ornate frame (both sides — client fix)
                 if (partner != null)
-                  Column(children: [
+                  Expanded(child: Column(children: [
                     UserAvatar(user: partner, size: 72, showFrame: true,
                         frameAsset: 'assets/generated/frame_roses.webp'),
                     const SizedBox(height: 6),
                     Text(partner.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                     Text('ID: ${partner.id}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
-                  ])
+                  ]))
                 else
-                  const Column(children: [
+                  const Expanded(child: Column(children: [
                     Stack(alignment: Alignment.center, children: [
                       AssetIcon(asset: 'assets/generated/frame_roses.webp', size: 92, fallback: Icons.favorite_border),
                       Icon(Icons.add, color: AppColors.pink, size: 30),
@@ -100,7 +100,7 @@ class _CpScreenState extends State<CpScreen> {
                     SizedBox(height: 6),
                     Text('Invite CP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                     Text('No partner yet', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
-                  ]),
+                  ])),
               ]),
               const SizedBox(height: 12),
               Container(
@@ -151,7 +151,7 @@ class _CpScreenState extends State<CpScreen> {
           child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(Icons.favorite, color: Colors.white, size: 18),
             SizedBox(width: 7),
-            Text('Increase Your CP Count Together', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+            Flexible(child: Text('Increase Your CP Count Together', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
             SizedBox(width: 7),
             Icon(Icons.favorite, color: Colors.white, size: 18),
           ]),

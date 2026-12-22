@@ -34,7 +34,7 @@ class HonorScreen extends StatelessWidget {
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.78),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: 142),
           itemCount: honorBadges.length,
           itemBuilder: (_, i) => _badgeCard(honorBadges[i]),
         ),
@@ -49,7 +49,7 @@ class HonorScreen extends StatelessWidget {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.78),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: 142),
             itemCount: pocket.length,
             itemBuilder: (_, i) {
               final b = pocket[i];
@@ -76,7 +76,7 @@ class HonorScreen extends StatelessWidget {
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 8, mainAxisSpacing: 8, childAspectRatio: 0.72),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 8, mainAxisSpacing: 8, mainAxisExtent: 116),
           itemCount: identityBadges.length,
           itemBuilder: (_, i) => _badgeCard(identityBadges[i], small: true),
         ),
@@ -101,7 +101,7 @@ class HonorScreen extends StatelessWidget {
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         // v1.9.0 — professional premium shield badges (client:
         // simple demo-looking badges must go).
-        AssetIcon(asset: b.asset, size: small ? 58 : 74, fallback: b.icon),
+        Flexible(child: AssetIcon(asset: b.asset, size: small ? 58 : 74, fallback: b.icon)),
         const SizedBox(height: 7),
         Container(
           width: double.infinity,

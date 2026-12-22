@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../state/app_state.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import '../widgets/brand_interaction.dart';
 import 'chat_screen.dart';
 import 'friend_profile_screen.dart';
 import 'message_center_screen.dart';
@@ -33,7 +34,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return Container(
-      decoration: const BoxDecoration(color: AppColors.creamBg),
+      decoration: const BoxDecoration(gradient: AppColors.headerGradient),
       child: SafeArea(
         child: Column(
           children: [
@@ -41,10 +42,20 @@ class _MessagesScreenState extends State<MessagesScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
               child: Row(
                 children: [
-                  _topTab('Message', 0),
-                  const SizedBox(width: 20),
-                  _topTab('Friends', 1),
-                  const Spacer(),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _topTab('Message', 0),
+                          const SizedBox(width: 16),
+                          _topTab('Friends', 1),
+                        ],
+                      ),
+                    ),
+                  ),
                   IconButton(
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
@@ -53,11 +64,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     ),
                     icon: Badge(
                       isLabelVisible: state.unreadCount(InboxThread.system) > 0,
-                      backgroundColor: Colors.red,
+                      backgroundColor: AppColors.danger,
                       label: Text('${state.unreadCount(InboxThread.system)}'),
                       child: const Icon(
                         Icons.notifications,
-                        color: Color(0xFF7B1FA2),
+                        color: AppColors.deepPurple,
                         size: 28,
                       ),
                     ),
@@ -78,7 +89,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     ),
                     icon: const Icon(
                       Icons.person_add,
-                      color: Color(0xFF7B1FA2),
+                      color: AppColors.deepPurple,
                       size: 28,
                     ),
                     tooltip: 'Add friend',
@@ -88,25 +99,42 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  GoldPillButton(
-                    label: 'Mark all read',
-                    fontSize: 12.5,
-                    onPressed: () {
-                      // Real mark-all: friend chats + all three threads.
-                      final hadUnread =
-                          state.unreadMessages > 0 ||
-                          InboxThread.values.any(
-                            (t) => state.unreadCount(t) > 0,
-                          );
-                      state.markAllMessagesRead();
-                      for (final t in InboxThread.values) {
-                        state.markThreadRead(t);
+                  Builder(
+                    builder: (context) {
+                      void markRead() {
+                        // Real mark-all: friend chats + all three threads.
+                        final hadUnread =
+                            state.unreadMessages > 0 ||
+                            InboxThread.values.any(
+                              (t) => state.unreadCount(t) > 0,
+                            );
+                        state.markAllMessagesRead();
+                        for (final t in InboxThread.values) {
+                          state.markThreadRead(t);
+                        }
+                        showToast(
+                          context,
+                          hadUnread
+                              ? 'All messages marked as read'
+                              : 'No unread messages',
+                        );
                       }
-                      showToast(
-                        context,
-                        hadUnread
-                            ? 'All messages marked as read'
-                            : 'No unread messages',
+
+                      if (MediaQuery.sizeOf(context).width < 390 ||
+                          MediaQuery.textScalerOf(context).scale(14) > 15) {
+                        return IconButton(
+                          tooltip: 'Mark all read',
+                          icon: const Icon(
+                            Icons.done_all,
+                            color: AppColors.primary,
+                          ),
+                          onPressed: markRead,
+                        );
+                      }
+                      return GoldPillButton(
+                        label: 'Mark all read',
+                        fontSize: 12.5,
+                        onPressed: markRead,
                       );
                     },
                   ),
@@ -126,7 +154,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
   Widget _topTab(String label, int index) {
     final selected = _tab == index;
-    return InkWell(
+    return BrandInteraction(
+      selected: selected,
       onTap: () => setState(() => _tab = index),
       child: IntrinsicWidth(
         child: Column(
@@ -137,7 +166,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 20,
-                color: selected ? Colors.black : AppColors.textMuted,
+                color: selected ? AppColors.primary : AppColors.textMuted,
               ),
             ),
             const SizedBox(height: 3),
@@ -160,7 +189,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
     constraints: const BoxConstraints(minWidth: 27, minHeight: 27),
     padding: const EdgeInsets.symmetric(horizontal: 6),
     decoration: BoxDecoration(
-      color: Colors.red,
+      color: AppColors.danger,
       shape: BoxShape.circle,
       border: Border.all(color: AppColors.goldBorder, width: 1.6),
     ),
@@ -205,7 +234,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 16.5,
-                          color: Colors.black,
+                          color: AppColors.textDark,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -452,7 +481,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 16,
-                          color: Colors.black,
+                          color: AppColors.textDark,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -504,7 +533,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 constraints: const BoxConstraints(minWidth: 38, minHeight: 34),
                 icon: const Icon(
                   Icons.chat_bubble_outline,
-                  color: Color(0xFF7B1FA2),
+                  color: AppColors.deepPurple,
                 ),
                 tooltip: 'Chat with ${u.name}',
                 onPressed: () => Navigator.push(
@@ -534,7 +563,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 child: Text(
                   state.isFollowing(u.id) ? 'Unfollow' : 'Follow',
                   style: const TextStyle(
-                    color: Color(0xFF7B1FA2),
+                    color: AppColors.deepPurple,
                     fontWeight: FontWeight.w800,
                     fontSize: 12.5,
                   ),

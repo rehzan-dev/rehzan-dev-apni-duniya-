@@ -75,7 +75,7 @@ class GiftBoxesScreen extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => showToast(context, 'My Pocket — your purchased gift boxes will appear here'),
-          child: const Text('My Pocket', style: TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700)),
+          child: const Text('My Pocket', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ),
       ],
       body: Builder(builder: (context) {

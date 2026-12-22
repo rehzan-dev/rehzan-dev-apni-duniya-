@@ -39,7 +39,7 @@ class MeScreen extends StatelessWidget {
     final me = state.currentUser;
     if (me == null) return const SizedBox();
     return Container(
-      decoration: const BoxDecoration(color: AppColors.creamBg),
+      decoration: const BoxDecoration(gradient: AppColors.headerGradient),
       child: SafeArea(
         child: Column(children: [
           // Profile header
@@ -70,7 +70,7 @@ class MeScreen extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Flexible(child: Text(me.name, style: const TextStyle(color: Colors.black, fontSize: 19, fontWeight: FontWeight.w900), overflow: TextOverflow.ellipsis)),
+                  Flexible(child: Text(me.name, style: const TextStyle(color: AppColors.textDark, fontSize: 19, fontWeight: FontWeight.w900), overflow: TextOverflow.ellipsis)),
                   if (me.verified) const Icon(Icons.verified, color: AppColors.goldDark, size: 17),
                   const SizedBox(width: 6),
                   Container(
@@ -279,7 +279,7 @@ class MeScreen extends StatelessWidget {
       honorBadges.where((b) => b.name == name).firstOrNull?.icon ?? Icons.emoji_events;
 
   Widget _stat(String label, String value) => Column(children: [
-        Text(value, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 15)),
+        Text(value, style: const TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w900, fontSize: 15)),
         Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
       ]);
 
@@ -303,7 +303,7 @@ class MeScreen extends StatelessWidget {
         child: Column(children: [
           AssetIcon(asset: asset, size: 48, fallback: fallback),
           const SizedBox(height: 5),
-          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.black)),
+          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textDark)),
         ]),
       );
 
@@ -311,7 +311,7 @@ class MeScreen extends StatelessWidget {
     return Column(children: [
       AssetIcon(asset: asset, size: 48, fallback: icon),
       const SizedBox(height: 4),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.black)),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppColors.textDark)),
       Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
     ]);
   }
@@ -329,7 +329,7 @@ class MeScreen extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: ListTile(
             leading: const AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 44, fallback: Icons.groups),
-            title: Text(agency?.name ?? 'Mahwish Agency', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.black)),
+            title: Text(agency?.name ?? 'Mahwish Agency', style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.textDark)),
             subtitle: Text('${agency?.hosts.length ?? 3} hosts · Owner: ${agency?.owner.name ?? 'Mahwish'}'),
           ),
         ),
@@ -349,7 +349,7 @@ class MeScreen extends StatelessWidget {
 
   Widget _menuAsset(BuildContext context, String asset, IconData fallback, String title, String sub, VoidCallback onTap) => ListTile(
         leading: AssetIcon(asset: asset, size: 44, fallback: fallback),
-        title: Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: Colors.black)),
+        title: Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: AppColors.textDark)),
         subtitle: sub.isEmpty ? null : Text(sub, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF666666))),
         trailing: const Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
         onTap: onTap,

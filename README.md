@@ -2,11 +2,11 @@
 
 Real production codebase for the Apni Duniya application, built from the
 approved App Structure document (`../Apni-Duniya-App-Structure.md`).
-Flutter (Android + iOS from one codebase), deep purple + gold brand theme.
+Flutter (Android + iOS from one codebase), pink, plum, sapphire and gold brand theme. See [release notes](RELEASE-NOTES.md) for the current startup behaviour and build instructions.
 
 ## What's implemented (working rules, not mockups)
 
-- **Auth**: Splash → Google sign-in sheet, Mobile sign-in with country
+- **Auth**: Welcome poster → Sign-In → Home. Google sign-in sheet, Mobile sign-in with country
   picker (dial codes), 6-box OTP with resend timer, first-time profile
   setup, session persistence (SharedPreferences), logout.
 - **Home**: profile header (level/points/verified), language, notifications

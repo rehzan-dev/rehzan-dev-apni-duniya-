@@ -1,3 +1,4 @@
+import 'package:apni_duniya/models/models.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,6 +67,16 @@ void main() {
   });
   for (final width in [390.0, 320.0]) {
     final state = AppState();
+    state.users.addAll(Seed.topUsers());
+    state.allRooms.addAll(Seed.rooms(state.users));
+    state.moments.add(
+      MomentPost(
+        id: 'test',
+        author: state.users.first,
+        text: 'Test',
+        time: DateTime.now(),
+      ),
+    );
     for (final screen in <Widget>[
       const AgencyScreen(),
       const SignInScreen(),

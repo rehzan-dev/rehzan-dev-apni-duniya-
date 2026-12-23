@@ -1,3 +1,5 @@
+import 'event_detail_screen.dart';
+import '../widgets/regal_motion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
@@ -127,6 +129,7 @@ class _MallScreenState extends State<MallScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
             children: [
+              TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const EventCollection())), icon:const Icon(Icons.workspace_premium), label:const Text('Event rewards')),
               for (final tier in ['Normal', 'Premium', 'Super']) ...[
                 _tierHeader(category.name, tier),
                 const SizedBox(height: 10),
@@ -225,7 +228,7 @@ class _MallScreenState extends State<MallScreen> {
                       colors: [Color(0xFF2A1A05), Color(0xFF171006)],
                     ),
                   ),
-                  child: Image.asset(item.asset,
+                  child: ArtButton(item.name,item.asset,kind:category.name,child:Image.asset(item.asset,
                     fit: (category.name == 'Entry Effect' ||
                             category.name == 'Message Card')
                         ? BoxFit.contain
@@ -239,7 +242,7 @@ class _MallScreenState extends State<MallScreen> {
                                 icon: item.icon,
                                 size: 64,
                                 gradient: AppColors.goldGradient,
-                                color: AppColors.goldText))))),
+                                color: AppColors.goldText)))))),
               ),
             ),
             Positioned(
@@ -346,6 +349,7 @@ class _MallScreenState extends State<MallScreen> {
     final err = state.spendCoins(item.price, 'Mall purchase: ${item.name}',
         type: LedgerType.purchase);
     if (err != null) {
+ if(err==AppState.pending){showToast(context,err);return;}
       _insufficient(context, state, item);
       return;
     }
@@ -502,6 +506,7 @@ class _MallScreenState extends State<MallScreen> {
                           toName: toName,
                           toId: toId);
                       if (err != null) {
+ if(err==AppState.pending){showToast(context,err);return;}
                         _insufficient(context, state, item);
                         return;
                       }

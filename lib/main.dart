@@ -14,7 +14,7 @@ import 'screens/moment_screen.dart';
 import 'screens/messages_screen.dart';
 import 'screens/me_screen.dart';
 import 'screens/voice_room_screen.dart';
-import 'widgets/popups.dart';
+
 
 void main() {
   runApp(
@@ -63,41 +63,6 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tab = 0;
-  bool _popupsShown = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // v1.7.0: once per launch after sign-in, show the Daily Rewards
-    // popup (if not claimed today), then the event popup.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showLaunchPopups());
-  }
-
-  Future<void> _showLaunchPopups() async {
-    if (_popupsShown || !mounted) return;
-    _popupsShown = true;
-    final state = context.read<AppState>();
-    if (!state.signedInToday) {
-      await showDialog(
-        context: context,
-        barrierDismissible: true,
-        builder: (_) => const DailyRewardsPopup(),
-      );
-      if (!mounted) return;
-    }
-    // v1.8.0 — "Learn More" opens the Room tab's Events top tab.
-    await showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (_) => EventPopup(
-        onLearnMore: () {
-          context.read<AppState>().requestRoomTab(2);
-          setState(() => _tab = 0);
-        },
-      ),
-    );
-  }
-
   /// v2.0.0 — one golden bottom-nav item: big 3D icon + bold label;
   /// selected gets a soft golden glow pill behind the icon (reference
   /// Moment/Message selected look). Icon never changes shape.

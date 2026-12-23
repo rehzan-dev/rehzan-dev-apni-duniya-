@@ -85,7 +85,7 @@ class _BlindBoxScreenState extends State<BlindBoxScreen> {
               const SizedBox(height: 12),
               Stack(alignment: Alignment.center, children: [
                 GoldButton(
-                  label: 'Open Box · ${HobyData.blindBoxPrice} coins',
+                  label: 'Verification pending',
                   onPressed: _opening ? null : () async {
                     setState(() => _opening = true);
                     await Future.delayed(const Duration(milliseconds: 1400));
@@ -126,7 +126,7 @@ class _BlindBoxScreenState extends State<BlindBoxScreen> {
                 child: const Text('COMPLETE', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800))),
         ]),
         const SizedBox(height: 4),
-        const Text('Complete the whole collection to unlock a bonus reward.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+        const Text('Collection rewards are pending verification.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
         const SizedBox(height: 10),
         GridView.builder(
           shrinkWrap: true,
@@ -149,7 +149,7 @@ class _BlindBoxScreenState extends State<BlindBoxScreen> {
                 border: Border.all(color: owned ? rarityColor.withValues(alpha: 0.6) : Colors.black12),
               ),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(item.icon, color: owned ? rarityColor : AppColors.textMuted, size: 30),
+                Image.asset('assets/generated/jewel_${i.toString().padLeft(2,'0')}.webp',height:34),
                 const SizedBox(height: 4),
                 Text(item.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: owned ? AppColors.textDark : AppColors.textMuted)),
                 Text(owned ? item.rarity : 'Not collected yet', style: TextStyle(fontSize: 11, color: owned ? rarityColor : AppColors.textMuted, fontWeight: FontWeight.w700)),

@@ -39,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final state = context.watch<AppState>();
     final me = state.currentUser;
     if (me == null) return const SizedBox();
-    final seller = state.users.first;
+    final seller = state.users.where((x)=>x.isCoinSeller).firstOrNull;
 
     List<Room> rooms = List.of(state.allRooms)..sort((a, b) => b.online.compareTo(a.online));
 
@@ -149,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             _menuGrid(context, state),
                             const SizedBox(height: 12),
                             // Coin seller card
-                            Card(
+                            if(seller!=null) Card(
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
                                 child: Column(children: [
@@ -286,7 +286,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _menuGrid(BuildContext context, AppState state) {
     final me = state.currentUser!;
     Future<void> enterMyRoom() async {
-      final mine = state.allRooms.where((r) => r.owner.id == me.id).firstOrNull ?? state.allRooms.first;
+      final mine = state.allRooms.where((r) => r.owner.id == me.id).firstOrNull; if(mine==null){showToast(context,'Create your room first.');return;}
       await state.enterRoom(mine);
       if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
     }

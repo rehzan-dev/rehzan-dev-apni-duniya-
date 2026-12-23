@@ -239,7 +239,7 @@ class _CpScreenState extends State<CpScreen> {
         const Text('Select a gift to send to your partner.', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
         const SizedBox(height: 12),
         ...Seed.gifts.map((g) => ListTile(
-              leading: GlossyIcon(icon: giftIcon(g), size: 40, gradient: giftGradient(g)),
+              leading: ClipRRect(borderRadius:BorderRadius.circular(9),child:Image.asset(g.imageAsset!,width:40,height:40)),
               title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${fmtMoney(g.coinPrice)} coins'),
               trailing: GoldButton(label: 'Send', compact: true, onPressed: () {

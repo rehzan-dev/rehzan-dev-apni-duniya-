@@ -110,16 +110,16 @@ class Seed {
   // below are as shown in client meeting videos 2026-12-10 — to
   // confirm with client. Some names were truncated in the videos.
   static const gifts = <Gift>[
-    Gift('rose', 'Rose', 10, false),
-    Gift('heart', 'Heart', 25, false),
-    Gift('teddy', 'Teddy', 120, false),
-    Gift('ring', 'Diamond Ring', 388, false),
-    Gift('perfume', 'Perfume', 499, false),
-    Gift('car', 'Sports Car', 999, true),
-    Gift('crown', 'Crown', 1888, true),
-    Gift('castle', 'Castle', 3999, true),
-    Gift('rocket', 'Rocket', 5200, true),
-    Gift('yacht', 'Yacht', 9999, true),
+    Gift('rose', 'Rose', 10, false, imageAsset: 'assets/generated/jewel_00.webp'),
+    Gift('heart', 'Heart', 25, false, imageAsset: 'assets/generated/jewel_01.webp'),
+    Gift('teddy', 'Teddy', 120, false, imageAsset: 'assets/generated/jewel_02.webp'),
+    Gift('ring', 'Diamond Ring', 388, false, imageAsset: 'assets/generated/jewel_14.webp'),
+    Gift('perfume', 'Perfume', 499, false, imageAsset: 'assets/generated/jewel_10.webp'),
+    Gift('car', 'Sports Car', 999, true, imageAsset: 'assets/generated/jewel_12.webp'),
+    Gift('crown', 'Crown', 1888, true, imageAsset: 'assets/generated/jewel_06.webp'),
+    Gift('castle', 'Castle', 3999, true, imageAsset: 'assets/generated/jewel_07.webp'),
+    Gift('rocket', 'Rocket', 5200, true, imageAsset: 'assets/generated/jewel_13.webp'),
+    Gift('yacht', 'Yacht', 9999, true, imageAsset: 'assets/generated/jewel_11.webp'),
     // Activity tab
     Gift('cyber_car', 'Cyberpunk Car', 140389, true, imageAsset: 'assets/generated/gift_cyber_car.webp', isPremium: true),
     Gift('knight', 'Knights Templar', 1727989, true, imageAsset: 'assets/generated/gift_knight.webp', isPremium: true),
@@ -156,13 +156,6 @@ class Seed {
     Gift('flower_sea', 'Sea of Flowers', 3111108, true, imageAsset: 'assets/generated/gift_flower_sea.webp', isPremium: true),
     // Custom tab
     Gift('microphone', 'Microphone', 3240, false, imageAsset: 'assets/generated/gift_microphone.webp'),
-    // v2.1.0 Lucky Star event gifts (client point 6) — these did NOT
-    // exist in the catalog. Prices are existing-scale placeholders
-    // (Rose 10 / Heart 25 / Teddy 120 / Microphone 3240) for the
-    // client to confirm; sending them counts toward the real event
-    // tasks (500 Lucky Star / 1000 Golden Microphone).
-    Gift('lucky_star', 'Lucky Star', 100, true, imageAsset: 'assets/generated/lucky_star_big.webp', isPremium: true),
-    Gift('golden_microphone', 'Golden Microphone', 1000, true, imageAsset: 'assets/generated/gift_microphone.webp', isPremium: true),
   ];
 
   /// Coin packages — CLIENT-CONFIRMED rates (Coin Sheet, 2026-12-04):
@@ -179,7 +172,7 @@ class Seed {
   // v2.1.0 adds sending/receiving levels, gender, country, tags so
   // the Friends list (client point 11) renders from real records.
   static List<AppUser> topUsers() => [
-        user('1004', 'Mahwish', points: 12560, level: 12, host: true, verified: true, wealth: 24, charm: 27, gender: 'Female', tags: ['Agency', 'Host Star']),
+        user('1004', 'MEHWISH', points: 12560, level: 12, host: true, verified: true, wealth: 24, charm: 27, gender: 'Female', tags: ['Agency', 'Host Star']),
         user('1001', 'Ali Khan', points: 1250, level: 6, host: true, wealth: 15, charm: 12, gender: 'Male'),
         user('1002', 'Sara Malik', points: 980, level: 5, wealth: 9, charm: 14, gender: 'Female'),
         user('1003', 'Ahmed Raza', points: 762, level: 4, wealth: 11, charm: 8, gender: 'Male'),
@@ -194,11 +187,11 @@ class Seed {
       );
 
   static AppUser coinSeller() => AppUser(
-        id: '1004', name: 'Mahwish', isCoinSeller: true, verified: true, avatarSeed: 'Mahwish', level: 12, points: 12560,
+        id: '1004', name: 'MEHWISH', isCoinSeller: true, verified: true, avatarSeed: 'MEHWISH', level: 12, points: 12560,
       );
 
   static List<Room> rooms(List<AppUser> u) => [
-        Room(id: '2001001', name: "Mahwish's Room", owner: u[0], category: 'Music', online: 128, seatCount: 20, level: 36, totalCoins: 100100000),
+        Room(id: '2001001', name: "MEHWISH's Room", owner: u[0], category: 'Music', online: 128, seatCount: 20, level: 36, totalCoins: 100100000),
         Room(id: '2001002', name: 'Evening Hangout — Urdu Chit Chat', owner: u[1], category: 'Chat', online: 86, seatCount: 20),
         Room(id: '2001003', name: 'Gaming Lounge — PUBG Squad', owner: u[5], category: 'Games', online: 64, seatCount: 20),
         Room(id: '2001004', name: 'Music & Fun', owner: u[6], category: 'Music', online: 210, seatCount: 20),

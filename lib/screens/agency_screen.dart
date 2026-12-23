@@ -98,7 +98,7 @@ Widget _copyChip(BuildContext context, String value, String label) {
   );
 }
 
-/// Mahwish Agency card: agency DP + name + Agency ID + copy, and the
+/// MEHWISH Agency card: agency DP + name + Agency ID + copy, and the
 /// room name/ID on the same card (point 30 — no payment confusion).
 class _AgencyIdentityCard extends StatelessWidget {
   final Agency agency;
@@ -498,7 +498,7 @@ class _HostView extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('Your Joined Agency', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 8),
-        // Agency DP beside Mahwish Agency (point 31).
+        // Agency DP beside MEHWISH Agency (point 31).
         _AgencyIdentityCard(agency: agency),
         const SizedBox(height: 12),
         GoldCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

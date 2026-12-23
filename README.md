@@ -1,77 +1,33 @@
-# Apni Duniya — Social Voice Chat App (Flutter)
+# Apni Duniya 2.4.0+19
 
-Real production codebase for the Apni Duniya application, built from the
-approved App Structure document (`../Apni-Duniya-App-Structure.md`).
-Flutter (Android + iOS from one codebase), pink, plum, sapphire and gold brand theme. See [release notes](RELEASE-NOTES.md) for the current startup behaviour and build instructions.
+Flutter Android source for review. Release signing and live integrations are outstanding. The release configuration has no debug signing fallback. The GitHub workflow now runs checks only when explicitly started. No signing credentials are included.
 
-## What's implemented (working rules, not mockups)
+## Local verification
 
-- **Auth**: Welcome poster → Sign-In → Home. Google sign-in sheet, Mobile sign-in with country
-  picker (dial codes), 6-box OTP with resend timer, first-time profile
-  setup, session persistence (SharedPreferences), logout.
-- **Home**: profile header (level/points/verified), language, notifications
-  badge, search, welcome banner, official Coin Seller card, Today's
-  Message, Hot/New/Country/Game tabs, Top Users, featured LIVE room,
-  PK / Weekly Star / Lucky Star / Games banners, room list.
-- **Rooms**: Explore with search + category filters, My Room (personal
-  room, settings), Recently Visited.
-- **Voice Room (core)**: seat grid (room seat count), take/leave mic,
-  host seat lock/unlock, host & self mute, kick from mic, **block = removed
-  from room + cannot re-enter**, room chat, entry/system messages,
-  announcement bar, share, minimise → room keeps running in background
-  with a mini-bar in the main shell.
-- **Gifts**: gift catalog with coin prices, select receiver (tap a seat),
-  quantity/combo, full-screen animation for premium gifts, balance check.
-- **Wallet**: coin + diamond balances, recharge packages, withdrawal
-  request (JazzCash/EasyPaisa/Bank → admin approval), **full transaction
-  ledger** — every movement is recorded, balances can never go negative.
-- **Events**: Events / Moments / Broadcast tabs — featured & festival
-  events, join event, festival calendar, event rewards, monthly recharge;
-  Moments feed (Follow/Recommend, create post with media, like, comment,
-  gift, share, report); Global Broadcast (official).
-- **Messages**: Message Center with unread counts + mark-all-read,
-  private 1-to-1 chat, block/report.
-- **Me/Profile**: stats, VIP card, Recharge/Mall/Task/Honor shortcuts,
-  Level (user/wealth/charm), Agency, Host Center, Family, CP, Invite,
-  Settings, edit profile name/photo.
-- **VIP**: 6 tiers, coin purchase with ledger entry (sample prices —
-  final prices are set from Admin Dashboard).
-- **Agency/Host**: Agency dashboard (totals, monthly target progress),
-  host list with per-host live records (hours, gifts, target %, salary);
-  Host Center shows the host **only his own** record (data-visibility
-  rule from the client meeting).
-- **Settings**: message-permission conditions, blocked users, profile
-  visibility, push toggle, language, Terms/Privacy/About, **account
-  deletion with the 7-day permanent rule**, logout.
-- **PK Battle**: live PK screen, score bar, supporters, rules.
+Use Flutter 3.47.9 with the committed lockfile and vendored PAG plugin.
 
-## Architecture
-
-- `lib/state/app_state.dart` — all business rules in one place (wallet
-  ledger, seat state machine, agency visibility, deletion rule). Screens
-  never touch balances directly.
-- `lib/services/voice_service.dart` — voice engine boundary. Production
-  connects Agora RTC here; screens don't change.
-- `lib/models`, `lib/data/seed.dart` — models mirror the backend
-  collections; seed catalog is replaced by API data in production.
-
-## What needs the client's accounts to go fully live (Structure §23)
-
-1. **Agora App ID** (client's Agora account) → real voice minutes.
-2. **Firebase project** (client's) → production auth/database/push.
-3. **SMS/OTP provider** on the client's account → real OTP delivery.
-4. **Payment decisions** — coin rates, recharge methods, commission
-   split % (host/agency/platform), withdrawal limits → set in Admin.
-5. **Google Play / Apple developer accounts** (client's) → publishing.
-6. **Admin Dashboard** (web) — separate build against the same backend.
-
-## Build
-
-```bash
+```sh
 flutter pub get
-flutter analyze        # clean
-flutter build apk --release
+dart analyze
+flutter test
+flutter test --dart-define=CAPTURE=true test/visual_review_test.dart
 ```
 
-Application ID: `com.apniduniya.apni_duniya` (placeholder until the
-client's store accounts are created).
+The final command writes Flutter render captures to `build/review`. QA names and synthetic results used by tests live in test fixtures. They do not represent live participants. Local development builds are not distributable updates.
+
+## Before release
+
+- Connect Google configuration and SMS verification. Do not accept a local ID or persisted preferences as proof of identity. Audit legacy account switching, data isolation, local messaging, agency and moderation flows.
+- Supply authenticated EventResults above the navigator. The standings interface accepts a service-ranked Top 20, self, national and global scopes, pair details and a monthly recharge value. The app currently has no provider for live results. Verify identity and country on the service.
+- Implement server-side, idempotent payment receipts, gift delivery, score calculation, PK results, item entitlements, expirations and revocation. New accounts receive no welcome credit. Legacy local balances are retained and cannot fund a transaction. Reconcile them against authoritative records before enabling spending.
+- Complete live RTC, SMS, notifications and network persistence. Room sessions currently use LocalVoiceService. No remote voice or real gift delivery is claimed.
+- Confirm event rules and prices. New illustration labels are editorial choices. Recheck the old catalog and any remaining legacy static content with the client.
+- Keep sensitive files out of version control. Configure the authorized signing identity separately. Check the actual installed app certificate and application ID before attempting an update. A new key does not automatically allow installation over an older APK. Test native media, Google sign-in, wallet and real-device startup before distribution.
+
+## Key files
+
+- `lib/data/event_art.dart` contains shared event, gift and reward assets. Flag graphics come from flag-icons. The license is in `FLAG_ICONS_LICENSE.txt`.
+- `lib/screens/event_detail_screen.dart` renders standings, tasks, rewards, the event collection and the ID keypad.
+- `lib/widgets/regal_motion.dart` provides entrance, shine and waveform effects with reduced-motion support.
+- `lib/state/app_state.dart` holds the local state and pending responses.
+- `test/event_update_test.dart` covers catalog, narrow layouts, flag search, standings and wallet invariants.

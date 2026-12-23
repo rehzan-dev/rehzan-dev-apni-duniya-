@@ -1,8 +1,6 @@
+import '../data/event_art.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
-import '../state/app_state.dart';
-import '../models/models.dart';
 import '../widgets/common.dart';
 import '../widgets/popups.dart';
 import '../data/demo_data.dart';
@@ -45,13 +43,6 @@ class _EventsContentState extends State<EventsContent> {
 
   static const _festivalKeys = ['eid', 'christmas', 'diwali', 'world_festivals'];
 
-  /// v2.1.0 (client point 4): Ramadan Mubarak + Happy New Year cards,
-  /// same golden festival style as Eid/Christmas/Diwali/World
-  /// Festivals. Defined here (the shared catalog is another file);
-  /// each opens its own detail page with its own gift artwork.
-  static const _ramadan = EventDef('ramadan', 'Festival Event', 'RAMADAN MUBARAK', 'Blessed month of Ramadan', Icons.nightlight_round, 'gold', ['Activities', 'Tasks', 'Rewards'], 'A Ramadan celebration space with its own golden lantern gift, activities and rewards for the community.', 'Worldwide Top Ranking');
-  static const _newYear = EventDef('new_year', 'Festival Event', 'HAPPY NEW YEAR', 'Celebrate the new year together', Icons.celebration, 'gold', ['Activities', 'Tasks', 'Rewards'], 'A New Year celebration space with its own golden fireworks gift, activities and rewards for the community.', 'Worldwide Top Ranking');
-
   @override
   void dispose() {
     _broadcastCtrl.dispose();
@@ -64,8 +55,8 @@ class _EventsContentState extends State<EventsContent> {
   Widget build(BuildContext context) {
     final officialBanners = _officialKeys.map(_byKey).toList();
     final roomBanners = _roomKeys.map(_byKey).toList();
-    final festivals = [_ramadan, _byKey('eid'), _byKey('christmas'), _byKey('diwali'), _newYear, _byKey('world_festivals')];
-    final shownKeys = {..._officialKeys, ..._roomKeys, ..._festivalKeys};
+    final festivals = [_byKey('ramadan'), _byKey('eid'), _byKey('christmas'), _byKey('diwali'), _byKey('new_year'), _byKey('world_festivals')];
+    final shownKeys = {..._officialKeys, ..._roomKeys, ..._festivalKeys,'ramadan','new_year','hall','chest','spin'};
     final moreEvents = eventCatalog.where((e) => !shownKeys.contains(e.key)).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
       // Broadcast card (v2.0.0 client LEFT ref): white, thick golden
@@ -100,9 +91,9 @@ class _EventsContentState extends State<EventsContent> {
         const SizedBox(height: 10),
         // First 3 banners: generated art with own titles overlaid in code.
         ...[
-          ('assets/generated/banner_stars.webp', 'Hall of Stars', 'Top stars of the week', 'lucky_star'),
-          ('assets/generated/banner_chest.webp', 'Treasure Chest Week', 'Open chests, win coins', 'global_star'),
-          ('assets/generated/banner_spin.webp', 'Lucky Spin', 'Spin and win rewards', 'weekly_star'),
+          ('assets/generated/banner_stars.webp', 'Hall of Stars', 'Top stars of the week', 'hall'),
+          ('assets/generated/banner_chest.webp', 'Treasure Chest Week', 'Treasure gifts', 'chest'),
+          ('assets/generated/banner_spin.webp', 'Lucky Spin', 'Lucky gifts', 'spin'),
         ].map((b) => InkWell(
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(event: _byKey(b.$4)))),
               child: Container(
@@ -163,42 +154,17 @@ class _EventsContentState extends State<EventsContent> {
           boxShadow: [BoxShadow(color: AppColors.goldBorder.withValues(alpha: 0.18), blurRadius: 8, offset: const Offset(0, 3))],
         ),
         child: Row(children: [
-          AssetIcon(asset: asset, size: 52, fallback: fallback),
+          AssetIcon(asset: asset, size: MediaQuery.sizeOf(context).width<360?30:40, fallback: fallback),
           const SizedBox(width: 8),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
             Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.black), overflow: TextOverflow.ellipsis),
             Text(sub, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textDark, fontSize: 11.5, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
           ])),
-          const AssetIcon(asset: 'assets/generated/icon_chevron_gold.webp', size: 28, fallback: Icons.chevron_right),
+          if(MediaQuery.sizeOf(context).width>420)const AssetIcon(asset: 'assets/generated/icon_chevron_gold.webp', size: 28, fallback: Icons.chevron_right),
         ]),
       ),
     );
   }
-
-  /// Big golden 3D icon per event key (v2.0.0 client LEFT ref).
-  String _eventIconAsset(String key) => switch (key) {
-        'lucky_star' => 'assets/generated/lucky_star_big.webp',
-        'customized_gift_battle' => 'assets/generated/icon_gift_battle.webp',
-        'royal_glory' => 'assets/generated/icon_crown_red.webp',
-        'weekly_star' => 'assets/generated/icon_star_laurel.webp',
-        'global_star' => 'assets/generated/icon_star_laurel.webp',
-        'room_party' => 'assets/generated/icon_house_people.webp',
-        'room_star' => 'assets/generated/icon_trophy.webp',
-        'room_activities' => 'assets/generated/icon_house_people.webp',
-        'weekly_cp' => 'assets/generated/icon_heart_gold.webp',
-        'recharge_activity' => 'assets/generated/icon_people_coins.webp',
-        'pk_battle' => 'assets/generated/icon_trophy.webp',
-        'premium_id' => 'assets/generated/icon_crown_gold2.webp',
-        'game_winner' => 'assets/generated/icon_trophy.webp',
-        // v2.1.0: festival cards carry that festival's OWN gift art.
-        'ramadan' => 'assets/generated/event_gift_ramadan.webp',
-        'new_year' => 'assets/generated/icon_event_newyear.webp',
-        'eid' => 'assets/generated/icon_event_eid.webp',
-        'christmas' => 'assets/generated/icon_event_christmas.webp',
-        'diwali' => 'assets/generated/event_gift_diwali.webp',
-        'world_festivals' => 'assets/generated/event_gift_world.webp',
-        _ => 'assets/generated/icon_crown_gold2.webp',
-      };
 
   /// Event banner (v2.0.0 client LEFT ref): white, thick golden
   /// border, big golden icon left, small tag, BOLD BLACK uppercase
@@ -211,7 +177,7 @@ class _EventsContentState extends State<EventsContent> {
       child: Row(children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(14),
-          child: AssetIcon(asset: _eventIconAsset(e.key), size: 66, fallback: e.icon),
+          child: AssetIcon(asset: eventArt(e.key), size: 66, fallback: e.icon),
         ),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -246,7 +212,7 @@ class _EventsContentState extends State<EventsContent> {
             decoration: const InputDecoration(hintText: 'Write a global broadcast message...'),
             onChanged: (_) => setSheet(() {}),
           ),
-          const Text('Cost: 500 coins per broadcast · max 240 characters', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+          const Text('Broadcast service pending. No coins will be deducted.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerRight,
@@ -257,14 +223,7 @@ class _EventsContentState extends State<EventsContent> {
                 return;
               }
               Navigator.pop(ctx);
-              final st = context.read<AppState>();
-              final err = st.spendCoins(500, 'Global Broadcast');
-              if (err != null) {
-                showToast(context, err);
-                return;
-              }
-              st.notifications.insert(0, AppNotification('n${DateTime.now().millisecondsSinceEpoch}', 'Global Broadcast', text, DateTime.now()));
-              showToast(context, 'Broadcast sent to all users');
+              showToast(context,'Broadcast unavailable. No message sent.');
             }),
           ),
         ]),

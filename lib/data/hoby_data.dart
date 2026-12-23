@@ -93,9 +93,6 @@ class HobyData {
   static const Map<String, List<String>> giftCategories = {
     'Gift': ['lion_crown', 'golden_apple', 'gem_scepter', 'crown_gold', 'lion_king', 'bb_gun', 'anubis', 'birthday'],
     'Activity': ['cyber_car', 'knight', 'sky_city', 'gift_box', 'diamond_gift', 'winter_tree', 'workshop', 'flame_feast'],
-    // v2.1.0 (Lucky Star event): the event gifts live in the room
-    // gift panel — 'lucky_star' (100 coins) first in Lucky, and
-    // 'golden_microphone' (1000 coins) + 'lucky_star' in Custom.
     'Lucky': ['lucky_star', 'orange_juice', 'coconut', 'popsicle', 'swim_ring', 'mask', 'ice_sword', 'ice_totem', 'ice_wand'],
     'Relationship': ['cp_ring', 'spring', 'magic', 'moon', 'rose_vow', 'flower_sea'],
     'BlindBox': [],
@@ -135,12 +132,12 @@ class HobyData {
     // Seller, Asia Official, PK Manager, top users. The salary sheet
     // must never be in this carousel.
     PopularBanner('assets/generated/banner_logo_wide.webp', 'Apni Duniya', 'Live Chat & Voice Room', 'logo', '', false),
-    PopularBanner('assets/generated/banner_mehwish_coins.webp', 'Mehwish — Coin Seller', 'Coin packages · 1 USD = 280 PKR', 'coins', '', false),
+    PopularBanner('assets/generated/banner_mehwish_coins.webp', 'MEHWISH — Coin Seller', 'Coin packages · 1 USD = 280 PKR', 'coins', '', false),
     PopularBanner('assets/generated/banner_asia.webp', 'Asia Faisal', 'Asia Official · Play · Earn · Grow', 'asia', '', false),
     PopularBanner('assets/generated/banner_ali_pk.webp', 'Mr. Ali — PK Manager', 'Apni Duniya Live Chat & Voice Room', 'pk', '', false),
     PopularBanner('assets/generated/banner_join_team.webp', 'Join Our Team', 'Manager, SA, Admin · Contact: Apni Duniya Official', 'join', '', true),
     PopularBanner('assets/generated/banner_stars.webp', 'Lucky Star', 'Your lucky moment starts here', 'event', 'lucky_star', true),
-    PopularBanner('assets/generated/banner_chest.webp', 'Treasure Chest Week', 'Open chests, win coins', 'event', '', true),
+    PopularBanner('assets/generated/banner_chest.webp', 'Treasure Chest Week', 'Treasure gifts', 'event', 'chest', true),
     PopularBanner('assets/generated/banner_toppers.webp', 'Top 1 · 2 · 3', 'This week’s top rooms', 'toppers', '', true),
   ];
 
@@ -154,7 +151,7 @@ class HobyData {
   /// bonfire scene — the music2 stage read as a near-duplicate of the
   /// framed music scene on screen, so it stays only as a pool spare.
   static const Map<String, String> _roomCovers = {
-    '2001001': 'assets/generated/cover_music_framed.webp', // Mahwish's Room
+    '2001001': 'assets/generated/cover_music_framed.webp', // MEHWISH's Room
     '2001002': 'assets/generated/cover_chat_framed.webp', // Evening Hangout
     '2001003': 'assets/generated/cover_gaming.webp', // Gaming Lounge
     '2001004': 'assets/generated/cover_bonfire.webp', // Music & Fun

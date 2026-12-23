@@ -243,27 +243,32 @@ const eventCatalog = <EventDef>[
   EventDef('global_star', 'Worldwide Ranking', 'GLOBAL STAR', 'Shine on the world stage', Icons.emoji_events, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'Global Star celebrates the highest-ranked users across the community. A live global ranking shows profile photos, positions and scores.', 'Worldwide Top Ranking'),
   EventDef('weekly_cp', 'Couple Champions', 'WEEKLY CP', 'Two hearts - One winning team', Icons.favorite, 'pink', ['Ranking', 'Tasks', 'Rewards'], 'Weekly CP celebrates two-person couples. The leaderboard shows both partners together.', 'Couple Champions Ranking'),
   EventDef('recharge_activity', 'Top Supporters', 'RECHARGE ACTIVITY', 'Top recharge leaderboard', Icons.monetization_on, 'gold', ['Ranking', 'My Recharge', 'Rewards'], 'A leaderboard for top recharge activity, with user photos, ranks and totals.', 'Top Recharge Ranking'),
-  EventDef('pk_battle', 'Battle Arena', 'PK BATTLE', 'Fight for the PK King title', Icons.sports_martial_arts, 'battle', ['Ranking', 'Battle Tasks', 'Rewards'], 'PK Battle ranks players by battle performance. The top performer receives the PK King title.', 'PK King Ranking'),
-  EventDef('premium_id', 'Exclusive Membership', 'PREMIUM ID', 'Discover premium privileges', Icons.workspace_premium, 'royal', ['Privileges', 'Tasks', 'Rewards'], 'A showcase for premium membership, benefits and featured premium profiles.', 'Premium Privileges'),
+  EventDef('pk_battle', 'Battle Arena', 'PK BATTLE', 'Fight for the PK King title', Icons.sports_martial_arts, 'battle', ['Ranking', 'Tasks', 'Rewards'], 'PK Battle ranks players by battle performance. The top performer receives the PK King title.', 'PK King Ranking'),
+  EventDef('premium_id', 'Exclusive Membership', 'PREMIUM ID', 'Discover premium privileges', Icons.workspace_premium, 'royal', ['Ranking', 'Tasks', 'Rewards'], 'A showcase for premium membership, benefits and featured premium profiles.', 'Premium Privileges'),
   EventDef('lucky_star', 'Shining Winner', 'LUCKY STAR', 'Your lucky moment starts here', Icons.star, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'A weekly lucky winner feature with a clean golden star design.', 'Lucky Star Ranking'),
-  EventDef('weekly_star', 'Weekly Champions', 'WEEKLY STAR', 'Top stars of the week', Icons.auto_awesome, 'gold', ['This week', 'Last week', 'Rewards'], "A weekly ranking for the community's most popular stars.", 'Weekly Star Ranking'),
+  EventDef('weekly_star', 'Weekly Champions', 'WEEKLY STAR', 'Top stars of the week', Icons.auto_awesome, 'gold', ['Ranking', 'Tasks', 'Rewards'], "A weekly ranking for the community's most popular stars.", 'Weekly Star Ranking'),
   EventDef('game_winner', 'Gaming Competition', 'GAME WINNER', 'Play smart - Win the match', Icons.sports_esports, 'battle', ['Ranking', 'Tasks', 'Rewards'], "Players compete in games. The winner's profile, score and winning position are displayed.", 'Worldwide Top Ranking'),
-  EventDef('eid', 'Festival Event', 'EID CELEBRATION', 'Celebrate together', Icons.nightlight_round, 'pink', ['Activities', 'Tasks', 'Rewards'], 'A festival space for Eid celebrations, with artwork selected for the relevant country and occasion.', 'Worldwide Top Ranking'),
-  EventDef('christmas', 'Festival Event', 'CHRISTMAS', 'Celebrate the festive season', Icons.card_giftcard, 'gold', ['Activities', 'Tasks', 'Rewards'], 'A Christmas celebration with seasonal artwork and community activities.', 'Worldwide Top Ranking'),
-  EventDef('diwali', 'Festival Event', 'DIWALI', 'Festival of Lights', Icons.lightbulb, 'gold', ['Activities', 'Tasks', 'Rewards'], 'A Festival of Lights celebration with suitable festive artwork.', 'Worldwide Top Ranking'),
-  EventDef('world_festivals', 'Festival Events', 'WORLD FESTIVALS', 'Celebrations around the world', Icons.celebration, 'pink', ['Activities', 'Calendar', 'Rewards'], 'A flexible festival collection for different countries and communities.', 'Worldwide Top Ranking'),
-  EventDef('room_activities', 'Community Rooms', 'ROOM ACTIVITIES', 'Explore room events', Icons.mic, 'battle', ['Activities', 'Ranking', 'Rewards'], 'Community room events and activities.', 'Worldwide Top Ranking'),
+  EventDef('eid', 'Festival Event', 'EID CELEBRATION', 'Celebrate together', Icons.nightlight_round, 'pink', ['Ranking', 'Tasks', 'Rewards'], 'A festival space for Eid celebrations, with artwork selected for the relevant country and occasion.', 'Worldwide Top Ranking'),
+  EventDef('christmas', 'Festival Event', 'CHRISTMAS', 'Celebrate the festive season', Icons.card_giftcard, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'A Christmas celebration with seasonal artwork and community activities.', 'Worldwide Top Ranking'),
+  EventDef('diwali', 'Festival Event', 'DIWALI', 'Festival of Lights', Icons.lightbulb, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'A Festival of Lights celebration with suitable festive artwork.', 'Worldwide Top Ranking'),
+  EventDef('world_festivals', 'Festival Events', 'WORLD FESTIVALS', 'Celebrations around the world', Icons.celebration, 'pink', ['Ranking', 'Tasks', 'Rewards'], 'A flexible festival collection for different countries and communities.', 'Worldwide Top Ranking'),
+  EventDef('room_activities', 'Community Rooms', 'ROOM ACTIVITIES', 'Explore room events', Icons.mic, 'battle', ['Ranking', 'Tasks', 'Rewards'], 'Community room events and activities.', 'Worldwide Top Ranking'),
   // v1.8.0 — banners from the client's HTML demo (no prices/dates: the
   // client supplied titles only).
   EventDef('customized_gift_battle', 'Gift Competition', 'CUSTOMIZED GIFT BATTLE', 'Battle with custom gifts', Icons.emoji_events, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'Customized Gift Battle is a gift competition between rooms. Send custom gifts to climb the ranking.', 'Gift Battle Ranking'),
   EventDef('royal_glory', 'Honor & Glory', 'ROYAL GLORY', 'Honor and glory leaderboard', Icons.auto_awesome, 'royal', ['Ranking', 'Tasks', 'Rewards'], 'Royal Glory celebrates honor and glory — the most prestigious ranking in the community.', 'Royal Glory Ranking'),
-  EventDef('room_party', 'Live Room Event', 'ROOM PARTY', 'Join the room party', Icons.celebration, 'pink', ['Activities', 'Ranking', 'Rewards'], 'Room Party brings live room activities, music and games to the whole community.', 'Room Party Ranking'),
+  EventDef('room_party', 'Live Room Event', 'ROOM PARTY', 'Join the room party', Icons.celebration, 'pink', ['Ranking', 'Tasks', 'Rewards'], 'Room Party brings live room activities, music and games to the whole community.', 'Room Party Ranking'),
   EventDef('room_star', 'Featured Rooms', 'ROOM STAR', 'Featured room stars', Icons.star, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'Room Star features the most popular rooms and their hosts.', 'Room Star Ranking'),
+EventDef('ramadan', 'Festival Event', 'RAMADAN MUBARAK', 'Blessed month of Ramadan', Icons.nightlight_round, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'A Ramadan celebration space with its own golden lantern gift, activities and rewards for the community.', 'Worldwide Top Ranking'),
+EventDef('new_year', 'Festival Event', 'HAPPY NEW YEAR', 'Celebrate the new year together', Icons.celebration, 'gold', ['Ranking', 'Tasks', 'Rewards'], 'A New Year celebration space with its own golden fireworks gift, activities and rewards for the community.', 'Worldwide Top Ranking'),
+EventDef('hall','Featured Events','Hall of Stars','Top stars of the week', Icons.star,'gold',['Ranking','Tasks','Rewards'],'','Hall of Stars'),
+EventDef('chest','Featured Events','Treasure Chest Week','Treasure gifts', Icons.star,'gold',['Ranking','Tasks','Rewards'],'','Treasure Chest Week'),
+EventDef('spin','Featured Events','Lucky Spin','Lucky gifts', Icons.star,'gold',['Ranking','Tasks','Rewards'],'','Lucky Spin'),
 ];
 
 /// Shared event ranking sample (demo §4.2.1 — same list on every event).
 const eventRanking = <(String, String)>[
-  ('Sherish', '999.9K'), ('Mehwish', '865.4K'), ('Ayesha', '742.8K'),
+  ('Sherish', '999.9K'), ('MEHWISH', '865.4K'), ('Ayesha', '742.8K'),
   ('Noor', '628.5K'), ('Zara', '517.2K'), ('Hania', '408.6K'), ('Mina', '326.1K'),
 ];
 

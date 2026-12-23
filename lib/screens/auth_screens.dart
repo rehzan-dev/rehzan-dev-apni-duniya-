@@ -1,3 +1,4 @@
+import 'events_screen.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -132,7 +133,8 @@ class SignInScreen extends StatelessWidget {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 22),
+                        TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const EventsScreen())),child:const Text('Browse events')),
+                        const SizedBox(height: 12),
                         const Text(
                           'By continuing, you agree to our Terms of Service and Privacy Policy. This app is for users aged 18+.',
                           textAlign: TextAlign.center,
@@ -266,7 +268,7 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Select your country and enter your mobile number. We will send an OTP code by SMS.',
+              'Select your country and enter your mobile number. SMS verification is currently unavailable.',
               style: TextStyle(color: AppColors.textMuted),
             ),
             const SizedBox(height: 18),
@@ -323,15 +325,7 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
                     showToast(context, 'Please enter a valid mobile number');
                     return;
                   }
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => OtpScreen(
-                        country: _country,
-                        number: _number.text.trim(),
-                      ),
-                    ),
-                  );
+                  showToast(context, 'SMS verification pending. No code sent.');
                 },
               ),
             ),
@@ -437,190 +431,12 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
   }
 }
 
-/// OTP verification (Structure A5). In production the code is verified by
-/// the SMS provider on the backend; the flow, timer and rules are real.
-class OtpScreen extends StatefulWidget {
-  final Country country;
-  final String number;
-  const OtpScreen({super.key, required this.country, required this.number});
-  @override
-  State<OtpScreen> createState() => _OtpScreenState();
+class OtpScreen extends StatelessWidget {
+ final Country country;
+ final String number;
+ const OtpScreen({super.key,required this.country,required this.number});
+ @override Widget build(BuildContext context)=>const GradientScaffold(title:'Verification Code',body:Center(child:Text('SMS verification pending. No code sent.')));
 }
-
-class _OtpScreenState extends State<OtpScreen> {
-  final List<TextEditingController> _boxes = List.generate(
-    6,
-    (_) => TextEditingController(),
-  );
-  final List<FocusNode> _focus = List.generate(6, (_) => FocusNode());
-  int _seconds = 60;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _startTimer();
-  }
-
-  void _startTimer() {
-    _seconds = 60;
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (_seconds <= 0) {
-        t.cancel();
-      } else {
-        setState(() => _seconds--);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    for (final b in _boxes) {
-      b.dispose();
-    }
-    for (final f in _focus) {
-      f.dispose();
-    }
-    super.dispose();
-  }
-
-  String get _code => _boxes.map((b) => b.text).join();
-
-  /// Number as displayed with the country dial code: digits only, with a
-  /// leading 0 stripped (e.g. "+92 03001234567" becomes "+92 3001234567").
-  String get _displayNumber => widget.number
-      .replaceAll(RegExp(r'\D'), '')
-      .replaceFirst(RegExp(r'^0+'), '');
-
-  @override
-  Widget build(BuildContext context) {
-    return GradientScaffold(
-      title: 'Verification Code',
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Enter the 6-digit code sent to ${widget.country.dial} $_displayNumber',
-              style: const TextStyle(color: AppColors.textMuted),
-            ),
-            const SizedBox(height: 20),
-            // v1.9.0 — digits fully clear: flexible boxes, zero content
-            // padding (the theme's 16px padding clipped the digit),
-            // focus moves forward/back, paste fills all boxes.
-            Row(
-              children: List.generate(6, (i) {
-                return Expanded(
-                  child: Container(
-                    margin: EdgeInsets.only(right: i < 5 ? 8 : 0),
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.gold, width: 1.6),
-                    ),
-                    child: TextField(
-                      controller: _boxes[i],
-                      focusNode: _focus[i],
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      maxLength: 6,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.textDark,
-                      ),
-                      decoration: const InputDecoration(
-                        counterText: '',
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 14),
-                        isDense: true,
-                      ),
-                      onChanged: (v) {
-                        final digits = v.replaceAll(RegExp(r'\D'), '');
-                        if (digits.length > 1) {
-                          // Paste / autofill: spread across the boxes.
-                          for (var j = 0; j < 6; j++) {
-                            _boxes[j].text = j < digits.length ? digits[j] : '';
-                          }
-                          final next = digits.length >= 6 ? 5 : digits.length;
-                          _focus[next].requestFocus();
-                          setState(() {});
-                          return;
-                        }
-                        _boxes[i].text = digits;
-                        _boxes[i].selection = TextSelection.collapsed(
-                          offset: digits.length,
-                        );
-                        if (digits.isNotEmpty && i < 5) {
-                          _focus[i + 1].requestFocus();
-                        }
-                        if (digits.isEmpty && i > 0) {
-                          _focus[i - 1].requestFocus();
-                        }
-                        setState(() {});
-                      },
-                    ),
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 18),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                const Text(
-                  'Did not receive the code? ',
-                  style: TextStyle(color: AppColors.textMuted),
-                ),
-                TextButton(
-                  onPressed: _seconds == 0
-                      ? () {
-                          _startTimer();
-                          showToast(context, 'A new code has been sent');
-                        }
-                      : null,
-                  child: Text(
-                    _seconds == 0 ? 'Resend Code' : 'Resend in ${_seconds}s',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: GoldButton(
-                label: 'Verify & Continue',
-                onPressed: () async {
-                  if (_code.length < 6) {
-                    showToast(
-                      context,
-                      'Please enter the complete 6-digit code',
-                    );
-                    return;
-                  }
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ProfileSetupScreen(country: widget.country),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// First-time profile setup (Structure A6).
 class ProfileSetupScreen extends StatefulWidget {
   final Country country;

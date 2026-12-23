@@ -14,14 +14,14 @@ class AdminState extends ChangeNotifier {
   final List<Map<String, dynamic>> withdrawals = [
     {'id': 'W-1001', 'name': 'Ayesha Noor', 'amount': 45000, 'method': 'JazzCash', 'status': 'Pending'},
     {'id': 'W-1002', 'name': 'Hamza Khan', 'amount': 28500, 'method': 'EasyPaisa', 'status': 'Pending'},
-    {'id': 'W-1003', 'name': 'Mahwish Agency', 'amount': 120000, 'method': 'Bank Transfer', 'status': 'Approved'},
+    {'id': 'W-1003', 'name': 'MEHWISH Agency', 'amount': 120000, 'method': 'Bank Transfer', 'status': 'Approved'},
   ];
   final List<Map<String, String>> reports = [
     {'id': 'R-501', 'against': 'Usman Shah', 'reason': 'Abusive language in room', 'status': 'Open'},
     {'id': 'R-502', 'against': 'Room 2001003', 'reason': 'Spam / advertising', 'status': 'Open'},
   ];
   final List<String> broadcasts = [];
-  final Agency agency = Agency(id: 'AG-501', name: 'Mahwish Agency', owner: Seed.topUsers().first, monthlyTarget: 500000, hosts: [
+  final Agency agency = Agency(id: 'AG-501', name: 'MEHWISH Agency', owner: Seed.topUsers().first, monthlyTarget: 500000, hosts: [
     HostRecord(Seed.topUsers()[0], hoursLive: 132, giftsReceived: 286500, targetGoal: 300000, salaryCoins: 171900),
     HostRecord(Seed.topUsers()[4], hoursLive: 98, giftsReceived: 174900, targetGoal: 200000, salaryCoins: 104940),
   ]);

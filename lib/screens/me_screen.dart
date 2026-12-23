@@ -166,8 +166,7 @@ class MeScreen extends StatelessWidget {
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _stat('Followings', '${me.following}'),
             _stat('Follower', '${me.followers}'),
-            // Visitor count is a demo value (3, badge 2) — to confirm.
-            _statWithBadge('Visitor', '3', '2'),
+            _stat('Visitor', '—'),
             _stat('Gifts', '${state.ledger.where((e) => e.type.name == 'giftSent').length}'),
           ]),
           const SizedBox(height: 10),
@@ -283,21 +282,6 @@ class MeScreen extends StatelessWidget {
         Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
       ]);
 
-  Widget _statWithBadge(String label, String value, String badge) => Stack(
-        clipBehavior: Clip.none,
-        children: [
-          _stat(label, value),
-          Positioned(
-            top: -6, right: -14,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-              child: Text(badge, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-            ),
-          ),
-        ],
-      );
-
   Widget _shortcutImage(BuildContext context, String asset, IconData fallback, String label, VoidCallback onTap) => InkWell(
         onTap: onTap,
         child: Column(children: [
@@ -316,37 +300,9 @@ class MeScreen extends StatelessWidget {
     ]);
   }
 
-  /// Agency join flow — apply to join the demo agency; the request
-  /// goes to the existing Agency screen's owner.
   void _joinAgencyDialog(BuildContext context, AppState state) {
-    final agency = state.myAgency;
-    showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Join an Agency'),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Agencies give you a host salary and weekly room rewards. Pick one to apply to:', style: TextStyle(fontSize: 13.5)),
-        const SizedBox(height: 12),
-        GoldCard(
-          padding: EdgeInsets.zero,
-          child: ListTile(
-            leading: const AssetIcon(asset: 'assets/generated/icon_agency.webp', size: 44, fallback: Icons.groups),
-            title: Text(agency?.name ?? 'Mahwish Agency', style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.textDark)),
-            subtitle: Text('${agency?.hosts.length ?? 3} hosts · Owner: ${agency?.owner.name ?? 'Mahwish'}'),
-          ),
-        ),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        GoldButton(label: 'Apply', onPressed: () async {
-          Navigator.pop(ctx);
-          // Applying joins the agency (Your Agency Room card +
-          // Agency menu follow). Backend approval later.
-          await state.joinAgency(agency?.id ?? 'AG-501', agency?.name ?? 'Mahwish Agency');
-          if (context.mounted) showToast(context, 'Welcome to ${agency?.name ?? 'Mahwish Agency'}!');
-        }),
-      ],
-    ));
-  }
-
+ showToast(context,'Agency registration pending. No application sent.');
+ }
   Widget _menuAsset(BuildContext context, String asset, IconData fallback, String title, String sub, VoidCallback onTap) => ListTile(
         leading: AssetIcon(asset: asset, size: 44, fallback: fallback),
         title: Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: AppColors.textDark)),

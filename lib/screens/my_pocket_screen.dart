@@ -1,3 +1,4 @@
+import '../widgets/regal_motion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
@@ -46,7 +47,7 @@ class MyPocketScreen extends StatelessWidget {
       title: 'My Pocket',
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text(
-            'Free rewards and purchases appear here — frames, entry '
+            'Verified rewards and purchases appear here — frames, entry '
             'effects and room cards you own, with their expiry.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
         const SizedBox(height: 14),
@@ -54,7 +55,7 @@ class MyPocketScreen extends StatelessWidget {
         const SizedBox(height: 8),
         if (active.isEmpty && legacy.isEmpty)
           _emptyCard(
-              'Nothing here yet — win frames in Daily Rewards or buy from the Mall.')
+              'No verified items yet.')
         else ...[
           ...active.map((item) => _ownedItemCard(context, state, item)),
           ...legacy.map((label) => _legacyCard(context, state, label)),
@@ -144,7 +145,7 @@ class MyPocketScreen extends StatelessWidget {
               decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.goldBorder, width: 1.6)),
-              child: Image.asset(asset,
+              child: ArtButton(item.name,asset,kind:item.category,child:Image.asset(asset,
                   width: 54,
                   height: 54,
                   fit: BoxFit.cover,
@@ -152,7 +153,7 @@ class MyPocketScreen extends StatelessWidget {
                       icon: Icons.image,
                       size: 54,
                       gradient: AppColors.goldGradient,
-                      color: AppColors.goldText)),
+                      color: AppColors.goldText))),
             ),
           )
         else

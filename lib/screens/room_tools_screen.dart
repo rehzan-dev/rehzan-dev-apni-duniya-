@@ -40,7 +40,7 @@ class RoomToolsScreen extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: _tool(context, Icons.shield, 'Admin + Settings', AppColors.goldDark, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoomSettingsScreen())))),
           const SizedBox(width: 10),
-          Expanded(child: _tool(context, Icons.diamond, 'Clean Charm', AppColors.skyBlue, () => showToast(context, 'Charm value cleaned'))),
+          Expanded(child: _tool(context, Icons.diamond, 'Clean Charm', AppColors.skyBlue, () => showToast(context, 'Charm changes require verification.'))),
         ]),
         const SizedBox(height: 12),
         const Text('Chat', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -59,7 +59,7 @@ class RoomToolsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.purple.withValues(alpha: 0.12))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _status('Charm value', '1,250'),
+            _status('Charm level', '${state.charmLevel}'),
             _status('Sound', state.roomSoundOn ? 'ON' : 'OFF'),
             _status('Effects', state.roomEffects.values.every((v) => v) ? 'ON' : 'Custom'),
             _status('Chat messages', '${state.roomChat.length}'),

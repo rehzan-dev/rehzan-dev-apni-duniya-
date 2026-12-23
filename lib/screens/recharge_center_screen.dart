@@ -392,14 +392,14 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
       ),
       GoldCard(
         padding: EdgeInsets.zero,
-        onTap: () => _info(context, 'Mehwish Coin Seller',
+        onTap: () => _info(context, 'MEHWISH Coin Seller',
             'Seller profile, contact details and coin availability. Phone: 03007715069.'),
         child: const ListTile(
           leading: AssetIcon(
               asset: 'assets/generated/icon_coins.webp',
               size: 42,
               fallback: Icons.monetization_on),
-          title: Text('Mehwish Coin Seller',
+          title: Text('MEHWISH Coin Seller',
               style: TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text('03007715069 — Official coin seller'),
           trailing:

@@ -108,7 +108,7 @@ class DailyRewardsPopup extends StatelessWidget {
                                   final reward = state.claimDailyReward();
                                   Navigator.pop(context);
                                   showToast(context, reward == null
-                                      ? 'Already claimed today'
+                                      ? 'Reward verification pending. No coins added.'
                                       : reward.isFrame
                                           ? 'Daily reward claimed: ${reward.frameName} — find it in My Pocket'
                                           : 'Daily reward claimed: ${reward.coins} coins');

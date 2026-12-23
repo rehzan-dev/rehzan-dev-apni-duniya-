@@ -243,7 +243,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                         // Mine tab (v1.9.0): Your Agency Room card +
                         // Your Room card + CREATE MY ROOM — three
                         // separate functions (client 2026-12-13).
-                        _agencyRoomCard(context, state),
+                        if(state.agencyRoom!=null)_agencyRoomCard(context, state),
                         const SizedBox(height: 12),
                         _myRoomCard(context, state, myRooms),
                         const SizedBox(height: 12),
@@ -634,6 +634,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   /// v1.8.0: on the ranked (Hot) grid a gold rank corner + crown are
   /// added, matching the client's Popular design.
   Widget _roomGrid(BuildContext context, List<Room> rooms, {bool ranked = false, bool starBadge = false}) {
+    if(rooms.isEmpty){return const Padding(padding:EdgeInsets.all(18),child:Text('No rooms available. Tap + to create your room.',textAlign:TextAlign.center,style:TextStyle(color:AppColors.textDark)));}
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -642,7 +643,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
       itemBuilder: (_, i) {
         final room = rooms[i];
         final state = context.read<AppState>();
-        final seated = [room.owner, ...state.users.where((u) => u.id != room.owner.id).take(3)];
+        final seated = [room.owner, if(state.activeRoom?.id==room.id)...state.seats.map((x)=>x.user).whereType<AppUser>().where((u)=>u.id!=room.owner.id).take(3)];
         return InkWell(
           onTap: () async {
             await state.enterRoom(room);

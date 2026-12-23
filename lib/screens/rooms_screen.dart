@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../state/app_state.dart';
-import '../models/models.dart';
+
 import '../widgets/common.dart';
 import '../data/demo_data.dart';
 import 'voice_room_screen.dart';
@@ -30,7 +30,7 @@ class _ExploreRoom {
 }
 
 const _exploreRooms = <_ExploreRoom>[
-  _ExploreRoom("Mawish's Room", '2001001', 'Pakistan', 'PK', 128, 'HOT ROOM', Icons.local_florist),
+  _ExploreRoom("MEHWISH's Room", '2001001', 'Pakistan', 'PK', 128, 'HOT ROOM', Icons.local_florist),
   _ExploreRoom("Fahad's Lounge", '2001002', 'Pakistan', 'PK', 96, 'HOT ROOM', Icons.star),
   _ExploreRoom("Ali's World", '2001003', 'Pakistan', 'PK', 75, 'TOP ROOM', Icons.diamond),
   _ExploreRoom('Dream World', '2001004', 'Pakistan', 'PK', 22, 'NEW ROOM', Icons.flutter_dash),
@@ -101,7 +101,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
       const SizedBox(height: 14),
       const Text('Top Rooms — Top 3 Popular Rooms', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
       const SizedBox(height: 8),
-      _podium(const [('Mawish', Icons.local_florist), ('Fahad', Icons.star), ('Ali', Icons.diamond)]),
+      _podium(const [('MEHWISH', Icons.local_florist), ('Fahad', Icons.star), ('Ali', Icons.diamond)]),
       const SizedBox(height: 12),
       _ticker('WEEKLY STAR   •   GLOBAL STAR   •   PK BATTLE   •   WEEKLY CP   •   LUCKY STAR', AppColors.blueGradient),
       const SizedBox(height: 14),
@@ -185,7 +185,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
           ),
           const SizedBox(height: 4),
           GoldButton(label: 'Join', compact: true, onPressed: () async {
-            final room = Room(id: r.id, name: r.name, owner: state.users[r.online % state.users.length], category: 'Chat', countryName: r.country, online: r.online, seatCount: 20);
+            final room=state.allRooms.where((x)=>x.id==r.id).firstOrNull; if(room==null){showToast(context,'Room unavailable.');return;}
             await state.enterRoom(room);
             if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
           }),
@@ -205,7 +205,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
       const SizedBox(height: 8),
       InkWell(
         onTap: () async {
-          final mine = state.allRooms.where((r) => r.owner.id == me.id).firstOrNull ?? state.allRooms.first;
+          final mine = state.allRooms.where((r) => r.owner.id == me.id).firstOrNull; if(mine==null){showToast(context,'Create your room first.');return;}
           await state.enterRoom(mine);
           if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceRoomScreen()));
         },
@@ -280,7 +280,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
                 title: Text(p.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text('ID: ${p.$2} · Mutual follow'),
                 trailing: GoldButton(label: 'Message', compact: true, onPressed: () {
-                  final peer = state.users.where((u) => u.name == p.$1).firstOrNull ?? state.users.first;
+                  final peer = state.users.where((u) => u.name == p.$1).firstOrNull; if(peer==null){showToast(context,'User unavailable.');return;}
                   Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peer: peer)));
                 }),
               ),

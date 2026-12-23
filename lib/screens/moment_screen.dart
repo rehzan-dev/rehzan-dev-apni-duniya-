@@ -79,11 +79,7 @@ void showMomentGiftSheet(
                 children: Seed.gifts
                     .map(
                       (g) => ListTile(
-                        leading: GlossyIcon(
-                          icon: giftIcon(g),
-                          size: 40,
-                          gradient: giftGradient(g),
-                        ),
+                        leading: ClipRRect(borderRadius:BorderRadius.circular(9),child:Image.asset(g.imageAsset!,width:40,height:40)),
                         title: Text(
                           g.name,
                           style: const TextStyle(fontWeight: FontWeight.w700),
@@ -446,65 +442,12 @@ class MomentFeed extends StatefulWidget {
 class _MomentFeedState extends State<MomentFeed> {
   _MomentFilter _filter = _MomentFilter.recommend;
 
-  /// Extra demo posts shown BELOW the user's own moments. Authors come
-  /// from [Seed.topUsers]; the list is built once so like state survives
-  /// rebuilds. (Kept local to this file — seed.dart is not modified.)
-  late final List<MomentPost> _demoPosts = _buildDemoPosts();
-
-  static List<MomentPost> _buildDemoPosts() {
-    final users = Seed.topUsers();
-    final now = DateTime.now();
-    return [
-      MomentPost(
-        id: 'demo-m1',
-        author: users[4],
-        text: 'Good morning everyone! Singing live in my room tonight at 9 PM. Come join and request your favourite songs!',
-        likes: 2840,
-        gifts: 96,
-        time: now.subtract(const Duration(minutes: 35)),
-        comments: ['See you tonight!', 'Your voice is amazing'],
-      ),
-      MomentPost(
-        id: 'demo-m2',
-        author: users[5],
-        text: 'PUBG squad night was wild! We won three matches in a row. Who is joining the next game?',
-        likes: 1520,
-        gifts: 41,
-        time: now.subtract(const Duration(hours: 3)),
-        comments: ['Count me in!', 'GG!'],
-      ),
-      MomentPost(
-        id: 'demo-m3',
-        author: users[6],
-        text: 'New poetry night in the Love & Poetry room every Friday. Bring your favourite verses and a cup of chai.',
-        likes: 968,
-        gifts: 23,
-        time: now.subtract(const Duration(hours: 8)),
-      ),
-      MomentPost(
-        id: 'demo-m4',
-        author: users[7],
-        text: 'Just reached level 8! Thank you to everyone who sent gifts and supported me this week.',
-        likes: 640,
-        gifts: 57,
-        time: now.subtract(const Duration(hours: 20)),
-        comments: ['Congratulations!', 'Well deserved'],
-      ),
-    ];
-  }
-
-  /// All posts (client point 8): state posts first — own newest
-  /// post is at the very top (AppState inserts own posts at index 0
-  /// and restores them above seed posts) — then the demo posts.
-  /// The UI never re-sorts seed/demo posts above the user's own.
-  /// "Recommend" shows everything; "Following" shows hosts plus
-  /// your own posts; "Nearby" shows your country plus your own.
   List<MomentPost> _visiblePosts(AppState state) {
-    final all = [...state.momentPosts, ..._demoPosts];
+    final all = [...state.momentPosts];
     final meId = state.currentUser?.id;
     bool isOwn(MomentPost p) => meId != null && p.authorId == meId;
     if (_filter == _MomentFilter.following) {
-      return all.where((p) => isOwn(p) || p.author.isHost).toList();
+      return all.where((p) => isOwn(p) || state.isFollowing(p.author.id)).toList();
     }
     if (_filter == _MomentFilter.nearby) {
       final me = state.currentUser;

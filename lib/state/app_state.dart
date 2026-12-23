@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
-import '../data/seed.dart';
+
 import '../data/hoby_data.dart';
 import '../data/levels.dart';
 import '../services/voice_service.dart';
@@ -39,9 +39,9 @@ class AppState extends ChangeNotifier {
   final List<LedgerEntry> ledger = [];
 
   // Catalog
-  final List<AppUser> users = Seed.topUsers();
+  final List<AppUser> users = [];
   final List<Room> allRooms = [];
-  final List<AppEvent> events = Seed.events();
+  final List<AppEvent> events = [];
   final List<AppNotification> notifications = [];
   final List<Conversation> conversations = [];
   final Map<String, List<DirectMessage>> threads = {};
@@ -60,65 +60,16 @@ class AppState extends ChangeNotifier {
 
   // ---- PK Manager (client request, 2026-12-08; KolaParty operator page) ----
   // The Manager page is visible ONLY to a user with PK Manager access.
-  // DEMO ONLY: there are no real manager accounts yet, so a switch in
-  // Settings ("Demo: PK Manager access") turns this on for testing.
-  // Real accounts must control this flag once the backend exists.
   bool isPkManager = false;
-
-  /// Agencies the manager oversees (demo: the single seeded agency).
-  List<Agency> get managerAgencies => myAgency == null ? <Agency>[] : <Agency>[myAgency!];
-
-  Future<void> setPkManager(bool v) async {
-    isPkManager = v;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('pk_manager', v);
-    notifyListeners();
-  }
-
-  // ---- Coin Seller role (v1.9.0, client 2026-12-14) ----
-  // The Manager / Coin Seller / Agency options show ONLY to users who
-  // achieve the role / are officially permitted — never to ordinary
-  // users. Until the backend assigns roles, Settings Demo switches
-  // simulate the official permission (same pattern as PK Manager).
   bool isCoinSeller = false;
-
-  Future<void> setCoinSeller(bool v) async {
-    isCoinSeller = v;
-    if (currentUser != null) currentUser!.isCoinSeller = v;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('coin_seller', v);
-    notifyListeners();
-  }
-
+  List<Agency> get managerAgencies => myAgency == null ? <Agency>[] : <Agency>[myAgency!];
   /// Agency option visibility: agency owners and joined hosts only.
   bool get canSeeAgency =>
       currentUser != null && (currentUser!.isAgencyOwner || joinedAgencyId != null);
 
   // ---- Joined agency (v1.9.0 Your Agency Room) ----
-  // Demo: the signed-in host persona has joined Mahwish Agency, so the
-  // Your Agency Room card has a real destination. Joining another
-  // agency (Me → Join Agency → Apply) updates this and persists.
-  String? joinedAgencyId = 'AG-501';
-  String joinedAgencyName = 'Mahwish Agency';
-
-  Future<void> joinAgency(String id, String name) async {
-    // v2.1.0 (client point 29): joining NEVER overwrites the user's
-    // own name or an existing agency name — empty input keeps current.
-    if (id.trim().isEmpty) return;
-    joinedAgencyId = id;
-    if (name.trim().isNotEmpty) joinedAgencyName = name.trim();
-    if (currentUser != null) {
-      currentUser!.agencyId = id;
-      currentUser!.agencyName = name;
-    }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('joined_agency_id', joinedAgencyId!);
-    await prefs.setString('joined_agency_name', joinedAgencyName);
-    addInboxMessage(InboxThread.system, 'Agency joined',
-        'You have joined $joinedAgencyName (Agency ID: $joinedAgencyId).');
-    notifyListeners();
-  }
-
+  String? joinedAgencyId;
+  String joinedAgencyName = '';
   /// The joined agency's room (agency owner's room in the demo data).
   Room? get agencyRoom {
     final agency = myAgency;
@@ -182,41 +133,11 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- Coin Seller dashboard data (v1.9.0) ----
-  // Demo ledger for the seller persona; reference-image numbers are
-  // sample data, so these start from the sample and every transfer /
-  // top-up the seller makes is recorded here for real.
-  int sellerBalance = 100000;
-  int sellerTotalPurchase = 230000;
-  int sellerTotalSell = 130000;
-  int sellerTotalIncome = 19500;
+  int sellerBalance = 0, sellerTotalPurchase = 0, sellerTotalSell = 0, sellerTotalIncome = 0;
   final List<({DateTime time, String userId, int coins})> sellerTransfers = [];
 
-  /// v2.0.0 — reference record rows from the client's Coin Seller
-  /// Dashboard image (sample data until the backend exists).
-  static final List<({DateTime time, String userId, int coins})>
-      sellerSampleTransfers = [
-    (time: DateTime(2026, 6, 29, 14, 25, 36), userId: '6898', coins: 300000),
-    (time: DateTime(2026, 6, 24, 11, 18, 50), userId: '6460', coins: 500010),
-    (time: DateTime(2026, 6, 24, 10, 45, 20), userId: '6460', coins: 1000000),
-    (time: DateTime(2026, 6, 24, 9, 32, 17), userId: '6460', coins: 500000),
-    (time: DateTime(2026, 6, 24, 8, 20, 10), userId: '6460', coins: 500000),
-    (time: DateTime(2026, 6, 23, 16, 15, 22), userId: '6460', coins: 300000),
-    (time: DateTime(2026, 6, 23, 13, 50, 11), userId: '6460', coins: 1000000),
-    (time: DateTime(2026, 6, 23, 12, 30, 5), userId: '6460', coins: 500000),
-    (time: DateTime(2026, 6, 22, 11, 20, 36), userId: '6460', coins: 500000),
-    (time: DateTime(2026, 6, 22, 9, 10, 24), userId: '6460', coins: 300000),
-  ];
-
   String? sellerTransfer(String userId, int amount) {
-    if (userId.trim().isEmpty) return 'Enter the user ID.';
-    if (amount <= 0) return 'Enter a valid coin amount.';
-    if (amount > sellerBalance) return 'Not enough balance.';
-    sellerBalance -= amount;
-    sellerTotalSell += amount;
-    sellerTransfers.insert(0, (time: DateTime.now(), userId: userId.trim(), coins: amount));
-    _persistSeller();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   void sellerTopUp(int amount) {
@@ -231,15 +152,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _persistSeller() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('seller_balance', sellerBalance);
-    await prefs.setInt('seller_purchase', sellerTotalPurchase);
-    await prefs.setInt('seller_sell', sellerTotalSell);
-    await prefs.setInt('seller_income', sellerTotalIncome);
-    await prefs.setStringList('seller_transfers',
-        sellerTransfers.map((t) => '${t.time.toIso8601String()}|${t.userId}|${t.coins}').toList());
-  }
 
   // ---- Manager: banned IDs (blacklist) ----
   final Set<String> _bannedUserIds = {};
@@ -361,44 +273,8 @@ class AppState extends ChangeNotifier {
   // Account deletion (7-day permanent rule — Structure Q4)
   DateTime? deletionRequestedAt;
 
-  AppState() {
-    allRooms.addAll(Seed.rooms(users));
-    _seedSocial();
-    // Room Rewards start from the sample progress below; persisted
-    // values (same week) replace them in restoreSession().
-    _roomRewardSpend.addAll(_roomRewardSampleSpend);
-    _roomRewardWeek = roomRewardWeekKey();
-  }
-
-  void _seedSocial() {
-    // v2.0.0 (client): Apni Duniya Official shows ONLY at the top of
-    // the Message tab — the duplicate Official conversation at the
-    // bottom of the list is removed.
-    conversations.addAll([
-      Conversation(users[1], 'Hey, want to join the room tonight?', DateTime.now().subtract(const Duration(minutes: 2)), 3),
-      Conversation(users[2], 'Sent you a voice message', DateTime.now().subtract(const Duration(minutes: 15)), 1),
-      Conversation(users[3], 'Thanks for the gift!', DateTime.now().subtract(const Duration(hours: 1)), 0),
-    ]);
-    threads[users[1].id] = [DirectMessage(false, 'Assalam o Alaikum!'), DirectMessage(false, 'Hey, want to join the room tonight?')];
-    moments.addAll([
-      MomentPost(id: 'm1', author: users[2], text: 'Just hosted an amazing voice chat session! Thank you to everyone who joined #nightchat #music', likes: 1200, gifts: 124, time: DateTime.now().subtract(const Duration(hours: 2)), comments: ['Amazing session!', 'Loved it']),
-      MomentPost(id: 'm2', author: users[3], text: 'New gaming room is live now! Join me for PUBG chat', likes: 340, gifts: 18, time: DateTime.now().subtract(const Duration(hours: 5))),
-    ]);
-    // v2.1.0 — fake seeded notifications removed (no invented recharge
-    // bonus). Real messages live in inboxMessages; only the generic
-    // welcome remains here for the legacy notifications screen.
-    notifications.addAll([
-      AppNotification('n3', 'Welcome to Apni Duniya', 'Complete your profile and join your first voice room.', DateTime.now().subtract(const Duration(days: 1)), read: true),
-    ]);
-    // Demo agency for the signed-in host persona (data visibility rules in Agency Center)
-    final owner = users[0];
-    myAgency = Agency(id: 'AG-501', name: 'Mahwish Agency', owner: owner, monthlyTarget: 60000000, hosts: [
-      HostRecord(users[0], hoursLive: 132, giftsReceived: 24000000, targetGoal: 20000000, salaryCoins: 4800000),
-      HostRecord(users[4], hoursLive: 98, giftsReceived: 15000000, targetGoal: 20000000, salaryCoins: 3000000),
-      HostRecord(users[6], hoursLive: 76, giftsReceived: 8600000, targetGoal: 20000000, salaryCoins: 1720000),
-    ]);
-  }
-
+  AppState() { _roomRewardWeek = roomRewardWeekKey(); }
+  static const pending = 'Verification service pending. No transaction was made.';
   int get unreadNotifications => notifications.where((n) => !n.read).length;
   int get unreadMessages => conversations.fold(0, (s, c) => s + c.unread);
 
@@ -513,13 +389,6 @@ class AppState extends ChangeNotifier {
 
   /// Receive the Lucky Star headdress (7 days, lands in My Pocket).
   /// Idempotent: a second tap grants nothing again.
-  void receiveHeaddress() {
-    if (headdressReceived) return;
-    headdressReceived = true;
-    grantPocketItem(name: 'Lucky Star Headdress', category: 'Entry Effect', days: 7);
-    _persistFoundation();
-    notifyListeners();
-  }
 
   /// Claim a Lucky Star task reward ONLY when the real counter has
   /// actually reached the threshold. Returns false when incomplete
@@ -528,23 +397,7 @@ class AppState extends ChangeNotifier {
   /// 'mic1000' 1000 Golden Microphone gifts -> frame item (7 days)
   /// 'reward10' 10 reward-box wins -> room card item (7 days)
   bool claimEventTask(String taskId) {
-    if (claimedEventTasks.contains(taskId)) return false;
-    final (complete, itemName, category, label) = switch (taskId) {
-      'lucky500' => (luckyStarGiftsSent >= 500, 'Lucky Star Entry', 'Entry', 'Send Lucky Star 500'),
-      'mic1000' => (goldenMicGiftsSent >= 1000, 'Golden Microphone Frame', 'Frame', 'Send Golden Microphone 1000'),
-      'reward10' => (rewardBoxWins >= 10, 'Lucky Star Room Card', 'Room Card', 'Get reward 10 times'),
-      _ => (false, '', '', ''),
-    };
-    if (!complete) return false;
-    claimedEventTasks.add(taskId);
-    grantPocketItem(name: itemName, category: category, days: 7, notifyInbox: false);
-    addInboxMessage(InboxThread.system, 'Event reward received',
-        'Received $itemName *7 days — Lucky Star task "$label" completed.');
-    addInboxMessage(InboxThread.messageCenter, 'Lucky Star task completed',
-        'Task "$label" completed. $itemName (7 days) has been added to My Pocket.');
-    _persistFoundation();
-    notifyListeners();
-    return true;
+    return false;
   }
 
   // ---- 4. Pocket grants (owned items with real expiry) ----
@@ -815,15 +668,15 @@ class AppState extends ChangeNotifier {
     final name = prefs.getString('user_name');
     final id = prefs.getString('user_id');
     if (name != null && id != null) {
-      currentUser = AppUser(id: id, name: name, avatarSeed: name, level: 12, points: 12560, isHost: true, isAgencyOwner: true, verified: true, charmLevel: 5, wealthLevel: 5);
-      coins = prefs.getInt('wallet_coins') ?? 1250;
-      diamonds = prefs.getInt('wallet_diamonds') ?? 12400;
+      currentUser = AppUser(id: id, name: name, avatarSeed: name, level: 1, points: 0, isHost: true, isAgencyOwner: false, verified: false, charmLevel: 1, wealthLevel: 1);
+      coins = prefs.getInt('wallet_coins') ?? 0;
+      diamonds = prefs.getInt('wallet_diamonds') ?? 0;
       rubies = prefs.getInt('wallet_rubies') ?? 0;
       notifyListeners();
     }
     await _restoreHobyPhase1(prefs);
-    isPkManager = prefs.getBool('pk_manager') ?? false;
-    isCoinSeller = prefs.getBool('coin_seller') ?? false;
+    isPkManager = false;
+    isCoinSeller = false;
     if (currentUser != null) {
       currentUser!.isCoinSeller = isCoinSeller;
       final photo = prefs.getString('user_photo') ?? '';
@@ -874,12 +727,6 @@ class AppState extends ChangeNotifier {
           coins: parts.length > 2 ? int.tryParse(parts[2]) ?? 0 : 0,
         );
       }));
-    // v2.0.0 — first run: seed the client's reference record rows
-    // (sample data, exactly as his Coin Seller Dashboard image) so the
-    // complete date/time record shows; real transfers prepend above.
-    if (sellerTransfers.isEmpty) {
-      sellerTransfers.addAll(sellerSampleTransfers);
-    }
     _bannedUserIds
       ..clear()
       ..addAll(prefs.getStringList('banned_users') ?? <String>[]);
@@ -896,13 +743,12 @@ class AppState extends ChangeNotifier {
     final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999).toString();
     currentUser = AppUser(
       id: id, name: name, avatarSeed: name, countryName: countryName, countryCode: countryCode,
-      level: 1, points: 0, isHost: true, isAgencyOwner: true, charmLevel: 5, wealthLevel: 5,
+      level: 1, points: 0, isHost: true, isAgencyOwner: false, charmLevel: 1, wealthLevel: 1,
       photoBytes: photoBytes,
     );
-    coins = 1250; // welcome balance so first-run flows (gifts/recharge) work
+    coins = 0;
     diamonds = 0;
     rubies = 0;
-    _addLedger(LedgerType.bonus, coinsDelta: 1250, note: 'Welcome bonus');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_name', name);
     if (photoBytes != null) await prefs.setString('user_photo', base64Encode(photoBytes));
@@ -917,7 +763,7 @@ class AppState extends ChangeNotifier {
   /// ID in lib/services/google_signin.dart.
   Future<String?> signInWithGoogle() async {
     if (kIsWeb && googleWebClientId.isEmpty) {
-      return 'Google sign-in is not set up for web yet — the Web OAuth client ID is missing. Use mobile sign-in for now.';
+      return 'Google sign-in is not set up for web yet — the Web OAuth client ID is missing. ';
     }
     try {
       final googleUser = await buildGoogleSignIn().signIn();
@@ -928,12 +774,11 @@ class AppState extends ChangeNotifier {
       currentUser = AppUser(
         id: id, name: name.isEmpty ? email.split('@').first : name, avatarSeed: name,
         countryName: 'Pakistan', countryCode: 'PK', level: 1, points: 0,
-        isHost: true, isAgencyOwner: true, charmLevel: 5, wealthLevel: 5,
+        isHost: true, isAgencyOwner: false, charmLevel: 1, wealthLevel: 1,
       );
-      coins = 1250; // welcome balance so first-run flows (gifts/recharge) work
+      coins = 0;
       diamonds = 0;
       rubies = 0;
-      _addLedger(LedgerType.bonus, coinsDelta: 1250, note: 'Welcome bonus');
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_name', currentUser!.name);
       await prefs.setString('user_id', id);
@@ -1001,14 +846,7 @@ class AppState extends ChangeNotifier {
 
   /// VIP purchase (Structure Module O): balance check + ledger entry.
   String? activateVip(int level, int costCoins) {
-    if (currentUser == null) return 'Not signed in.';
-    if (coins < costCoins) return 'Not enough coins — please recharge';
-    coins -= costCoins;
-    currentUser!.vipLevel = level;
-    _addLedger(LedgerType.purchase, coinsDelta: -costCoins, note: 'VIP $level activated (30 days)');
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   // ---------------- Wallet / ledger ----------------
@@ -1046,62 +884,11 @@ class AppState extends ChangeNotifier {
   /// host earnings conversion and agency split (Section 22 money flow).
   /// Returns an error string, or null on success.
   String? sendGift({required Gift gift, required AppUser receiver, int quantity = 1}) {
-    final cost = gift.coinPrice * quantity;
-    if (coins < cost) return 'Not enough coins. Please recharge.';
-    coins -= cost;
-    _addLedger(LedgerType.giftSent, coinsDelta: -cost, note: 'Sent ${gift.name} x$quantity to ${receiver.name}');
-    giftRecords.insert(0, GiftRecord(
-      id: 'GR${DateTime.now().millisecondsSinceEpoch}',
-      giftName: quantity > 1 ? '${gift.name} x$quantity' : gift.name,
-      otherParty: receiver.name, coins: cost, time: DateTime.now(), sent: true,
-    ));
-    // v1.8.0 — sending a gift earns the Gift King / Sender Star badges
-    // (shown in Honor "My Pocket").
-    _awardBadge('Gift King');
-    _awardBadge('Sender Star');
-    // A gift sent while inside a voice room counts towards that room's
-    // weekly Room Rewards spend (CP gifts sent outside a room do not).
-    if (activeRoom != null && !roomMinimised) {
-      _addRoomRewardSpend(activeRoom!.id, cost);
-    }
-    // v2.1.0 foundation hooks: real activity + Lucky Star counters.
-    recordActivity(sendingCoins: cost);
-    final giftKey = '${gift.id} ${gift.name}'.toLowerCase().replaceAll(' ', '');
-    if (giftKey.contains('luckystar')) {
-      luckyStarGiftsSent += quantity;
-      _persistFoundation();
-    }
-    if (giftKey.contains('goldenmicrophone')) {
-      goldenMicGiftsSent += quantity;
-      _persistFoundation();
-    }
-    if (currentUser != null && receiver.id == currentUser!.id) {
-      recordActivity(receivingCoins: cost);
-      addInboxMessage(InboxThread.system, 'Gift received',
-          'You received ${gift.name} x$quantity ($cost coins).');
-    }
-    // CP Ring: sending it creates a CP request for the receiver
-    // (client meeting 2026-12-10 — CP request in System Notification).
-    if (gift.id == 'cp_ring' && currentUser != null) {
-      requestCp(currentUser!, receiver);
-    }
-    if (receiver.isHost) {
-      final earned = (cost * exchangeRate).round();
-      _addLedger(LedgerType.giftReceived, diamondsDelta: earned, note: '${receiver.name} earned diamonds from ${gift.name} (20% exchange)');
-    }
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   String? withdraw(int diamondsAmount, String method) {
-    if (diamondsAmount <= 0) return 'Enter an amount.';
-    if (diamondsAmount > diamonds) return 'Amount is more than your balance.';
-    diamonds -= diamondsAmount;
-    _addLedger(LedgerType.withdrawal, diamondsDelta: -diamondsAmount, note: 'Withdrawal requested via $method — pending admin approval');
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   /// VIP items the user owns (demo §6.4 "My Pocket").
@@ -1196,40 +983,16 @@ class AppState extends ChangeNotifier {
   /// Generic coin spend (Mall purchases, CP Expansion Card, Lucky Bag,
   /// broadcast). Balance never goes negative; every spend is ledgered.
   String? spendCoins(int amount, String note, {LedgerType type = LedgerType.adjustment}) {
-    if (amount <= 0) return 'Invalid amount.';
-    if (coins < amount) return 'Not enough coins. You need ${amount - coins} more coins.';
-    coins -= amount;
-    _addLedger(type, coinsDelta: -amount, note: note);
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   // Exchange (demo §6.2.1): 130 Diamonds = 100 Coins, floored both ways.
   String? exchangeDiamondsToCoins(int diamondAmount) {
-    if (diamondAmount <= 0) return 'Please enter an amount to exchange.';
-    if (diamondAmount > diamonds) return 'Insufficient balance.';
-    final get = (diamondAmount * 100 / 130).floor();
-    if (get <= 0) return 'Amount is too small to exchange.';
-    diamonds -= diamondAmount;
-    coins += get;
-    _addLedger(LedgerType.exchangeDiamondsToCoins, coinsDelta: get, diamondsDelta: -diamondAmount, note: 'Exchange $diamondAmount diamonds to $get coins');
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   String? exchangeCoinsToDiamonds(int coinAmount) {
-    if (coinAmount <= 0) return 'Please enter an amount to exchange.';
-    if (coinAmount > coins) return 'Insufficient balance.';
-    final get = (coinAmount * 130 / 100).floor();
-    if (get <= 0) return 'Amount is too small to exchange.';
-    coins -= coinAmount;
-    diamonds += get;
-    _addLedger(LedgerType.exchangeCoinsToDiamonds, coinsDelta: -coinAmount, diamondsDelta: get, note: 'Exchange $coinAmount coins to $get diamonds');
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   // ---------------- Room tools / settings ----------------
@@ -1309,8 +1072,8 @@ class AppState extends ChangeNotifier {
     });
     roomChat
       ..clear()
-      ..add(RoomChatMessage(room.owner, 'Welcome to Apni Duniya, please obey the platform rules', isSystem: true))
-      ..add(RoomChatMessage(users[1], 'Assalam o Alaikum everyone!'));
+      ..add(RoomChatMessage(room.owner, 'Welcome to Apni Duniya. Live voice service is pending.', isSystem: true))
+      ;
     await voice.joinChannel(room.id, currentUser?.id ?? 'guest');
     notifyListeners();
   }
@@ -1438,18 +1201,6 @@ class AppState extends ChangeNotifier {
     RoomRewardTier(level: 5, targetCoins: 60000000, confirmedRewardPercent: null, chestGradient: AppColors.chestRedGoldGradient),
   ];
 
-  /// SAMPLE starting progress (demo data only, so the screen is not
-  /// empty). Mahwish's room matches the client's own screenshot
-  /// (11,586); the other rooms have varied small sample amounts.
-  static const Map<String, int> _roomRewardSampleSpend = {
-    '2001001': 11586,
-    '2001002': 4820,
-    '2001003': 91340,
-    '2001004': 2750,
-    '2001005': 150,
-    '2001006': 62000,
-  };
-
   final Map<String, int> _roomRewardSpend = {};
   final Map<String, Set<int>> _roomRewardClaimed = {};
   final List<RoomRewardClaim> _roomRewardClaims = [];
@@ -1530,11 +1281,6 @@ class AppState extends ChangeNotifier {
     _persistRoomRewardClaims();
   }
 
-  void _addRoomRewardSpend(String roomId, int amount) {
-    _rolloverRoomRewardsIfNeeded();
-    _roomRewardSpend[roomId] = (_roomRewardSpend[roomId] ?? 0) + amount;
-    _persistRoomReward(roomId);
-  }
 
   Future<void> _persistRoomReward(String roomId, [SharedPreferences? p]) async {
     final prefs = p ?? await SharedPreferences.getInstance();
@@ -1585,32 +1331,7 @@ class AppState extends ChangeNotifier {
   /// reward coins go to the owner's wallet through the ledger.
   /// Returns an error string, or null on success.
   String? claimRoomReward(Room room, int level) {
-    final me = currentUser;
-    if (me == null) return 'Not signed in.';
-    if (room.owner.id != me.id) return 'Only the room owner can claim this reward.';
-    final tier = roomRewardTiers.firstWhere((t) => t.level == level, orElse: () => roomRewardTiers.first);
-    if (tier.level != level) return 'Unknown reward level.';
-    _rolloverRoomRewardsIfNeeded();
-    if (roomRewardClaimed(room.id, level)) return 'Already claimed this week.';
-    final spend = roomRewardSpendFor(room.id);
-    if (spend < tier.targetCoins) return 'Target not reached yet.';
-    // Only tiers with a confirmed percentage can be claimed.
-    final reward = tier.confirmedRewardCoins;
-    if (reward == null || tier.confirmedRewardPercent == null) {
-      return 'Pending confirmation — the reward percentage for this tier is not confirmed yet.';
-    }
-    coins += reward;
-    _addLedger(LedgerType.reward, coinsDelta: reward, note: 'Room Rewards Lv$level claimed — ${room.name} (confirmed ${fmtRewardPercent(tier.confirmedRewardPercent!)}% of target)');
-    _roomRewardClaimed.putIfAbsent(room.id, () => <int>{}).add(level);
-    _roomRewardClaims.add(RoomRewardClaim(roomId: room.id, roomName: room.name, level: level, percent: tier.confirmedRewardPercent!, coins: reward, time: DateTime.now()));
-    notifications.insert(0, AppNotification('rr${DateTime.now().millisecondsSinceEpoch}', 'Room Reward', 'Room Reward ke coins aapke wallet mein aagaye hain', DateTime.now()));
-    addInboxMessage(InboxThread.system, 'Weekly room reward',
-        'Room Rewards Lv$level (${room.name}): $reward coins received in your wallet.');
-    _persistRoomReward(room.id);
-    _persistRoomRewardClaims();
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   // ---- Treasure Chest boxes + My Pocket (v1.7.0) ----
@@ -1625,39 +1346,14 @@ class AppState extends ChangeNotifier {
   /// Open a treasure chest for the active room's weekly spend.
   /// Returns an error string, or null on success.
   String? openTreasureChest(int level) {
-    final room = activeRoom;
-    if (room == null) return 'Join a room first.';
-    final box = HobyData.treasureChestBoxes.firstWhere((b) => b.level == level, orElse: () => HobyData.treasureChestBoxes.first);
-    if (box.level != level) return 'Unknown chest level.';
-    if (box.targetCoins == null || box.prizeCoins == null) return 'Target to be confirmed — this chest cannot be opened yet.';
-    if (_openedChestLevels.contains(level)) return 'This chest is already opened.';
-    if (roomRewardSpendFor(room.id) < box.targetCoins!) return 'Room weekly spend has not reached this chest target yet.';
-    _openedChestLevels.add(level);
-    pocketRewards.insert(0, PocketReward(label: 'Treasure Chest Lv$level', coins: box.prizeCoins!, time: DateTime.now()));
-    recordRewardBoxWin();
-    addInboxMessage(InboxThread.system, 'Reward received',
-        'Treasure Chest Lv$level opened: ${box.prizeCoins} coins added to My Pocket.');
-    _persistPocketRewards();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   /// Send a pocket reward to a user as a gift (ledger giftSent).
   String? sendPocketReward(PocketReward reward, AppUser receiver) {
-    if (!pocketRewards.contains(reward)) return 'Reward not found in your pocket.';
-    pocketRewards.remove(reward);
-    _addLedger(LedgerType.giftSent, coinsDelta: -reward.coins, note: 'Sent ${reward.label} (${reward.coins} coins) to ${receiver.name} from My Pocket');
-    giftRecords.insert(0, GiftRecord(id: 'GR${DateTime.now().millisecondsSinceEpoch}', giftName: reward.label, otherParty: receiver.name, coins: reward.coins, time: DateTime.now(), sent: true));
-    _persistPocketRewards();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
-  Future<void> _persistPocketRewards([SharedPreferences? p]) async {
-    final prefs = p ?? await SharedPreferences.getInstance();
-    await prefs.setStringList('pocket_rewards', pocketRewards.map((r) => r.encode()).toList());
-    await prefs.setStringList('opened_chests', _openedChestLevels.map((l) => '$l').toList());
-  }
 
   Future<void> _restorePocketRewards(SharedPreferences prefs) async {
     pocketRewards
@@ -1704,44 +1400,18 @@ class AppState extends ChangeNotifier {
   // ---- Rubies (withdrawable currency) ----
   /// Exchange coins -> rubies. DEMO rate: 100 coins = 10 rubies.
   String? exchangeCoinsToRubies(int coinAmount) {
-    if (coinAmount < HobyData.coinsPerRubyPack) return 'Minimum ${HobyData.coinsPerRubyPack} coins per exchange.';
-    if (coinAmount > coins) return 'Insufficient balance.';
-    final packs = coinAmount ~/ HobyData.coinsPerRubyPack;
-    final got = packs * HobyData.rubiesPerPack;
-    final spent = packs * HobyData.coinsPerRubyPack;
-    coins -= spent;
-    rubies += got;
-    _addLedger(LedgerType.adjustment, coinsDelta: -spent, rubiesDelta: got, note: 'Exchange $spent coins to $got rubies (demo rate)');
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   /// Exchange rubies -> coins. DEMO rate: 10 rubies = 90 coins.
   String? exchangeRubiesToCoins(int rubyAmount) {
-    if (rubyAmount < HobyData.rubiesPerPack) return 'Minimum ${HobyData.rubiesPerPack} rubies per exchange.';
-    if (rubyAmount > rubies) return 'Insufficient balance.';
-    final packs = rubyAmount ~/ HobyData.rubiesPerPack;
-    final got = packs * 90;
-    final spent = packs * HobyData.rubiesPerPack;
-    rubies -= spent;
-    coins += got;
-    _addLedger(LedgerType.adjustment, coinsDelta: got, rubiesDelta: -spent, note: 'Exchange $spent rubies to $got coins (demo rate)');
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   /// Withdraw rubies (the withdrawable currency). Demo flow — the
   /// request is ledgered as pending admin approval, like Diamonds.
   String? withdrawRubies(int amount, String method) {
-    if (amount <= 0) return 'Enter an amount.';
-    if (amount > rubies) return 'Amount is more than your balance.';
-    rubies -= amount;
-    _addLedger(LedgerType.withdrawal, rubiesDelta: -amount, note: 'Ruby withdrawal requested via $method — pending admin approval');
-    _persistWallet();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   // ---- Nobility (Aristocracy VIP, 5 levels) ----
@@ -1846,20 +1516,7 @@ class AppState extends ChangeNotifier {
   List<DailyTask> dailyTasks = HobyData.freshDailyTasks();
 
   String? completeTask(String taskId) {
-    final task = dailyTasks.firstWhere((t) => t.id == taskId, orElse: () => dailyTasks.first);
-    if (task.id != taskId) return 'Unknown task.';
-    if (task.done) return 'Task already completed today.';
-    task.done = true;
-    coins += task.rewardCoins;
-    _addLedger(LedgerType.reward, coinsDelta: task.rewardCoins, note: 'Task reward: ${task.title}');
-    addInboxMessage(InboxThread.system, 'Task reward received',
-        '${task.title}: ${task.rewardCoins} coins received.');
-    addInboxMessage(InboxThread.messageCenter, 'Task completed',
-        'Task "${task.title}" completed. ${task.rewardCoins} coins added to your wallet.');
-    _persistWallet();
-    _persistHobyPhase1();
-    notifyListeners();
-    return null;
+    return pending;
   }
 
   int signInStreak = 0;
@@ -1889,30 +1546,7 @@ class AppState extends ChangeNotifier {
   /// the reward, or null if already claimed today. Frame rewards land
   /// in My Pocket (ownedMallItems) and can be equipped from there.
   SignInReward? claimDailyReward() {
-    if (signedInToday) return null;
-    final now = DateTime.now();
-    if (lastSignInDate != null) {
-      final gap = DateTime(now.year, now.month, now.day).difference(DateTime(lastSignInDate!.year, lastSignInDate!.month, lastSignInDate!.day)).inDays;
-      signInStreak = gap == 1 ? signInStreak + 1 : 1;
-    } else {
-      signInStreak = 1;
-    }
-    if (signInStreak > 7) signInStreak = 1;
-    lastSignInDate = now;
-    final reward = HobyData.signInRewardDays[signInStreak - 1];
-    if (reward.isFrame) {
-      _addLedger(LedgerType.reward, coinsDelta: 0, note: 'Daily sign-in reward — Day $signInStreak: ${reward.frameName}');
-      grantPocketItem(name: reward.frameName!, category: 'Frame', days: 7, asset: reward.frameAsset);
-    } else {
-      coins += reward.coins;
-      _addLedger(LedgerType.reward, coinsDelta: reward.coins, note: 'Daily sign-in reward — Day $signInStreak');
-      addInboxMessage(InboxThread.system, 'Daily reward received',
-          'Day $signInStreak sign-in reward: ${reward.coins} coins received.');
-    }
-    _persistWallet();
-    _persistHobyPhase1();
-    notifyListeners();
-    return reward;
+    return null;
   }
 
   // ---- Gift records ----
@@ -1964,57 +1598,7 @@ class AppState extends ChangeNotifier {
 
   /// Claim a share of a red packet. Demo split: equal shares.
   String? claimRedPacket(String packetId) {
-    final packet = redPackets.firstWhere((p) => p.id == packetId, orElse: () => redPackets.first);
-    if (packet.id != packetId) return 'Red packet not found.';
-    if (packet.claimedByMe) return 'You already claimed this red packet.';
-    if (packet.claimedCount >= packet.totalReceivers) return 'This red packet is finished.';
-    final share = packet.amount ~/ packet.totalReceivers;
-    packet.claimedByMe = true;
-    packet.claimedCount += 1;
-    coins += share;
-    _addLedger(LedgerType.reward, coinsDelta: share, note: 'Red packet from ${packet.sender.name} (+$share coins)');
-    recordRewardBoxWin();
-    recordActivity(receivingCoins: share);
-    addInboxMessage(InboxThread.system, 'Coins received',
-        'Red packet from ${packet.sender.name}: $share coins received.');
-    _persistWallet();
-    notifyListeners();
-    return null;
-  }
-
-  // ---- PK battles (demo logic) ----
-  PkBattle? activePk;
-
-  void startPk({required String kind, required String opponentName, required String stakeGift}) {
-    activePk = PkBattle(
-      id: 'PK${DateTime.now().millisecondsSinceEpoch}',
-      kind: kind, opponentName: opponentName, stakeGift: stakeGift,
-      endsAt: DateTime.now().add(const Duration(minutes: 5)),
-    );
-    notifyListeners();
-  }
-
-  /// Add to my PK score by sending gifts during the battle.
-  void pkAddMyScore(int amount) {
-    if (activePk == null) return;
-    activePk!.myScore += amount;
-    notifyListeners();
-  }
-
-  /// Simulated opponent score growth (demo — no real opponent).
-  void pkOpponentTick() {
-    if (activePk == null) return;
-    activePk!.oppScore += 50 + math.Random().nextInt(400);
-    notifyListeners();
-  }
-
-  /// End the battle. Returns the winner's name.
-  String endPk() {
-    final pk = activePk;
-    activePk = null;
-    notifyListeners();
-    if (pk == null) return 'No PK';
-    return pk.myScore >= pk.oppScore ? (currentUser?.name ?? 'You') : pk.opponentName;
+    return pending;
   }
 
   // ---- Mic skins, room themes, create room ----
@@ -2082,7 +1666,7 @@ class AppState extends ChangeNotifier {
     nobilityBackpack
       ..clear()
       ..addAll(prefs.getStringList('hoby_nobility_backpack') ?? <String>[]);
-    demoFamilies = HobyData.demoFamilies(users);
+    demoFamilies = [];
     // v1.8.0 — rebuild families the user created (persisted as id|name),
     // before the myFamily lookup below so a created family restores.
     if (currentUser != null) {
@@ -2120,27 +1704,6 @@ class AppState extends ChangeNotifier {
       ..addAll(prefs.getStringList('achieved_badges') ?? <String>[]);
     final equipped = prefs.getString('equipped_badge') ?? '';
     equippedBadge = equipped.isEmpty ? null : equipped;
-    // Demo gift history so Gift Records is not empty on first run.
-    if (giftRecords.isEmpty) {
-      final now = DateTime.now();
-      giftRecords.addAll([
-        GiftRecord(id: 'GR-seed-1', giftName: 'Rose', otherParty: 'Mahwish', coins: 10, time: now.subtract(const Duration(hours: 2)), sent: true),
-        GiftRecord(id: 'GR-seed-2', giftName: 'Crown', otherParty: 'Ayesha Noor', coins: 1888, time: now.subtract(const Duration(days: 1)), sent: true),
-        GiftRecord(id: 'GR-seed-3', giftName: 'Heart', otherParty: 'Ali Khan', coins: 25, time: now.subtract(const Duration(days: 1)), sent: false),
-      ]);
-    }
-    // Demo red packets so the screen is not empty on first run.
-    if (redPackets.isEmpty) {
-      redPackets.add(RedPacket(
-        id: 'RP-seed-1', sender: users[0], amount: 1000, totalReceivers: 10,
-        claimedCount: 6, message: 'Welcome to my room!', time: DateTime.now().subtract(const Duration(hours: 3)),
-      ));
-    }
-    // v1.8.0 — seed achieved badges from the demo gift history above
-    // (the seeded records show gifts were sent).
-    if (achievedBadges.isEmpty && giftRecords.any((r) => r.sent)) {
-      achievedBadges.addAll({'Gift King', 'Sender Star'});
-    }
   }
 
   // ---------------- Messages ----------------

@@ -1,3 +1,5 @@
+import '../data/flag_names.dart';
+import '../data/event_art.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
@@ -413,7 +415,7 @@ class CountryBadge extends StatelessWidget {
         border: Border.all(color: AppColors.gold, width: 1.6),
       ),
       alignment: Alignment.center,
-      child: Text(code, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.32)),
+      child: flagNames.containsKey(code.toLowerCase())?ClipOval(child:Image.asset(flag(code.toLowerCase()),width:size,height:size,fit:BoxFit.cover)):Text(code, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.32)),
     );
   }
 }

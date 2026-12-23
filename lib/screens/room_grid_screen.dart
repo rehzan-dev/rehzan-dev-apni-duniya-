@@ -139,7 +139,7 @@ class _RoomGridScreenState extends State<RoomGridScreen> {
 
   Future<void> _enter(BuildContext context, DemoRoom r) async {
     final state = context.read<AppState>();
-    final owner = state.users[r.img % state.users.length];
+    if(state.users.isEmpty){showToast(context,'Room unavailable.');return;} final owner = state.users[r.img % state.users.length];
     final room = Room(
       id: '9${r.img}${r.visitors}',
       name: r.name,

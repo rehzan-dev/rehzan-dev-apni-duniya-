@@ -268,8 +268,13 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Select your country and enter your mobile number. SMS verification is currently unavailable.',
+              'Select your country and enter your mobile number.',
               style: TextStyle(color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Test login — SMS service is not connected yet. Any 6-digit code will work for checking the app.',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),
             const SizedBox(height: 18),
             InkWell(
@@ -325,7 +330,15 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
                     showToast(context, 'Please enter a valid mobile number');
                     return;
                   }
-                  showToast(context, 'SMS verification pending. No code sent.');
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => OtpScreen(
+                        country: _country,
+                        number: _number.text.trim(),
+                      ),
+                    ),
+                  );
                 },
               ),
             ),
@@ -431,11 +444,96 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
   }
 }
 
-class OtpScreen extends StatelessWidget {
- final Country country;
- final String number;
- const OtpScreen({super.key,required this.country,required this.number});
- @override Widget build(BuildContext context)=>const GradientScaffold(title:'Verification Code',body:Center(child:Text('SMS verification pending. No code sent.')));
+/// Test-login OTP entry. The SMS service is not connected yet, so any
+/// 6-digit code is accepted for checking the app. This grants nothing:
+/// wallet safeguards stay exactly as in v2.4.0 (zero balance, no
+/// unverified coins/rewards/spending). Replace with real SMS
+/// verification when the service is connected.
+class OtpScreen extends StatefulWidget {
+  final Country country;
+  final String number;
+  const OtpScreen({super.key, required this.country, required this.number});
+  @override
+  State<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends State<OtpScreen> {
+  final _code = TextEditingController();
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  void _verify() {
+    if (_code.text.replaceAll(RegExp(r'\D'), '').length != 6) {
+      showToast(context, 'Please enter the 6-digit code');
+      return;
+    }
+    final saved = context.read<AppState>().currentUser;
+    if (saved != null) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const MainShell()),
+        (_) => false,
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProfileSetupScreen(country: widget.country),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GradientScaffold(
+      title: 'Verification Code',
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Enter the 6-digit code for ${widget.country.dial} ${widget.number}.',
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Test login — SMS service is not connected yet, so no code was sent. Enter any 6 digits to check the app.',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 18),
+            TextField(
+              controller: _code,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 8,
+              ),
+              decoration: const InputDecoration(
+                hintText: '------',
+                counterText: '',
+                prefixIcon: Icon(Icons.lock_outline),
+              ),
+              onSubmitted: (_) => _verify(),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: GoldButton(label: 'Verify & Continue', onPressed: _verify),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 /// First-time profile setup (Structure A6).
 class ProfileSetupScreen extends StatefulWidget {

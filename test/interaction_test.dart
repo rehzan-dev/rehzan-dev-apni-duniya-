@@ -29,6 +29,36 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
   });
 
+  testWidgets('Test login: any number + any 6-digit code enters the app '
+      'with zero balance', (tester) async {
+    final state = await fixture.launch(tester, const Size(390, 844));
+    await fixture.advance(tester);
+    await tester.tap(find.text('Continue with Mobile Number'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Test login'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '3283604962');
+    await tester.tap(find.text('Send Code'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OtpScreen), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.tap(find.text('Verify & Continue'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileSetupScreen), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Rehan');
+    await tester.ensureVisible(find.text('Start Exploring'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start Exploring'));
+    // MainShell has looping animations; pump fixed frames instead of settling.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(MainShell), findsOneWidget);
+    // Safeguards: test login grants nothing.
+    expect(state.coins, 0);
+    expect(state.diamonds, 0);
+    expect(state.rubies, 0);
+  });
+
   testWidgets('Hover, tap and reduced motion retain the same hit target', (
     tester,
   ) async {

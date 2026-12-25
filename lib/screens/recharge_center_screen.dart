@@ -96,7 +96,7 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(15),
                     child: Image.asset(
-                        'assets/generated/coin_sheet_new.webp',
+                        'assets/generated/mehwish_dec25.webp',
                         fit: BoxFit.contain),
                   ),
                 ),
@@ -114,7 +114,7 @@ class _RechargeCenterScreenState extends State<RechargeCenterScreen> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(15),
-          child: Image.asset('assets/generated/coin_sheet_new.webp',
+          child: Image.asset('assets/generated/mehwish_dec25.webp',
               width: double.infinity, fit: BoxFit.contain),
         ),
       ),

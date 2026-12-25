@@ -1,4 +1,4 @@
-# Apni Duniya 2.4.0+19
+# Apni Duniya 2.5.0+20
 
 Flutter Android source for review. Release signing and live integrations are outstanding. The release configuration has no debug signing fallback. The GitHub workflow now runs checks only when explicitly started. No signing credentials are included.
 
@@ -10,10 +10,10 @@ Use Flutter 3.47.9 with the committed lockfile and vendored PAG plugin.
 flutter pub get
 dart analyze
 flutter test
-flutter test --dart-define=CAPTURE=true test/visual_review_test.dart
+flutter test --dart-define=CAPTURE=true test/visual_review_test.dart test/dec25_test.dart
 ```
 
-The final command writes Flutter render captures to `build/review`. QA names and synthetic results used by tests live in test fixtures. They do not represent live participants. Local development builds are not distributable updates.
+The final command writes Flutter render captures to `build/review` and `build/dec25`. QA names and synthetic results used by tests live in test fixtures. They do not represent live participants. Local development builds are not distributable updates.
 
 ## Before release
 
@@ -31,3 +31,10 @@ The final command writes Flutter render captures to `build/review`. QA names and
 - `lib/widgets/regal_motion.dart` provides entrance, shine and waveform effects with reduced-motion support.
 - `lib/state/app_state.dart` holds the local state and pending responses.
 - `test/event_update_test.dart` covers catalog, narrow layouts, flag search, standings and wallet invariants.
+
+## December client changes
+
+- Both cumulative level tracks use the supplied table in `lib/data/levels.dart`. A level is earned at the threshold. Use a verified, per-account gift history before enabling live progression.
+- The Family podium uses the same monthly contribution ordering as the list. The ID is the owner ID. Families currently come from local state, not a cross-account directory.
+- Room filtering uses the owner country code. The More picker uses the full flag catalog. The new coin sheet is the supplied JPEG. Avatar, tag and membership data remain account dependent.
+- To display room ribbons, register a service implementing `RoomAnnouncements` above the navigator with Provider. Emit authenticated settled transactions scoped to the active room. Never trigger a ribbon on a local send attempt. Incoming event IDs are deduplicated within a subscription. The test fixture exists only in the test folder. A ribbon cannot credit funds.

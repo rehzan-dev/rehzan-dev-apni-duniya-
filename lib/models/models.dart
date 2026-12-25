@@ -23,6 +23,7 @@ class AppUser {
   bool verified;
   String gender; // v2.1.0 — 'Male' / 'Female' / '' (unknown)
   List<String> tags; // v2.1.0 — honor/role tags shown on friend rows
+  String? familyName;
   String? agencyId;
   int following;
   int followers;
@@ -37,8 +38,8 @@ class AppUser {
     this.countryName = 'Pakistan',
     this.level = 1,
     this.points = 0,
-    this.wealthLevel = 1,
-    this.charmLevel = 1,
+    this.wealthLevel = 0,
+    this.charmLevel = 0,
     this.vipLevel = 0,
     this.isHost = false,
     this.isAgencyOwner = false,
@@ -47,6 +48,7 @@ class AppUser {
     this.verified = false,
     this.gender = '',
     List<String>? tags,
+    this.familyName,
     this.agencyId,
     this.following = 0,
     this.followers = 0,

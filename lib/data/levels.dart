@@ -17,7 +17,7 @@ final List<int> sendingLevelThresholds = () {
       t.add(350000000 + (l - 50) * 20000000);
     }
   }
-  return t;
+  return List<int>.unmodifiable(t);
 }();
 
 /// Wealth level from real total coins sent. Client table semantics:
@@ -43,20 +43,10 @@ int? nextSendingThreshold(int totalSent) {
   return null;
 }
 
-/// Charm/Receiving: client has not sent an official receiving table
-/// yet, so this sample constant stays (labelled on screen). Level =
-/// whole multiples received; below the first multiple = Level 0,
-/// same semantics as Wealth so badge/page/progress always agree.
-const charmCoinsPerLevel = 53988;
+/// Both directions use the same cumulative thresholds (25 December, note 47).
+int charmLevelForReceiving(int totalReceived) =>
+    wealthLevelForSending(totalReceived);
 
-int charmLevelForReceiving(int totalReceived) {
-  final level = totalReceived ~/ charmCoinsPerLevel;
-  return level > 100 ? 100 : level;
-}
-
-/// Decade label colours from the client's label images (2026-12-21).
-/// Wealth = diamond labels; Charm = heart labels, LIGHT colours and
-/// the heart in the same colour as the label (client instruction).
 class LevelLabelStyle {
   final Color label; // main label colour
   final Color light; // light background tint
@@ -64,31 +54,29 @@ class LevelLabelStyle {
 }
 
 const wealthLabelStyles = <LevelLabelStyle>[
-  LevelLabelStyle(Color(0xFF29B6F6), Color(0xFFE1F5FE)), // 1-10 light blue
-  LevelLabelStyle(Color(0xFF1E88E5), Color(0xFFE3F2FD)), // 11-20 blue
-  LevelLabelStyle(Color(0xFF8E24AA), Color(0xFFF3E5F5)), // 21-30 purple
-  LevelLabelStyle(Color(0xFFEC407A), Color(0xFFFCE4EC)), // 31-40 pink
-  LevelLabelStyle(Color(0xFFFFB300), Color(0xFFFFF8E1)), // 41-50 gold
-  LevelLabelStyle(Color(0xFF43A047), Color(0xFFE8F5E9)), // 51-60 green
-  LevelLabelStyle(Color(0xFFE53935), Color(0xFFFFEBEE)), // 61-70 red
-  LevelLabelStyle(Color(0xFF1E88E5), Color(0xFFE3F2FD)), // 71-80 blue
-  LevelLabelStyle(Color(0xFFEC407A), Color(0xFFFCE4EC)), // 81-90 pink
-  LevelLabelStyle(Color(0xFFFF8F00), Color(0xFFFFF3E0)), // 91-100 gold
+  LevelLabelStyle(Color(0xFF1386BD), Color(0xFF8DE8FF)),
+  LevelLabelStyle(Color(0xFF175ACA), Color(0xFF499FFF)),
+  LevelLabelStyle(Color(0xFF6726B9), Color(0xFFA764FF)),
+  LevelLabelStyle(Color(0xFFAB176D), Color(0xFFEC469B)),
+  LevelLabelStyle(Color(0xFF946000), Color(0xFFDEA12A)),
+  LevelLabelStyle(Color(0xFF076240), Color(0xFF18AA6B)),
+  LevelLabelStyle(Color(0xFFA11C2A), Color(0xFFE34947)),
+  LevelLabelStyle(Color(0xFF142E85), Color(0xFF357AD7)),
+  LevelLabelStyle(Color(0xFF650E62), Color(0xFFB32C9C)),
+  LevelLabelStyle(Color(0xFF873708), Color(0xFFE27310)),
 ];
-
 const charmLabelStyles = <LevelLabelStyle>[
-  LevelLabelStyle(Color(0xFFF48FB1), Color(0xFFFFF0F5)), // 1-10 light pink
-  LevelLabelStyle(Color(0xFFFFD54F), Color(0xFFFFFBEB)), // 11-20 light gold
-  LevelLabelStyle(Color(0xFFBA68C8), Color(0xFFF8F0FA)), // 21-30 light purple
-  LevelLabelStyle(Color(0xFFBCAAA4), Color(0xFFFAF5F2)), // 31-40 light brown
-  LevelLabelStyle(Color(0xFFF48FB1), Color(0xFFFFF0F5)), // 41-50 light pink
-  LevelLabelStyle(Color(0xFFFFD54F), Color(0xFFFFFBEB)), // 51-60 light gold
-  LevelLabelStyle(Color(0xFFBA68C8), Color(0xFFF8F0FA)), // 61-70 light purple
-  LevelLabelStyle(Color(0xFF64B5F6), Color(0xFFEFF7FE)), // 71-80 light blue
-  LevelLabelStyle(Color(0xFF64B5F6), Color(0xFFEFF7FE)), // 81-90 light blue
-  LevelLabelStyle(Color(0xFFF06292), Color(0xFFFFF0F5)), // 91-100 light pink-red
+  LevelLabelStyle(Color(0xFFFFA4C5), Color(0xFFFFF0F5)),
+  LevelLabelStyle(Color(0xFFFFD471), Color(0xFFFFFBE1)),
+  LevelLabelStyle(Color(0xFFB99AFF), Color(0xFFF8EEFF)),
+  LevelLabelStyle(Color(0xFFF9ACA0), Color(0xFFFFF2ED)),
+  LevelLabelStyle(Color(0xFFFB83BC), Color(0xFFFFE4F0)),
+  LevelLabelStyle(Color(0xFFEDBB4B), Color(0xFFFFF6D9)),
+  LevelLabelStyle(Color(0xFF84CFAA), Color(0xFFE5FFF5)),
+  LevelLabelStyle(Color(0xFF81BDEE), Color(0xFFEAF6FF)),
+  LevelLabelStyle(Color(0xFFD98BDC), Color(0xFFFFE4FF)),
+  LevelLabelStyle(Color(0xFFFF9870), Color(0xFFFFE5CC)),
 ];
-
 LevelLabelStyle labelStyleFor({required bool wealth, required int level}) {
   final idx = ((level - 1) ~/ 10).clamp(0, 9);
   return wealth ? wealthLabelStyles[idx] : charmLabelStyles[idx];

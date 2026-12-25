@@ -132,7 +132,7 @@ class HobyData {
     // Seller, Asia Official, PK Manager, top users. The salary sheet
     // must never be in this carousel.
     PopularBanner('assets/generated/banner_logo_wide.webp', 'Apni Duniya', 'Live Chat & Voice Room', 'logo', '', false),
-    PopularBanner('assets/generated/banner_mehwish_coins.webp', 'MEHWISH — Coin Seller', 'Coin packages · 1 USD = 280 PKR', 'coins', '', false),
+    PopularBanner('assets/generated/mehwish_dec25.webp', 'MEHWISH — Coin Seller', 'Coin packages · 1 USD = 280 PKR', 'coins', '', false),
     PopularBanner('assets/generated/banner_asia.webp', 'Asia Faisal', 'Asia Official · Play · Earn · Grow', 'asia', '', false),
     PopularBanner('assets/generated/banner_ali_pk.webp', 'Mr. Ali — PK Manager', 'Apni Duniya Live Chat & Voice Room', 'pk', '', false),
     PopularBanner('assets/generated/banner_join_team.webp', 'Join Our Team', 'Manager, SA, Admin · Contact: Apni Duniya Official', 'join', '', true),

@@ -28,7 +28,8 @@ class AgencyScreen extends StatelessWidget {
       return const GradientScaffold(title: 'Agency', body: Center(child: Text('No agency found')));
     }
     if (hostOnly || !me.isAgencyOwner) {
-      final rec = agency.hosts.where((h) => h.host.id == me.id).firstOrNull ?? agency.hosts.first;
+      final rec = agency.hosts.where((h) => h.host.id == me.id).firstOrNull;
+      if(rec==null){return const GradientScaffold(title:'Host Center',body:Center(child:Text('No host record available.')));}
       return _HostView(agency: agency, rec: rec);
     }
     return _AgencyView(agency: agency);

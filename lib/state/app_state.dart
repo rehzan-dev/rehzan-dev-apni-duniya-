@@ -488,22 +488,23 @@ class AppState extends ChangeNotifier {
   /// (1,00,000 sent = Lv.1; below that Lv.0 in progress).
   int get wealthLevel => wealthLevelForSending(totalCoinsSent);
 
-  /// Charm/Receiving level from the labelled sample table.
+  /// Charm/Receiving level from the shared cumulative table.
   int get charmLevel => charmLevelForReceiving(totalCoinsReceived);
 
   /// Role tags shown beside the level badges (client point 13).
   List<String> get roleTags {
     final me = currentUser;
     return [
-      if (me?.isAgencyOwner ?? false) 'Agency',
+      if (me?.isAgencyOwner ?? false) 'Agency Owner' else if ((me?.isHost ?? false) || joinedAgencyId != null || myHostRecord != null) 'Host',
       if (isCoinSeller || (me?.isCoinSeller ?? false)) 'Coin Seller',
-      if (isPkManager) 'Manager',
       if (me?.isOfficial ?? false) 'Official',
+      if (isPkManager) 'PK Manager',
     ];
   }
 
   /// Achieved honor tags actually earned (existing honor system).
   /// Empty when none — no invented tags.
+  List<String> get profileHonors => [if (equippedBadge != null && achievedBadges.contains(equippedBadge)) equippedBadge!, ...achievedTags.where((tag)=>tag!=equippedBadge)];
   List<String> get achievedTags => achievedBadges.toList()..sort();
 
   // ---- 8. Moment posts (own posts persisted, always on top) ----
@@ -636,6 +637,12 @@ class AppState extends ChangeNotifier {
   /// Users the signed-in user follows (v1.8.0 — friend profile
   /// Follow/Unfollow, Friends tab). Persisted.
   final Set<String> followedUserIds = {};
+  final Set<String> followedRooms = {};
+  void toggleRoomFollow(String id) {
+    if (!followedRooms.remove(id)) { followedRooms.add(id); }
+    _persistHobyPhase1();
+    notifyListeners();
+  }
 
   bool isFollowing(String userId) => followedUserIds.contains(userId);
 
@@ -668,7 +675,7 @@ class AppState extends ChangeNotifier {
     final name = prefs.getString('user_name');
     final id = prefs.getString('user_id');
     if (name != null && id != null) {
-      currentUser = AppUser(id: id, name: name, avatarSeed: name, level: 1, points: 0, isHost: true, isAgencyOwner: false, verified: false, charmLevel: 1, wealthLevel: 1);
+      currentUser = AppUser(id: id, name: name, avatarSeed: name,countryCode:prefs.getString("profile_code")??"PK",countryName:prefs.getString("profile_country")??"Pakistan", level: 1, points: 0, isHost: false, isAgencyOwner: false, verified: false, charmLevel: 0, wealthLevel: 0);
       coins = prefs.getInt('wallet_coins') ?? 0;
       diamonds = prefs.getInt('wallet_diamonds') ?? 0;
       rubies = prefs.getInt('wallet_rubies') ?? 0;
@@ -743,7 +750,7 @@ class AppState extends ChangeNotifier {
     final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999).toString();
     currentUser = AppUser(
       id: id, name: name, avatarSeed: name, countryName: countryName, countryCode: countryCode,
-      level: 1, points: 0, isHost: true, isAgencyOwner: false, charmLevel: 1, wealthLevel: 1,
+      level: 1, points: 0, isHost: false, isAgencyOwner: false, charmLevel: 0, wealthLevel: 0,
       photoBytes: photoBytes,
     );
     coins = 0;
@@ -751,6 +758,8 @@ class AppState extends ChangeNotifier {
     rubies = 0;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_name', name);
+    await prefs.setString('profile_code',countryCode);
+    await prefs.setString('profile_country',countryName);
     if (photoBytes != null) await prefs.setString('user_photo', base64Encode(photoBytes));
     await prefs.setString('user_id', id);
     await _persistWallet(prefs);
@@ -774,7 +783,7 @@ class AppState extends ChangeNotifier {
       currentUser = AppUser(
         id: id, name: name.isEmpty ? email.split('@').first : name, avatarSeed: name,
         countryName: 'Pakistan', countryCode: 'PK', level: 1, points: 0,
-        isHost: true, isAgencyOwner: false, charmLevel: 1, wealthLevel: 1,
+        isHost: false, isAgencyOwner: false, charmLevel: 0, wealthLevel: 0,
       );
       coins = 0;
       diamonds = 0;
@@ -803,8 +812,11 @@ class AppState extends ChangeNotifier {
     try {
       await buildGoogleSignIn().signOut();
     } catch (_) {}
-    currentUser = null;
     await leaveRoom();
+    currentUser=null;
+    followedRooms.clear();enteredRoomIds.clear();myFamily=null;demoFamilies.clear();achievedBadges.clear();equippedBadge=null;
+    joinedAgencyId=null; joinedAgencyName=''; myAgency=null;myHostRecord=null;
+    isCoinSeller=false;isPkManager=false;giftRecords.clear();allRooms.clear();myRoomId=null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     notifyListeners();
@@ -832,6 +844,11 @@ class AppState extends ChangeNotifier {
     if (name.trim().isNotEmpty) me.name = name.trim();
     me.countryName = countryName;
     me.countryCode = countryCode;
+    for (final room in allRooms.where((r)=>r.owner.id==me.id)){room.countryName=countryName;room.owner.countryCode=countryCode;}
+    SharedPreferences.getInstance().then((p){
+      if(currentUser?.id!=me.id)return;
+      p.setString('profile_code',countryCode);p.setString('profile_country',countryName);p.setString('user_name',me.name);
+    });
     profileGender = gender;
     profileBio = bio;
     profileBirthday = birthday;
@@ -1646,6 +1663,7 @@ class AppState extends ChangeNotifier {
     await prefs.setInt('hoby_nobility_level', nobilityLevel);
     await prefs.setString('hoby_nobility_expiry', nobilityExpiresAt?.toIso8601String() ?? '');
     await prefs.setStringList('hoby_nobility_backpack', nobilityBackpack);
+    await prefs.setStringList('followed_rooms',followedRooms.toList());
     await prefs.setString('hoby_family_id', myFamily?.id ?? '');
     await prefs.setInt('hoby_signin_streak', signInStreak);
     await prefs.setString('hoby_signin_last', lastSignInDate?.toIso8601String() ?? '');
@@ -1666,14 +1684,16 @@ class AppState extends ChangeNotifier {
     nobilityBackpack
       ..clear()
       ..addAll(prefs.getStringList('hoby_nobility_backpack') ?? <String>[]);
+    followedRooms..clear()..addAll(prefs.getStringList('followed_rooms')??[]);
+    myFamily=null;
     demoFamilies = [];
     // v1.8.0 — rebuild families the user created (persisted as id|name),
     // before the myFamily lookup below so a created family restores.
     if (currentUser != null) {
       for (final raw in prefs.getStringList('custom_families') ?? <String>[]) {
         final parts = raw.split('|');
-        if (parts.length == 2 && !demoFamilies.any((f) => f.id == parts[0])) {
-          demoFamilies.insert(0, Family(id: parts[0], name: parts[1], owner: currentUser!, members: [currentUser!]));
+        if (parts.length >= 2 && !demoFamilies.any((f) => f.id == parts[0])) {
+          demoFamilies.insert(0, Family(id: parts[0], name: parts.skip(1).join('|'), owner: currentUser!, members: [currentUser!]));
         }
       }
     }

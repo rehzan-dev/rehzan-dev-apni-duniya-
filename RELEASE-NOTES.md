@@ -1,6 +1,6 @@
-# 2.4.1+20 • Test login
+# 2.5.0+20 • December 25
 
-Test login enabled so the app can be checked inside: any mobile number, then any 6-digit code (labelled on screen; SMS service is not connected yet, no code is sent). All v2.4.0 wallet safeguards remain exactly: zero starting balance, no unverified coins, rewards, spending, transfers, exchange, claims, cash-out, VIP activation or gift delivery; recharge stays pending only. Replace test login with real SMS verification when the service is connected.
+Updated Family ranking, country filters, the coin sheet, profile identity, both level tracks and the room layout. Room activity animations listen for verified gift and Lucky events. The client has no live event feed yet. The new regression tests include an independent 100-level boundary table, room filtering and state-specific screens. Screenshots use local fixtures. No app signing or deployment was performed.
 
 # 2.4.0+19 • Source review
 

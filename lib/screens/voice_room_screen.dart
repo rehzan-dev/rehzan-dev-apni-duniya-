@@ -1,3 +1,9 @@
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+
+import 'event_detail_screen.dart';
+import '../data/demo_data.dart' show roomBackgrounds, eventCatalog;
+import '../data/hoby_data.dart' show HobyData;
+import '../widgets/room_activity.dart';
 import '../data/event_art.dart';
 import '../widgets/regal_motion.dart';
 import 'my_pocket_screen.dart';
@@ -96,13 +102,15 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     }
     final me = state.currentUser!;
     final mySeat = state.seats.where((s) => s.user?.id == me.id).firstOrNull;
+    final feed = context.watch<RoomAnnouncements?>();
+    final theme = state.roomBgIndex[room.id];
     final seatCount = state.seats.length > 20 ? 20 : state.seats.length;
 
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFFFD6E8), Color(0xFFFFF0F6)],
+            colors: [Color(0xff141218), Color(0xff060507)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -110,12 +118,23 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         child: SafeArea(
           child: Stack(
             children: [
-              // v2.0.0 req 15: pink palace background (client LEFT design),
-              // full-bleed cover + soft light overlay for readability.
-              const Positioned.fill(
-                child: GeneratedImage(
-                  asset: 'assets/generated/room_bg_pink.webp',
-                  fallbackIcon: Icons.castle,
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: theme == null
+                          ? const [
+                              Color(0xff39363f),
+                              Color(0xff15151b),
+                              Color(0xff27242b),
+                              Color(0xff0a090d),
+                              Color(0xff17151d),
+                            ]
+                          : roomBackgrounds[theme].$2,
+                    ),
+                  ),
                 ),
               ),
               const Positioned.fill(
@@ -125,9 +144,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Color(0x2EFFFFFF),
-                        Color(0x14FFFFFF),
-                        Color(0x38FFD6E8),
+                        Color(0x40000000),
+                        Color(0x34000000),
+                        Color(0xA0000000),
                       ],
                     ),
                   ),
@@ -148,7 +167,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                               child: Container(
                                 padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.72),
+                                  color: const Color(0xff2c272c),
                                   borderRadius: BorderRadius.circular(24),
                                   border: Border.all(
                                     color: AppColors.goldBorder,
@@ -181,7 +200,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                           Text(
                                             room.name,
                                             style: const TextStyle(
-                                              color: Color(0xFF3A2410),
+                                              color: Colors.white,
                                               fontWeight: FontWeight.w900,
                                               fontSize: 14,
                                             ),
@@ -191,7 +210,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                           Text(
                                             'ID: ${room.id} · Lv:${room.level}',
                                             style: const TextStyle(
-                                              color: Color(0xFF7A5A2E),
+                                              color: Color(0xfff2d896),
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w700,
                                             ),
@@ -207,11 +226,18 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                             ),
                             const SizedBox(width: 6),
                             _goldCircle(
-                              tooltip: 'Follow room',
-                              onTap: () => showToast(
-                                context,
-                                'You are now following ${room.name}',
-                              ),
+                              tooltip: state.followedRooms.contains(room.id)
+                                  ? 'Unfollow room'
+                                  : 'Follow room',
+                              onTap: () {
+                                state.toggleRoomFollow(room.id);
+                                showToast(
+                                  context,
+                                  state.followedRooms.contains(room.id)
+                                      ? 'Following ${room.name}'
+                                      : 'Unfollowed ${room.name}',
+                                );
+                              },
                               child: const AssetIcon(
                                 asset: 'assets/generated/icon_heart_gold.webp',
                                 size: 26,
@@ -221,8 +247,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                             const SizedBox(width: 5),
                             _goldCircle(
                               tooltip: 'Share room',
-                              onTap: () =>
-                                  showToast(context, 'Room link copied'),
+                              onTap: () => _copyRoom(context, room),
                               child: const Icon(
                                 Icons.share,
                                 size: 18,
@@ -294,10 +319,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.78),
+                            color: const Color(0xCE201D24),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: AppColors.goldBorder,
+                              color: const Color(0xff795c28),
                               width: 1.3,
                             ),
                           ),
@@ -313,7 +338,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                 child: Text(
                                   room.announcement,
                                   style: const TextStyle(
-                                    color: Color(0xFF3A2410),
+                                    color: Colors.white,
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -345,12 +370,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.78,
-                                      ),
+                                      color: const Color(0xCE201D24),
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: AppColors.goldBorder,
+                                        color: const Color(0xff795c28),
                                         width: 1.3,
                                       ),
                                     ),
@@ -366,7 +389,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                           child: Text(
                                             '${formatCount(room.totalCoins)} coins',
                                             style: const TextStyle(
-                                              color: Color(0xFF3A2410),
+                                              color: Colors.white,
                                               fontWeight: FontWeight.w900,
                                               fontSize: 12,
                                             ),
@@ -417,12 +440,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.78,
-                                      ),
+                                      color: const Color(0xCE201D24),
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: AppColors.goldBorder,
+                                        color: const Color(0xff795c28),
                                         width: 1.3,
                                       ),
                                     ),
@@ -445,7 +466,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                               const Text(
                                                 'Room Rewards',
                                                 style: TextStyle(
-                                                  color: Color(0xFF3A2410),
+                                                  color: Colors.white,
                                                   fontWeight: FontWeight.w900,
                                                   fontSize: 11.5,
                                                 ),
@@ -455,7 +476,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                               Text(
                                                 '${fmtMoney(state.roomRewardSpendFor(room.id))} / ${formatCount(state.roomRewardCurrentTier(room.id).targetCoins)} this week',
                                                 style: const TextStyle(
-                                                  color: Color(0xFF7A5A2E),
+                                                  color: Color(0xfff2d896),
                                                   fontSize: 10,
                                                   fontWeight: FontWeight.w700,
                                                 ),
@@ -483,9 +504,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                           padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
                           child: ConstrainedBox(
                             constraints: BoxConstraints(
-                              maxHeight: (box.maxHeight - 478).clamp(
+                              maxHeight: (box.maxHeight - 492).clamp(
                                 88.0,
-                                364.0,
+                                334.0,
                               ),
                             ),
                             child: GridView.builder(
@@ -496,7 +517,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                     crossAxisCount: 5,
                                     mainAxisSpacing: 4,
                                     crossAxisSpacing: 4,
-                                    mainAxisExtent: 86,
+                                    mainAxisExtent: 78,
                                   ),
                               itemCount: seatCount,
                               itemBuilder: (_, i) =>
@@ -586,7 +607,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                         margin: const EdgeInsets.fromLTRB(
                                           12,
                                           8,
-                                          96,
+                                          74,
                                           0,
                                         ),
                                         padding: const EdgeInsets.symmetric(
@@ -614,11 +635,15 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                     padding: const EdgeInsets.fromLTRB(
                                       12,
                                       8,
-                                      96,
+                                      74,
                                       8,
                                     ),
+                                    reverse: true,
                                     itemCount: shown.length,
-                                    itemBuilder: (_, i) => _chatRow(shown[i]),
+                                    itemBuilder: (_, i) => _chatRow(
+                                      state,
+                                      shown[shown.length - 1 - i],
+                                    ),
                                   );
                                 },
                               ),
@@ -631,33 +656,22 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                 child: Column(
                                   children: [
                                     _floatCard(
+                                      label: 'Lucky Star',
+                                      asset: 'lucky_star_big',
                                       onTap: () => Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) => const EventsScreen(),
-                                        ),
-                                      ),
-                                      child: const Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          AssetIcon(
-                                            asset: 'assets/generated/icon_lucky_wheel.webp',
-                                            size: 32,
-                                            fallback: Icons.casino,
-                                          ),
-                                          Text(
-                                            'Lucky Wheel',
-                                            style: TextStyle(
-                                              fontSize: 8.5,
-                                              fontWeight: FontWeight.w900,
-                                              color: Color(0xFF3A2410),
+                                          builder: (_) => EventDetailScreen(
+                                            event: eventCatalog.firstWhere(
+                                              (e) => e.key == 'lucky_star',
                                             ),
                                           ),
-                                        ],
+                                        ),
                                       ),
                                     ),
-                                    const SizedBox(height: 8),
                                     _floatCard(
+                                      label: 'Weekly Reward',
+                                      asset: 'chest_art',
                                       onTap: () => Navigator.push(
                                         context,
                                         MaterialPageRoute(
@@ -665,78 +679,16 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                               RoomRewardsScreen(room: room),
                                         ),
                                       ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const GeneratedImage(
-                                            asset: 'assets/generated/chest_art.webp',
-                                            width: 30,
-                                            height: 30,
-                                            fallbackIcon: Icons.card_giftcard,
-                                          ),
-                                          const SizedBox(height: 3),
-                                          ClipRRect(
-                                            borderRadius: BorderRadius.circular(
-                                              4,
-                                            ),
-                                            child: LinearProgressIndicator(
-                                              value:
-                                                  (state.roomRewardSpendFor(
-                                                            room.id,
-                                                          ) /
-                                                          state
-                                                              .roomRewardCurrentTier(
-                                                                room.id,
-                                                              )
-                                                              .targetCoins)
-                                                      .clamp(0.0, 1.0),
-                                              minHeight: 5,
-                                              backgroundColor:
-                                                  AppColors.lightPink,
-                                              valueColor:
-                                                  const AlwaysStoppedAnimation<
-                                                    Color
-                                                  >(AppColors.goldDeep),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          const Text(
-                                            'Weekly Reward',
-                                            style: TextStyle(
-                                              fontSize: 8.5,
-                                              fontWeight: FontWeight.w900,
-                                              color: Color(0xFF3A2410),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
                                     ),
-                                    const SizedBox(height: 8),
                                     _floatCard(
+                                      label: 'Games',
+                                      asset: 'icon_gamepad',
                                       onTap: () => Navigator.push(
                                         context,
                                         MaterialPageRoute(
                                           builder: (_) =>
                                               const GamesEntryScreen(),
                                         ),
-                                      ),
-                                      child: const Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          AssetIcon(
-                                            asset: 'assets/generated/icon_gamepad.webp',
-                                            size: 32,
-                                            fallback: Icons.sports_esports,
-                                          ),
-                                          Text(
-                                            'Games',
-                                            style: TextStyle(
-                                              fontSize: 8.5,
-                                              fontWeight: FontWeight.w900,
-                                              color: Color(0xFF3A2410),
-                                            ),
-                                          ),
-                                        ],
                                       ),
                                     ),
                                   ],
@@ -997,6 +949,20 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   );
                 },
               ),
+              if (feed != null)
+                Positioned(
+                  top: 58,
+                  left: 14,
+                  right: 14,
+                  child: RoomRibbon(
+                    feed: feed,
+                    roomId: room.id,
+                    gifts:
+                        state.roomEffects['Gift Effect'] == true &&
+                        state.roomEffects['Gift Message'] == true,
+                    lucky: state.roomEffects['Lucky Play Effects'] == true,
+                  ),
+                ),
               // Entry effect overlay (animated golden welcome banner,
               // SVGA sign_enter) — floats over the chips for ~2.5s,
               // never covers the header or seats, layout does not jump.
@@ -1185,97 +1151,132 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     );
   }
 
-  /// Floating right-column card (Lucky Wheel / chest / gamepad).
-  Widget _floatCard({required Widget child, required VoidCallback onTap}) {
-    return InkWell(
+  Widget _floatCard({
+    required String label,
+    required String asset,
+    required VoidCallback onTap,
+  }) => Tooltip(
+    message: label,
+    child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: 78,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.82),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.goldBorder, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.goldBorder.withValues(alpha: 0.3),
-              blurRadius: 7,
-              offset: const Offset(0, 2),
+      child: SizedBox(
+        width: 54,
+        height: 48,
+        child: Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.asset(
+              'assets/generated/$asset.webp',
+              width: 40,
+              height: 40,
+              fit: BoxFit.contain,
+              semanticLabel: label,
             ),
-          ],
+          ),
         ),
-        child: child,
       ),
-    );
-  }
+    ),
+  );
 
-  /// One chat message: avatar + name + text on a dark translucent
-  /// pill, white text (client LEFT design). System/welcome and gift
-  /// lines use the same pill; @mentions stay highlighted.
-  Widget _chatRow(RoomChatMessage m) {
+  Widget _chatRow(AppState state, RoomChatMessage m) {
+    final u = m.sender;
+    final self = state.currentUser?.id == u.id;
+    final family = self ? state.myFamily?.name : u.familyName;
+    final agency = self && state.myAgency != null && u.isAgencyOwner
+        ? state.myAgency!.name
+        : self && state.joinedAgencyName.isNotEmpty
+        ? state.joinedAgencyName
+        : u.agencyName;
+    final honors = self ? state.profileHonors : u.tags;
+    final compact = m.isSystem || m.isGift;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 7),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(5, 5, 11, 5),
-          decoration: BoxDecoration(
-            color: const Color(0xFF3A2410)
-                .withValues(alpha: m.isGift ? 0.62 : 0.48),
-            borderRadius: BorderRadius.circular(17),
-            border: m.isGift
-                ? Border.all(color: AppColors.goldBorder, width: 1.1)
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.goldBorder, width: 1.4),
-                ),
-                child: UserAvatar(user: m.sender, size: 26),
-              ),
-              const SizedBox(width: 7),
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: m.isSystem || m.isGift
-                      ? _mentionText(m.text, isGift: m.isGift)
-                      : RichText(
-                          text: TextSpan(
-                            style: const TextStyle(fontFamily: 'Barlow'),
-                            children: [
-                              TextSpan(
-                                text: '${m.sender.name}  ',
-                                style: const TextStyle(
-                                  color: Color(0xFFFFD54F),
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                              ..._mentionSpans(m.text),
-                            ],
-                          ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            UserAvatar(user: u, size: 29),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!compact) ...[
+                    Text(
+                      u.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xffffdb78),
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        SmallLevelBadge(
+                          level: self ? state.wealthLevel : u.wealthLevel,
+                          sending: true,
                         ),
-                ),
-              ),
-              if (m.isGift) ...[
-                const SizedBox(width: 5),
-                const Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: AssetIcon(
-                    asset: 'assets/generated/icon_gift_big.webp',
-                    size: 20,
-                    fallback: Icons.card_giftcard,
+                        SmallLevelBadge(
+                          level: self ? state.charmLevel : u.charmLevel,
+                          sending: false,
+                        ),
+                        if (family != null && family.isNotEmpty)
+                          RoleTagChip(label: family),
+                        if (agency.isNotEmpty && agency != '—')
+                          RoleTagChip(label: agency)
+                        else if (u.isAgencyOwner)
+                          const RoleTagChip(label: 'Agency Owner'),
+                      ],
+                    ),
+                    if (honors.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: HonorIcons(honors),
+                      ),
+                    const SizedBox(height: 5),
+                  ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: compact
+                            ? const [Color(0xe02d2933), Color(0xe01e1c22)]
+                            : const [
+                                Color(0xff814009),
+                                Color(0xff76300c),
+                                Color(0xff531a09),
+                              ],
+                      ),
+                      borderRadius: const BorderRadius.only(
+                        topRight: Radius.circular(14),
+                        topLeft: Radius.circular(4),
+                        bottomLeft: Radius.circular(14),
+                        bottomRight: Radius.circular(14),
+                      ),
+                      border: Border.all(
+                        color: !compact || m.isGift
+                            ? const Color(0xffffcf64)
+                            : Colors.white24,
+                        width: 1.1,
+                      ),
+                    ),
+                    child: _mentionText(m.text, isGift: m.isGift),
                   ),
-                ),
-              ],
-            ],
-          ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1364,10 +1365,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       pill(
                         Icons.person_add,
                         'Invite',
-                        () => showToast(
-                          context,
-                          'Room link copied — share it to invite friends',
-                        ),
+                        () => _copyRoom(context, state.activeRoom!),
                       ),
                       const SizedBox(width: 8),
                       if (mySeat != null)
@@ -1754,6 +1752,15 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     showToast(context, lock ? 'All empty seats locked' : 'All seats unlocked');
   }
 
+  Future<void> _copyRoom(BuildContext context, Room room) async {
+    await Clipboard.setData(
+      ClipboardData(text: 'Apni Duniya · ${room.name} · Room ID: ${room.id}'),
+    );
+    if (context.mounted) {
+      showToast(context, 'Room name and ID copied');
+    }
+  }
+
   void _sendChat(AppState state) {
     if (_chatCtrl.text.trim().isEmpty) return;
     state.sendRoomMessage(_chatCtrl.text);
@@ -1772,7 +1779,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         ),
         decoration: BoxDecoration(
           gradient: selected ? AppColors.goldPillGradient : null,
-          color: selected ? null : Colors.white.withValues(alpha: 0.72),
+          color: selected ? null : Colors.black38,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.goldDeep, width: 1.3),
           boxShadow: selected
@@ -1795,7 +1802,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w900,
-              color: selected ? Colors.black : const Color(0xFF6B4A12),
+              color: selected ? Colors.black : Colors.white,
             ),
           ),
         ),
@@ -1894,17 +1901,39 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       constraints: const BoxConstraints(maxWidth: 86),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.launch.withValues(alpha: 0.82),
+        color: Colors.black.withValues(alpha: 0.58),
         borderRadius: BorderRadius.circular(9),
       ),
       child: child,
     );
   }
 
-  Widget _chair() => const AssetIcon(
-    asset: 'assets/generated/chair_gold.webp',
-    size: 50,
-    fallback: Icons.chair,
+  Widget _chair(AppState state, {bool locked = false}) => Container(
+    width: 46,
+    height: 46,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: const RadialGradient(
+        colors: [Color(0xff332a20), Color(0xff0c0b0d)],
+      ),
+      border: Border.all(
+        color: HobyData.micSkins[state.micSkinIndex].$2,
+        width: 1.9,
+      ),
+    ),
+    child: locked
+        ? const Icon(Icons.lock_rounded, color: Color(0xffffce46), size: 21)
+        : ClipPath(
+            clipper: const ThroneClip(),
+            child: Image.asset(
+              'assets/generated/chair_gold.webp',
+              key: const Key('empty-throne'),
+              width: 29.4,
+              height: 32,
+              fit: BoxFit.fill,
+            ),
+          ),
   );
 
   Widget _seatWidget(BuildContext context, AppState state, MicSeat seat) {
@@ -1913,25 +1942,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       inner = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              _chair(),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  gradient: AppColors.goldPillGradient,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.goldDeep, width: 1.2),
-                ),
-                child: const Icon(
-                  Icons.lock,
-                  color: Color(0xFF5A3A00),
-                  size: 15,
-                ),
-              ),
-            ],
-          ),
+          _chair(state, locked: true),
           const SizedBox(height: 2),
           _seatLabel(
             const Text(
@@ -1958,11 +1969,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
-              _chair(),
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.goldBorder, width: 2.4),
+                  border: Border.all(
+                    color: HobyData.micSkins[state.micSkinIndex].$2,
+                    width: 2,
+                  ),
                   boxShadow: seat.speaking
                       ? [
                           const BoxShadow(
@@ -1979,7 +1992,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                           ),
                         ],
                 ),
-                child: UserAvatar(user: u, size: 38, showFrame: false),
+                child: UserAvatar(user: u, size: 42, showFrame: false),
               ),
               if (isHost)
                 const Positioned(
@@ -2067,7 +2080,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       inner = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _chair(),
+          _chair(state),
           const SizedBox(height: 2),
           _seatLabel(
             Text(
@@ -2532,12 +2545,16 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: _moreTile(context, Icons.casino, 'Lucky Wheel', () {
+                    child: _moreTile(context, Icons.casino, 'Lucky Star', () {
                       Navigator.pop(ctx);
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const GamesEntryScreen(),
+                          builder: (_) => EventDetailScreen(
+                            event: eventCatalog.firstWhere(
+                              (e) => e.key == 'lucky_star',
+                            ),
+                          ),
                         ),
                       );
                     }),

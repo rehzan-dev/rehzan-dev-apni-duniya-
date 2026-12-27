@@ -54,28 +54,28 @@ class LevelLabelStyle {
 }
 
 const wealthLabelStyles = <LevelLabelStyle>[
-  LevelLabelStyle(Color(0xFF1386BD), Color(0xFF8DE8FF)),
-  LevelLabelStyle(Color(0xFF175ACA), Color(0xFF499FFF)),
-  LevelLabelStyle(Color(0xFF6726B9), Color(0xFFA764FF)),
-  LevelLabelStyle(Color(0xFFAB176D), Color(0xFFEC469B)),
-  LevelLabelStyle(Color(0xFF946000), Color(0xFFDEA12A)),
-  LevelLabelStyle(Color(0xFF076240), Color(0xFF18AA6B)),
-  LevelLabelStyle(Color(0xFFA11C2A), Color(0xFFE34947)),
-  LevelLabelStyle(Color(0xFF142E85), Color(0xFF357AD7)),
-  LevelLabelStyle(Color(0xFF650E62), Color(0xFFB32C9C)),
-  LevelLabelStyle(Color(0xFF873708), Color(0xFFE27310)),
+  LevelLabelStyle(Color(0xFF128ABF), Color(0xFF98CFE7)),
+  LevelLabelStyle(Color(0xFF4C77E4), Color(0xFFACC0F3)),
+  LevelLabelStyle(Color(0xFF9759D4), Color(0xFFCCADEA)),
+  LevelLabelStyle(Color(0xFFC73882), Color(0xFFE39DC2)),
+  LevelLabelStyle(Color(0xFF995E02), Color(0xFFD1A259)),
+  LevelLabelStyle(Color(0xFF037446), Color(0xFF5EB28F)),
+  LevelLabelStyle(Color(0xFFB02B37), Color(0xFFD97F88)),
+  LevelLabelStyle(Color(0xFF1E54A7), Color(0xFF6E91C6)),
+  LevelLabelStyle(Color(0xFF881D7C), Color(0xFFB46CAC)),
+  LevelLabelStyle(Color(0xFF742F07), Color(0xFFB26537)),
 ];
 const charmLabelStyles = <LevelLabelStyle>[
-  LevelLabelStyle(Color(0xFFFFA4C5), Color(0xFFFFF0F5)),
-  LevelLabelStyle(Color(0xFFFFD471), Color(0xFFFFFBE1)),
-  LevelLabelStyle(Color(0xFFB99AFF), Color(0xFFF8EEFF)),
-  LevelLabelStyle(Color(0xFFF9ACA0), Color(0xFFFFF2ED)),
-  LevelLabelStyle(Color(0xFFFB83BC), Color(0xFFFFE4F0)),
-  LevelLabelStyle(Color(0xFFEDBB4B), Color(0xFFFFF6D9)),
-  LevelLabelStyle(Color(0xFF84CFAA), Color(0xFFE5FFF5)),
-  LevelLabelStyle(Color(0xFF81BDEE), Color(0xFFEAF6FF)),
-  LevelLabelStyle(Color(0xFFD98BDC), Color(0xFFFFE4FF)),
-  LevelLabelStyle(Color(0xFFFF9870), Color(0xFFFFE5CC)),
+  LevelLabelStyle(Color(0xFFFFD2E2), Color(0xFFFFFAFC)),
+  LevelLabelStyle(Color(0xFFFED371), Color(0xFFFFF8E6)),
+  LevelLabelStyle(Color(0xFFDBCBFF), Color(0xFFF7F4FF)),
+  LevelLabelStyle(Color(0xFFFAC0B6), Color(0xFFFEF0ED)),
+  LevelLabelStyle(Color(0xFFFDB2D5), Color(0xFFFEEBF4)),
+  LevelLabelStyle(Color(0xFFEDBB4B), Color(0xFFFAECCB)),
+  LevelLabelStyle(Color(0xFF81CBA7), Color(0xFFD7F0E4)),
+  LevelLabelStyle(Color(0xFF7FBBEB), Color(0xFFD6EAF9)),
+  LevelLabelStyle(Color(0xFFDD96DF), Color(0xFFF4DDF5)),
+  LevelLabelStyle(Color(0xFFEE8E69), Color(0xFFFFD9CA)),
 ];
 LevelLabelStyle labelStyleFor({required bool wealth, required int level}) {
   final idx = ((level - 1) ~/ 10).clamp(0, 9);

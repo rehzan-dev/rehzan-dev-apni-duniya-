@@ -1,3 +1,4 @@
+import '../widgets/weekly_rooms.dart';
 import '../data/flag_names.dart';
 
 import 'dart:async';
@@ -30,7 +31,7 @@ import 'event_detail_screen.dart';
 /// Room tab / Home (v1.8.0 redesign per the client's HTML demo +
 /// screenshots). Top tabs: Mine / Popular / Events (default Popular).
 /// Popular: data-driven auto-scrolling banner carousel (Coin Seller,
-/// Asia Faisal, Mr. Ali PK Manager, Join Our Team, events, toppers),
+/// Asia Faisal, Mr. Ali PK Manager, Join Our Team, events),
 /// Wealth / Family tiles, Hot / New / Country segments, ranked room
 /// cards with a gold rank corner + crown. No lucky-gift ticker and no
 /// Weekly Reward / balance pills row (the reference has none); the
@@ -49,27 +50,102 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
   int _segment = 0; // 0 Hot, 1 New, 2 Country
   int _mineFilter = 0; // 0 Recently, 1 Following, 2 Joined
   Timer? _bannerTimer;
-  final PageController _bannerCtrl = PageController();
+  static const _slides = HobyData.popularBanners;
+  final PageController _bannerCtrl = PageController(
+    keepPage: false,
+    initialPage: _slides.length * 100,
+  );
+  bool _active = false;
+
+  void _showTopRooms() {
+    _bannerIndex = 0;
+    if (_bannerCtrl.hasClients) _bannerCtrl.jumpToPage(_slides.length * 100);
+    _startBannerTimer();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = TickerMode.valuesOf(context).enabled;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    if (active && !_active && _tab == 1 && _bannerCtrl.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _active && _tab == 1) _showTopRooms();
+      });
+    }
+    _active = active;
+  }
+
   int _bannerIndex = 0;
 
   @override
   void initState() {
     super.initState();
     _startBannerTimer();
-    // Precache every carousel banner (incl. Lucky Star banner_stars)
-    // so no slide ever shows blank while its art loads; the golden
-    // placeholder in GeneratedImage covers the wait regardless.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      for (final b in HobyData.popularBanners) {
-        precacheImage(AssetImage(b.asset), context);
-      }
+      _warmNeighbours();
       precacheImage(
         const AssetImage('assets/generated/event_popup.webp'),
         context,
       );
     });
   }
+
+  ImageProvider _slideProvider(PopularBanner b) {
+    final image = AssetImage(b.asset);
+    if (!b.isClientSlide) return image;
+    final pixels =
+        ((MediaQuery.sizeOf(context).width - 32) *
+                MediaQuery.devicePixelRatioOf(context))
+            .ceil()
+            .clamp(780, 1600);
+    return ResizeImage(image, width: pixels, allowUpscaling: false);
+  }
+
+  void _warmNeighbours() {
+    for (final offset in [-1, 1]) {
+      precacheImage(
+        _slideProvider(_slides[(_bannerIndex + offset) % _slides.length]),
+        context,
+      );
+    }
+  }
+
+  Widget _slidePosition() => Center(
+    child: Semantics(
+      label: 'Banner ${_bannerIndex + 1} of ${_slides.length}',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (int i = 0; i < _slides.length; i++)
+            AnimatedContainer(
+              duration: AppMotion.duration(context),
+              margin: const EdgeInsets.symmetric(horizontal: 1),
+              width: i == _bannerIndex ? 12 : 3,
+              height: 4,
+              decoration: BoxDecoration(
+                color: i == _bannerIndex
+                    ? AppColors.primary
+                    : AppColors.divider,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          const SizedBox(width: 8),
+          Text(
+            '${_bannerIndex + 1} / ${_slides.length}',
+            key: const ValueKey('slidePosition'),
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textDark,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   void _startBannerTimer() {
     _bannerTimer?.cancel();
@@ -83,9 +159,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
           _bannerCtrl.position.isScrollingNotifier.value) {
         return;
       }
-      final next = (_bannerIndex + 1) % HobyData.popularBanners.length;
-      _bannerCtrl.animateToPage(
-        next,
+      _bannerCtrl.nextPage(
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeInOut,
       );
@@ -111,6 +185,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         setState(() => _tab = requested);
+        if (requested == 1) _showTopRooms();
         state.clearRequestedRoomTab();
       });
     }
@@ -145,11 +220,10 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                             () => setState(() => _tab = 0),
                           ),
                           const SizedBox(width: 16),
-                          _topTab(
-                            'Popular',
-                            _tab == 1,
-                            () => setState(() => _tab = 1),
-                          ),
+                          _topTab('Popular', _tab == 1, () {
+                            setState(() => _tab = 1);
+                            _showTopRooms();
+                          }),
                           const SizedBox(width: 16),
                           _topTab(
                             'Events',
@@ -220,20 +294,60 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                               aspectRatio: 16 / 9,
                               child: PageView.builder(
                                 controller: _bannerCtrl,
-                                itemCount: HobyData.popularBanners.length,
+                                key: const ValueKey('popular-slider'),
                                 onPageChanged: (i) {
-                                  setState(() => _bannerIndex = i);
+                                  setState(
+                                    () => _bannerIndex = i % _slides.length,
+                                  );
+                                  _warmNeighbours();
                                   _startBannerTimer();
                                 },
                                 itemBuilder: (_, i) {
-                                  final banner = HobyData.popularBanners[i];
+                                  final banner = _slides[i % _slides.length];
+                                  if (banner.kind == 'weekly') {
+                                    return const WeeklyRooms();
+                                  }
+                                  if (banner.isClientSlide) {
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 4),
+                                      child: Semantics(
+                                        label: banner.title,
+                                        button: true,
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Image(
+                                              image: _slideProvider(banner),
+                                              fit: BoxFit.contain,
+                                              excludeFromSemantics: true,
+                                            ),
+                                            Material(
+                                              type: MaterialType.transparency,
+                                              child: InkWell(
+                                                key: ValueKey(banner.asset),
+                                                borderRadius:
+                                                    BorderRadius.circular(18),
+                                                hoverColor: const Color(
+                                                  0x14ffffff,
+                                                ),
+                                                highlightColor: const Color(
+                                                  0x20ffcc70,
+                                                ),
+                                                onTap: () => _onBannerTap(
+                                                  context,
+                                                  state,
+                                                  banner,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }
                                   return InkWell(
-                                    onTap: () => _onBannerTap(
-                                      context,
-                                      state,
-                                      banner,
-                                      rooms,
-                                    ),
+                                    onTap: () =>
+                                        _onBannerTap(context, state, banner),
                                     child: Container(
                                       margin: const EdgeInsets.only(right: 4),
                                       decoration: BoxDecoration(
@@ -334,26 +448,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: List.generate(
-                                HobyData.popularBanners.length,
-                                (i) => AnimatedContainer(
-                                  duration: AppMotion.duration(context),
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 3,
-                                  ),
-                                  width: _bannerIndex == i ? 18 : 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: _bannerIndex == i
-                                        ? AppColors.primary
-                                        : AppColors.divider,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            _slidePosition(),
                             const SizedBox(height: 14),
                             // Wealth / Family tiles
                             // v1.9.0 — Wealth = top senders ranking (NOT wallet).
@@ -930,7 +1025,6 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
     BuildContext context,
     AppState state,
     PopularBanner banner,
-    List<Room> rooms,
   ) {
     switch (banner.kind) {
       case 'logo':
@@ -973,66 +1067,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
           }
         }
         setState(() => _tab = 2);
-      case 'toppers':
-        _showToppersDialog(context, rooms);
     }
-  }
-
-  void _showToppersDialog(BuildContext context, List<Room> rooms) {
-    final top = rooms.take(3).toList();
-    final medalColors = [
-      AppColors.goldDark,
-      const Color(0xFF9E9E9E),
-      const Color(0xFF8D6E63),
-    ];
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Top 1 · 2 · 3'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < top.length; i++)
-              ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: medalColors[i],
-                  child: Text(
-                    '${i + 1}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                title: Text(
-                  top[i].name,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text('${formatCount(top[i].online)} online'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await context.read<AppState>().enterRoom(top[i]);
-                  if (context.mounted) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const VoiceRoomScreen(),
-                      ),
-                    );
-                  }
-                },
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _topTab(String label, bool active, VoidCallback onTap) {

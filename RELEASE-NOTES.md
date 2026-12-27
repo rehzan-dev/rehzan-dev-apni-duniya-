@@ -1,3 +1,10 @@
+# 2.5.1+21 • December 27 review
+
+- Put the weekly sending board before the logo, remove the final trophy and include all 22 event images. Keep the original logo, coin sheet and six remaining banners.
+- Restore only active Family membership, preserve the ordering of tied families and keep all roles on a single scrollable profile row.
+- Darken Wealth and Charm badges progressively and keep Charm lighter at each step.
+- The weekly API contract and test instructions are in README.md. Live services, signing, phone verification and deployment remain pending.
+
 # 2.5.0+20 • December 25
 
 Updated Family ranking, country filters, the coin sheet, profile identity, both level tracks and the room layout. Room activity animations listen for verified gift and Lucky events. The client has no live event feed yet. The new regression tests include an independent 100-level boundary table, room filtering and state-specific screens. Screenshots use local fixtures. No app signing or deployment was performed.

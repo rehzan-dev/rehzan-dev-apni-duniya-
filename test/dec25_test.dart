@@ -293,6 +293,9 @@ void main() {
     await t.drag(find.byType(PageView).first, const Offset(-330, 0));
     await t.pump();
     await t.pump(const Duration(milliseconds: 700));
+    await t.drag(find.byType(PageView).first, const Offset(-330, 0));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
     await capture('09_Popular');
     const sheet = AssetImage('assets/generated/mehwish_dec25.webp');
     await tap(find.image(sheet));
@@ -329,6 +332,16 @@ void main() {
     ]);
     await mount(const Scaffold(body: MeScreen()));
     await capture('13_QA_Roles');
+    final strip = find.byKey(const Key('profile_roles'));
+    final firstRole = t.getCenter(find.text('Agency Owner').first).dy;
+    for (final title in state.roleTags) {
+      expect(t.getCenter(find.text(title).first).dy, closeTo(firstRole, .5));
+    }
+    await t.drag(strip, const Offset(-400, 0));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('PK Manager').first.hitTestable(), findsOneWidget);
+    await capture('13b_QA_RolesScrolled');
     me.isAgencyOwner = false;
     me.isHost = true;
     me.isOfficial = false;

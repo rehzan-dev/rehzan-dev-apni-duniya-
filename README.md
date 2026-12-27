@@ -1,4 +1,4 @@
-# Apni Duniya 2.5.0+20
+# Apni Duniya 2.5.1+21
 
 Flutter Android source for review. Release signing and live integrations are outstanding. The release configuration has no debug signing fallback. The GitHub workflow now runs checks only when explicitly started. No signing credentials are included.
 
@@ -38,3 +38,23 @@ The final command writes Flutter render captures to `build/review` and `build/de
 - The Family podium uses the same monthly contribution ordering as the list. The ID is the owner ID. Families currently come from local state, not a cross-account directory.
 - Room filtering uses the owner country code. The More picker uses the full flag catalog. The new coin sheet is the supplied JPEG. Avatar, tag and membership data remain account dependent.
 - To display room ribbons, register a service implementing `RoomAnnouncements` above the navigator with Provider. Emit authenticated settled transactions scoped to the active room. Never trigger a ribbon on a local send attempt. Incoming event IDs are deduplicated within a subscription. The test fixture exists only in the test folder. A ribbon cannot credit funds.
+
+## Popular slider and weekly standings
+
+On entering Popular, the first slide displays This Week Top Rooms, followed by the logo, MEHWISH, the 22 JPEGs in archive order and the six other existing banners. The former last trophy is no longer in the rotation. Only the variable areas of the provided podium are covered by Flutter widgets. Standings never read local balances, room online counts or unverified gift attempts.
+
+Configure WEEKLY_ROOMS_URL using a Flutter dart-define with a public, read-only HTTPS ranking endpoint. Never put secrets in the URL. Alternatively register a WeeklyRoomSource with Provider above RoomsTabScreen for authenticated requests. The GET response must be JSON with these fields.
+
+| Field | Expected value |
+|---|---|
+| weekStart | Inclusive current weekly period start with timezone |
+| weekEnd | Exclusive next period boundary with timezone |
+| rooms | List of distinct ranked rooms, including the leaders |
+| rooms[].roomId | Stable string ID |
+| rooms[].name | Public display name |
+| rooms[].sendingCoins | Nonnegative integer total for this room for this week |
+| rooms[].dp | Optional public HTTPS image URL |
+
+The service must sum only settled sending transactions from its authoritative ledger. Deduplicate by transaction ID, reconcile reversals, and exclude private data. The order of equal amounts follows the service response. The server defines week boundaries. The UI rechecks the feed every two seconds while the podium is active and clears expired standings. A missing or invalid response displays Pending. A valid empty list displays Unranked. The client cannot enable real rankings without this service.
+
+Run flutter test --dart-define=CAPTURE=true test/client_banners_test.dart for slider and ranking captures in build/banners. The two QA ranking captures use isolated inputs that are never added to a release build.

@@ -18,6 +18,10 @@ class PopularBanner {
   final String kind;
   final String payload;
   final bool showLabel;
+  bool get isClientSlide => kind == 'event' && !showLabel;
+  const PopularBanner.eventImage(String image, this.title, this.payload)
+      : asset = 'assets/generated/dec25_$image.webp',
+        kind = 'event', subtitle = '', showLabel = false;
   const PopularBanner(this.asset, this.title, this.subtitle, this.kind, [this.payload = '', this.showLabel = true]);
 }
 
@@ -118,27 +122,39 @@ class HobyData {
     ('assets/generated/banner_spin.webp', 'Lucky Spin'),
   ];
 
-  /// Popular tab banner carousel (v1.8.0): data-driven sequence per the
-  /// client's message — Coin Seller, Asia Faisal, Mr. Ali PK Manager,
-  /// Join Our Team (stays in rotation), then events, then toppers
-  /// Top 1/2/3. Any new update (a new Coin Seller, a new topper) is
-  /// added here and appears in the rotation. kind: 'coins' | 'asia' |
-  /// 'pk' | 'join' | 'event' | 'toppers'. payload: event key for kind
-  /// 'event' (empty = open the Events tab). showLabel: the three
-  /// client banners already carry their own names/text, so no label is
-  /// overlaid on them; the generated banners get the title in code.
+  /// Weekly sending podium comes before the logo, never as a final trophy.
   static const List<PopularBanner> popularBanners = [
-    // v1.9.0 (client): Apni Duniya logo FIRST in the strip, then Coin
-    // Seller, Asia Official, PK Manager, top users. The salary sheet
-    // must never be in this carousel.
+    PopularBanner('assets/generated/weekly_rooms.webp','This Week Top Rooms','','weekly','',false),
     PopularBanner('assets/generated/banner_logo_wide.webp', 'Apni Duniya', 'Live Chat & Voice Room', 'logo', '', false),
     PopularBanner('assets/generated/mehwish_dec25.webp', 'MEHWISH — Coin Seller', 'Coin packages · 1 USD = 280 PKR', 'coins', '', false),
+    // Client JPEGs in ZIP order, including both designs of each repeated event.
+    PopularBanner.eventImage('lucky_star', 'Lucky Star', 'lucky_star'),
+    PopularBanner.eventImage('customized_gift_battle', 'Customized Gift Battle', 'customized_gift_battle'),
+    PopularBanner.eventImage('royal_glory', 'Royal Glory', 'royal_glory'),
+    PopularBanner.eventImage('weekly_star', 'Weekly Star', 'weekly_star'),
+    PopularBanner.eventImage('global_star', 'Global Star', 'global_star'),
+    PopularBanner.eventImage('weekly_cp_wide', 'Weekly CP', 'weekly_cp'),
+    PopularBanner.eventImage('recharge_activity', 'Top Supporters · Recharge Activity', 'recharge_activity'),
+    PopularBanner.eventImage('weekly_cp', 'Weekly CP', 'weekly_cp'),
+    PopularBanner.eventImage('recharge_spotter', 'Top Spotter · Recharge Activity', 'recharge_activity'),
+    PopularBanner.eventImage('pk_battle', 'PK Battle', 'pk_battle'),
+    PopularBanner.eventImage('premium_id', 'Premium ID', 'premium_id'),
+    PopularBanner.eventImage('game_winner', 'Game Winner', 'game_winner'),
+    PopularBanner.eventImage('room_activities', 'Room Activities', 'room_activities'),
+    PopularBanner.eventImage('ramadan', 'Ramadan Mubarak', 'ramadan'),
+    PopularBanner.eventImage('eid', 'Eid Celebration', 'eid'),
+    PopularBanner.eventImage('christmas', 'Christmas', 'christmas'),
+    PopularBanner.eventImage('diwali', 'Diwali', 'diwali'),
+    PopularBanner.eventImage('new_year', 'Happy New Year 2027', 'new_year'),
+    PopularBanner.eventImage('world_festivals', 'World Festivals', 'world_festivals'),
+    PopularBanner.eventImage('room_party', 'Room Party', 'room_party'),
+    PopularBanner.eventImage('room_star', 'Room Star', 'room_star'),
+    PopularBanner.eventImage('room_lounge', 'Room Activities', 'room_activities'),
     PopularBanner('assets/generated/banner_asia.webp', 'Asia Faisal', 'Asia Official · Play · Earn · Grow', 'asia', '', false),
     PopularBanner('assets/generated/banner_ali_pk.webp', 'Mr. Ali — PK Manager', 'Apni Duniya Live Chat & Voice Room', 'pk', '', false),
     PopularBanner('assets/generated/banner_join_team.webp', 'Join Our Team', 'Manager, SA, Admin · Contact: Apni Duniya Official', 'join', '', true),
     PopularBanner('assets/generated/banner_stars.webp', 'Lucky Star', 'Your lucky moment starts here', 'event', 'lucky_star', true),
     PopularBanner('assets/generated/banner_chest.webp', 'Treasure Chest Week', 'Treasure gifts', 'event', 'chest', true),
-    PopularBanner('assets/generated/banner_toppers.webp', 'Top 1 · 2 · 3', 'This week’s top rooms', 'toppers', '', true),
   ];
 
   /// Room-cover art, one distinct cover per room (v1.7.0 QA fix,

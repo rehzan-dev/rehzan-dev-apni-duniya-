@@ -1484,6 +1484,7 @@ class AppState extends ChangeNotifier {
       return 'You do not meet the requirements for joining. This family needs Charm Lv.${family.requiredCharmLevel} and Wealth Lv.${family.requiredWealthLevel}.';
     }
     if (myFamily != null && myFamily!.id == family.id) return 'You are already a member of this family.';
+    myFamily?.members.removeWhere((member) => member.id == me.id);
     myFamily = family;
     if (!family.members.any((m) => m.id == me.id)) family.members.add(me);
     _persistHobyPhase1();
@@ -1504,6 +1505,7 @@ class AppState extends ChangeNotifier {
     }
     final family = Family(id: 'custom-${DateTime.now().millisecondsSinceEpoch}', name: trimmed, owner: me, members: [me]);
     demoFamilies.insert(0, family);
+    myFamily?.members.removeWhere((member) => member.id == me.id);
     myFamily = family;
     _persistHobyPhase1();
     notifyListeners();
@@ -1687,19 +1689,25 @@ class AppState extends ChangeNotifier {
     followedRooms..clear()..addAll(prefs.getStringList('followed_rooms')??[]);
     myFamily=null;
     demoFamilies = [];
-    // v1.8.0 — rebuild families the user created (persisted as id|name),
-    // before the myFamily lookup below so a created family restores.
+    // The saved list already has the desired tie order. An owner who
+    // leaves a group is no longer a member when the app restarts.
+    final activeId = prefs.getString('hoby_family_id') ?? '';
+    final restored = <String>{};
     if (currentUser != null) {
       for (final raw in prefs.getStringList('custom_families') ?? <String>[]) {
-        final parts = raw.split('|');
-        if (parts.length >= 2 && !demoFamilies.any((f) => f.id == parts[0])) {
-          demoFamilies.insert(0, Family(id: parts[0], name: parts.skip(1).join('|'), owner: currentUser!, members: [currentUser!]));
-        }
+        final split = raw.indexOf('|');
+        if (split <= 0 || split == raw.length - 1) continue;
+        final id = raw.substring(0, split);
+        if (!restored.add(id)) continue;
+        final family = Family(
+          id: id,
+          name: raw.substring(split + 1),
+          owner: currentUser!,
+          members: [if (id == activeId) currentUser!],
+        );
+        demoFamilies.add(family);
+        if (id == activeId) myFamily = family;
       }
-    }
-    final famId = prefs.getString('hoby_family_id') ?? '';
-    if (famId.isNotEmpty) {
-      myFamily = demoFamilies.where((f) => f.id == famId).firstOrNull;
     }
     signInStreak = prefs.getInt('hoby_signin_streak') ?? 0;
     final last = prefs.getString('hoby_signin_last') ?? '';

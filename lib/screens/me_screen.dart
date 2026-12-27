@@ -143,59 +143,64 @@ class MeScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 3),
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 5,
-                          runSpacing: 3,
-                          children: [
-                            InkWell(
-                              onTap: () async {
-                                await Clipboard.setData(
-                                  ClipboardData(text: me.id),
-                                );
-                                if (context.mounted) {
-                                  showToast(context, 'ID copied: ${me.id}');
-                                }
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 4,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        'ID: ${me.id} · ${me.countryName}',
-                                        style: const TextStyle(
-                                          color: AppColors.textMuted,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          key: const Key('profile_identity'),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 5,
+                            children: [
+                              InkWell(
+                                onTap: () async {
+                                  await Clipboard.setData(
+                                    ClipboardData(text: me.id),
+                                  );
+                                  if (context.mounted) {
+                                    showToast(context, 'ID copied: ${me.id}');
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          'ID: ${me.id} · ${me.countryName}',
+                                          style: const TextStyle(
+                                            color: AppColors.textMuted,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    const Icon(
-                                      Icons.copy_rounded,
-                                      size: 16,
-                                      color: AppColors.goldDark,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            if (state.myFamily != null)
-                              InkWell(
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const FamilyScreen(initialTab: 1),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.copy_rounded,
+                                        size: 16,
+                                        color: AppColors.goldDark,
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                child: RoleTagChip(label: state.myFamily!.name),
                               ),
-                          ],
+                              if (state.myFamily != null)
+                                InkWell(
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const FamilyScreen(initialTab: 1),
+                                    ),
+                                  ),
+                                  child: RoleTagChip(
+                                    label: state.myFamily!.name,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 3),
                         // v2.1.0 points 12/13 (client) — SMALL glossy shining
@@ -204,51 +209,57 @@ class MeScreen extends StatelessWidget {
                         // beside them (Agency / Coin Seller / Manager /
                         // Official — only when the user actually holds the
                         // role). Tap opens the Level page on the matching tab.
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const LevelsScreen(initialWealth: true),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          key: const Key('profile_roles'),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 5,
+                            children: [
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const LevelsScreen(initialWealth: true),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 3,
+                                  ),
+                                  child: SmallLevelBadge(
+                                    level: state.wealthLevel,
+                                    sending: true,
+                                  ),
                                 ),
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 3,
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const LevelsScreen(
+                                      initialWealth: false,
+                                    ),
+                                  ),
                                 ),
-                                child: SmallLevelBadge(
-                                  level: state.wealthLevel,
-                                  sending: true,
-                                ),
-                              ),
-                            ),
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const LevelsScreen(initialWealth: false),
-                                ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 3,
-                                ),
-                                child: SmallLevelBadge(
-                                  level: state.charmLevel,
-                                  sending: false,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 3,
+                                  ),
+                                  child: SmallLevelBadge(
+                                    level: state.charmLevel,
+                                    sending: false,
+                                  ),
                                 ),
                               ),
-                            ),
-                            ...state.roleTags.map((t) => RoleTagChip(label: t)),
-                          ],
+                              ...state.roleTags.map(
+                                (t) => RoleTagChip(label: t),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 6),
                         HonorIcons(state.profileHonors),

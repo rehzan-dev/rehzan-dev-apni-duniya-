@@ -81,17 +81,14 @@ class _FamilyScreenState extends State<FamilyScreen> {
   }
 
   List<Family> _ranked(AppState state) {
-    final list = List.of(state.demoFamilies);
-    list.sort((a, b) {
-      final score = b.monthlyContribution.compareTo(a.monthlyContribution);
-      // Preserve the supplied order on ties.
-      return score != 0
-          ? score
-          : state.demoFamilies
-                .indexOf(a)
-                .compareTo(state.demoFamilies.indexOf(b));
+    final indexed = state.demoFamilies.indexed.toList();
+    indexed.sort((a, b) {
+      final byScore = b.$2.monthlyContribution.compareTo(
+        a.$2.monthlyContribution,
+      );
+      return byScore == 0 ? a.$1.compareTo(b.$1) : byScore;
     });
-    return list;
+    return indexed.map((e) => e.$2).toList(growable: false);
   }
 
   Widget _podium(BuildContext context, AppState state) {

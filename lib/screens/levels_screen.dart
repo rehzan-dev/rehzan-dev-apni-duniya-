@@ -488,28 +488,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Center(
-                  child: GoldPillButton(
-                    label: 'Copy Table',
-                    onPressed: () async {
-                      final buf = StringBuffer(
-                        'Apni Duniya $label ($kind) Level Table\n',
-                      );
-                      for (var l = 1; l <= 100; l++) {
-                        buf.writeln(
-                          'Level $l: ${fmtMoney(sendingLevelThresholds[l])} coins',
-                        );
-                      }
-                      await Clipboard.setData(
-                        ClipboardData(text: buf.toString()),
-                      );
-                      if (context.mounted) {
-                        showToast(context, '$label level table copied');
-                      }
-                    },
-                  ),
-                ),
+
               ],
             ),
           ),

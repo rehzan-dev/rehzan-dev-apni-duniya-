@@ -84,6 +84,7 @@ class Room {
   String countryName;
   int online;
   int seatCount;
+  final hiddenSeats = <int>{};
   bool isPrivate;
   String announcement;
   int level; // room level (demo)
@@ -265,7 +266,9 @@ class RoomChatMessage {
   final DateTime time;
   final bool isSystem;
   final bool isGift;
-  RoomChatMessage(this.sender, this.text, {this.isSystem = false, this.isGift = false}) : time = DateTime.now();
+  final String? giftAsset;
+  final bool isWelcome;
+  RoomChatMessage(this.sender, this.text, {this.isSystem=false,this.isGift=false,this.giftAsset,this.isWelcome=false}): time=DateTime.now();
 }
 
 /// Nobility / Aristocracy VIP level (Hoby-style, 5 levels). Prices are

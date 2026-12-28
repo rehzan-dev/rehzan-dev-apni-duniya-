@@ -1,3 +1,10 @@
+# 2.6.0+22 • December 28 review
+
+- Revised room layout, participant strip and editable chat welcome. Mic shortcuts and composer open on demand. The two Copy Table actions are removed.
+- Added a five-column mic editor, stable seat numbering, host checks and local visibility persistence.
+- Added a two-row paged gallery, pending send flow, verified room notice handling and three native effect previews. See README for integration boundaries.
+- This source review does not include release signing, live transactions, synchronized rooms or phone verification.
+
 # 2.5.1+21 • December 27 review
 
 - Put the weekly sending board before the logo, remove the final trophy and include all 22 event images. Keep the original logo, coin sheet and six remaining banners.

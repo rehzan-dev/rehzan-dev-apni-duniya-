@@ -1,4 +1,18 @@
-# Apni Duniya 2.5.1+21
+# Apni Duniya 2.6.0+22
+
+## Room update • 28 December 2026
+
+The room menu (three dots) opens Animation previews for VIP 1, Box opening and Happy Birthday. Long-press Happy Birthday in the gallery to preview the two-part celebration. The preview route is explicitly labelled and cannot submit a transaction. All visuals use bundled images and Flutter animation. No reference video, audio, user profile, win or reward is embedded. The preview MP4 is a separate review export.
+
+Room Settings → Mic Seat Settings controls the 5-column grid. Visibility is local to this installation and keyed by room and owner. White circles show seats, dimmed circles hide them. Occupied seats remain protected. Reset shows all seats for the selected capacity and Apply Changes saves. The announcement editor updates the welcome line in chat. Tap Chat to compose and use the sliders next to Notify to access moderation shortcuts.
+
+### Connecting the room service
+
+- Provide RoomAnnouncements above the navigator. Its watch method must provide authenticated, deduplicable events for the active room and explicitly global announcements. Only mark server-approved broadcasts global. Supply stable origin room and event IDs. The current widget bounds its in-memory replay cache. The server must also handle replay protection and ordering.
+- Use NoticeKind.entry and exit for local presence. Provide an accurate AppUser including VIP level. Seat occupancy and server presence reconciliation still require the actual room service.
+- Use NoticeKind.gift for a settled gallery gift with a recipient, positive quantity and canonical gift ID. A positive multiplier indicates a lucky bonus. Use NoticeKind.win only for a verified game award and pass its confirmed value as count. Only the server can choose which wins are broadcast. Use NoticeKind.box for the start of an opening, with the source room ID. The local countdown is visual and grants nothing. Cross-device synchronization will require authoritative timestamps.
+- RoomGiftRequests is an optional authenticated request adapter. Bind it only when fully configured. Target is a member ID, All or Mic All. A backend must confirm recipient scope, policy, total price, balance, idempotency and settlement. Until then leave the adapter absent. Sending closes the panel and reports pending verification. No local success is inferred from submission. No wallet adjustment is made by an animation.
+- Run flutter test --dart-define=CAPTURE=true test/room_update_test.dart to capture review images. With --dart-define=MOVIE=true the test writes 470 RGBA frames of 780 by 1688 pixels at 20 fps to build/frames. Reserve about 2.5 GB. Encode in sequence from index zero.
 
 Flutter Android source for review. Release signing and live integrations are outstanding. The release configuration has no debug signing fallback. The GitHub workflow now runs checks only when explicitly started. No signing credentials are included.
 

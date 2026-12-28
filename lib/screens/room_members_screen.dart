@@ -17,9 +17,9 @@ class RoomMembersScreen extends StatelessWidget {
     final room = state.activeRoom;
     if (room == null) return const GradientScaffold(title: 'Members', body: Center(child: Text('No active room')));
     final onMic = state.seats.where((s) => s.user != null).map((s) => s.user!).toList();
-    final others = state.users.where((u) => !onMic.any((m) => m.id == u.id)).toList();
+    final others = state.roomParticipants.where((u) => !onMic.any((m) => m.id == u.id)).toList();
     return GradientScaffold(
-      title: 'Members · ${room.online} online',
+      title: 'Members · ${state.roomParticipants.length} online',
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Online avatars (Hoby online_boy / online_girl Lotties).
         const Row(mainAxisAlignment: MainAxisAlignment.center, children: [

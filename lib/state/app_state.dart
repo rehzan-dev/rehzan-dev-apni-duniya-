@@ -49,6 +49,7 @@ class AppState extends ChangeNotifier {
 
   // Room session
   Room? activeRoom;
+  bool entryAnimationDue=false;
   List<MicSeat> seats = [];
   final List<RoomChatMessage> roomChat = [];
   final Set<String> blockedInRoom = {};
@@ -1031,22 +1032,46 @@ class AppState extends ChangeNotifier {
 
   void touchRoom() => notifyListeners();
 
-  /// Change the mic count (demo options 5/10/15/20/25/30); seats rebuild,
-  /// the owner keeps seat 3.
-  void setSeatCount(int n) {
-    final room = activeRoom;
-    if (room == null) return;
-    room.seatCount = n;
-    seats = List.generate(n, (i) {
-      final s = MicSeat(i);
-      if (i == 2) {
-        s.state = SeatState.occupied;
-        s.user = room.owner;
-      }
-      return s;
-    });
+  static const seatOptions = [5,10,15,20,30];
+  String _layoutKey(Room room) => 'mic_layout_${room.owner.id}_${room.id}';
+
+  Future<bool> applySeatLayout(Room room, int count, Set<int> hidden) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!iAmHost || room!=activeRoom || !seatOptions.contains(count) ||
+        hidden.length>=count || hidden.any((i)=>i<0||i>=count) ||
+        seats.any((s)=>s.user!=null && (s.index>=count||hidden.contains(s.index)))) {
+      return false;
+    }
+    final layout = [count,...hidden].map((e)=>e.toString()).toList();
+    final saved = await prefs.setStringList(_layoutKey(room),layout);
+    if (!saved || room!=activeRoom || !iAmHost) return false;
+    if (seats.any((s)=>s.user!=null && (s.index>=count||hidden.contains(s.index)))) {
+      await prefs.setStringList(_layoutKey(room), [room.seatCount,...room.hiddenSeats].map((e)=>e.toString()).toList());
+      return false;
+    }
+    room.seatCount=count;
+    room.hiddenSeats..clear()..addAll(hidden);
+    seats=List.generate(count,(i)=>i<seats.length ? seats[i] : MicSeat(i));
     notifyListeners();
+    return true;
   }
+  void setAnnouncement(String text) async {
+    final room = activeRoom;
+    if(room==null||!iAmHost) return;
+    room.announcement=text;
+    final i=roomChat.indexWhere((m)=>m.isWelcome);
+    if(i>=0) roomChat[i]=RoomChatMessage(room.owner,text,isSystem:true,isWelcome:true);
+    notifyListeners();
+    final prefs=await SharedPreferences.getInstance();
+    await prefs.setString('${_layoutKey(room)}_welcome',text);
+  }
+  final Map<String,AppUser> listenersInRoom={};
+  List<AppUser> get roomParticipants => <String,AppUser>{
+    ...listenersInRoom,
+    for(final seat in seats) if(seat.user!=null) seat.user!.id:seat.user!,
+    if(currentUser!=null) currentUser!.id:currentUser!,
+  }.values.toList();
+
 
   void setRoomEffect(String name, bool on) {
     roomEffects[name] = on;
@@ -1074,6 +1099,15 @@ class AppState extends ChangeNotifier {
 
   Future<void> enterRoom(Room room) async {
     if (blockedInRoom.contains('${room.id}:${currentUser?.id}')) return;
+    final prefs=await SharedPreferences.getInstance();
+    final saved=prefs.getStringList(_layoutKey(room))?.map(int.tryParse).whereType<int>().toList();
+    if(saved!=null && saved.isNotEmpty && seatOptions.contains(saved.first) && saved.length<=saved.first) {
+      room.seatCount=saved.first;
+      room.hiddenSeats..clear()..addAll(saved.skip(1).where((i)=>i>=0 && i<room.seatCount));
+    }
+    room.announcement=prefs.getString('${_layoutKey(room)}_welcome')??room.announcement;
+    listenersInRoom.clear();
+    entryAnimationDue=true;
     activeRoom = room;
     _roomEnteredAt = DateTime.now();
     roomMinimised = false;
@@ -1081,7 +1115,7 @@ class AppState extends ChangeNotifier {
     if (!enteredRoomIds.contains(room.id)) enteredRoomIds.insert(0, room.id);
     seats = List.generate(room.seatCount, (i) {
       final s = MicSeat(i);
-      if (i == 2) { // owner seat
+      if (i == (room.hiddenSeats.contains(2) ? List.generate(room.seatCount,(i)=>i).firstWhere((i)=>!room.hiddenSeats.contains(i)) : 2)) {
         s.state = SeatState.occupied;
         s.user = room.owner;
       }
@@ -1089,8 +1123,9 @@ class AppState extends ChangeNotifier {
     });
     roomChat
       ..clear()
-      ..add(RoomChatMessage(room.owner, 'Welcome to Apni Duniya. Live voice service is pending.', isSystem: true))
-      ;
+      ..add(RoomChatMessage(room.owner, room.announcement,isSystem:true,isWelcome:true));
+    final me=currentUser;
+    if(me!=null) roomChat.add(RoomChatMessage(me,'${me.name} Enter the Room',isSystem:true));
     await voice.joinChannel(room.id, currentUser?.id ?? 'guest');
     notifyListeners();
   }
@@ -1102,6 +1137,7 @@ class AppState extends ChangeNotifier {
       if (mins > 0) recordActivity(liveMinutes: mins);
       _roomEnteredAt = null;
     }
+    listenersInRoom.clear();
     activeRoom = null;
     seats = [];
     roomChat.clear();
@@ -1116,6 +1152,7 @@ class AppState extends ChangeNotifier {
   }
 
   void takeSeat(int index) {
+    if(activeRoom==null||index<0||index>=seats.length||activeRoom!.hiddenSeats.contains(index)) return;
     final seat = seats[index];
     if (seat.state != SeatState.empty) return;
     // leave any seat I already hold

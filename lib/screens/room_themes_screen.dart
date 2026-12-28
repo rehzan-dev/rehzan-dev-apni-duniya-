@@ -24,7 +24,7 @@ class RoomThemesScreen extends StatelessWidget {
         // Live preview
         Container(
           height: 150,
-          decoration: BoxDecoration(gradient: LinearGradient(colors: roomBackgrounds[selected].$2, begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
+          decoration: BoxDecoration(image:selected==0?const DecorationImage(image:AssetImage('assets/generated/room_bg_pink.webp'),fit:BoxFit.cover):null,gradient: LinearGradient(colors: roomBackgrounds[selected].$2, begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold.withValues(alpha: 0.7))),
           child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.meeting_room, color: AppColors.deepPurple, size: 34),
             const SizedBox(height: 6),

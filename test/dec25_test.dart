@@ -354,7 +354,8 @@ void main() {
       await mount(LevelsScreen(initialWealth: wealth));
       final kind = wealth ? 'Wealth' : 'Charm';
       await capture('15_QA_${kind}Progress');
-      await t.ensureVisible(find.text('Copy Table'));
+      expect(find.text('Copy Table'), findsNothing);
+      await t.ensureVisible(find.text('91-100'));
       await t.pump();
       await capture('16_${kind}Badges');
     }
@@ -375,6 +376,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 550));
     state.toggleSeatLock(0);
     state.joinedAgencyName = 'QA Agency';
+    await tap(find.byTooltip('Chat'));
     await t.enterText(find.byType(TextField), 'Assalamualaikum');
     await t.testTextInput.receiveAction(TextInputAction.done);
     await t.pump();

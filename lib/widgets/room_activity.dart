@@ -13,7 +13,23 @@ abstract interface class RoomAnnouncements {
   Stream<RoomNotice> watch(String roomId);
 }
 
+/// Implementations submit the intent to the authenticated service. The
+/// app never settles a gift locally. Settlement arrives via RoomAnnouncements.
+abstract interface class RoomGiftRequests {
+  Future<void> request({
+    required String roomId,
+    required String giftId,
+    required int quantity,
+    required String target,
+  });
+}
+
+enum NoticeKind { gift, win, box, entry, exit }
+
 class RoomNotice {
+  final NoticeKind kind;
+  final bool global;
+  final AppUser? recipient;
   final String id, roomId, giftId;
   final AppUser sender;
   final int count;
@@ -21,20 +37,25 @@ class RoomNotice {
   const RoomNotice({
     required this.id,
     required this.roomId,
-    required this.giftId,
+    this.giftId = '',
+    this.kind = NoticeKind.gift,
+    this.global = false,
+    this.recipient,
     required this.sender,
-    required this.count,
+    this.count = 1,
     this.multiplier,
   });
 }
 
 class RoomRibbon extends StatefulWidget {
+  final ValueChanged<RoomNotice>? onRecord;
   final RoomAnnouncements feed;
   final String roomId;
   final bool gifts, lucky;
   const RoomRibbon({
     super.key,
     required this.feed,
+    this.onRecord,
     required this.roomId,
     required this.gifts,
     required this.lucky,
@@ -60,7 +81,11 @@ class _RoomRibbonState extends State<RoomRibbon>
   final _waiting = Queue<RoomNotice>();
   RoomNotice? _current;
   bool _enabled(RoomNotice n) =>
-      n.multiplier == null ? widget.gifts : widget.lucky;
+      n.kind == NoticeKind.box ||
+          n.kind == NoticeKind.win ||
+          n.multiplier != null
+      ? widget.lucky
+      : widget.gifts;
   @override
   void initState() {
     super.initState();
@@ -88,17 +113,27 @@ class _RoomRibbonState extends State<RoomRibbon>
         .listen(
           (event) {
             if (!mounted ||
-                event.roomId != widget.roomId ||
+                event.roomId.isEmpty ||
+                (event.roomId != widget.roomId &&
+                    (!event.global ||
+                        event.kind == NoticeKind.entry ||
+                        event.kind == NoticeKind.exit)) ||
                 event.id.isEmpty ||
                 event.count < 1 ||
                 (event.multiplier ?? 1) < 1 ||
-                !gallery.containsKey(event.giftId) ||
-                !_enabled(event) ||
-                !_seen.add(event.id)) {
+                (event.kind == NoticeKind.gift &&
+                    !gallery.containsKey(event.giftId)) ||
+                !_seen.add('${event.roomId}:${event.id}')) {
               return;
             }
             if (_seen.length > 256) {
               _seen.remove(_seen.first);
+            }
+            widget.onRecord?.call(event);
+            if (event.kind == NoticeKind.entry ||
+                event.kind == NoticeKind.exit ||
+                !_enabled(event)) {
+              return;
             }
             if (_waiting.length == 5) {
               _waiting.removeFirst();
@@ -135,8 +170,10 @@ class _RoomRibbonState extends State<RoomRibbon>
     if (n == null) {
       return const SizedBox.shrink();
     }
-    final gift = gallery[n.giftId]!;
-    final win = n.multiplier != null;
+    final gift = gallery[n.giftId];
+    final box = n.kind == NoticeKind.box;
+    final game = n.kind == NoticeKind.win;
+    final win = n.multiplier != null || game;
     final still = MediaQuery.disableAnimationsOf(context);
     return IgnorePointer(
       child: AnimatedBuilder(
@@ -191,7 +228,13 @@ class _RoomRibbonState extends State<RoomRibbon>
                       ),
                     ),
                     Text(
-                      win ? 'Lucky bonus · ${gift.name}' : 'Sent ${gift.name}',
+                      box
+                          ? 'Box opening · Room ${n.roomId}'
+                          : game
+                          ? 'Game win'
+                          : win
+                          ? 'Lucky bonus · ${gift?.name}'
+                          : 'Sent ${gift?.name}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white, fontSize: 12),
@@ -201,7 +244,15 @@ class _RoomRibbonState extends State<RoomRibbon>
               ),
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: Image.asset(gift.asset, width: 33, height: 33),
+                child: Image.asset(
+                  box
+                      ? art("chest_art")
+                      : game
+                      ? art("icon_coins")
+                      : gift!.asset,
+                  width: 33,
+                  height: 33,
+                ),
               ),
               const SizedBox(width: 7),
               ConstrainedBox(
@@ -209,7 +260,13 @@ class _RoomRibbonState extends State<RoomRibbon>
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    win ? '${n.multiplier}×' : '×${n.count}',
+                    box
+                        ? 'OPEN'
+                        : game
+                        ? 'WON ${n.count}'
+                        : win
+                        ? '${n.multiplier}×'
+                        : '×${n.count}',
                     style: const TextStyle(
                       color: Color(0xffffe590),
                       fontSize: 19,

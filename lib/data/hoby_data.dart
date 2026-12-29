@@ -97,7 +97,15 @@ class HobyData {
   static const Map<String, List<String>> giftCategories = {
     'Gift': ['lion_crown', 'golden_apple', 'gem_scepter', 'crown_gold', 'lion_king', 'bb_gun', 'anubis', 'birthday'],
     'Activity': ['cyber_car', 'knight', 'sky_city', 'gift_box', 'diamond_gift', 'winter_tree', 'workshop', 'flame_feast'],
-    'Lucky': ['lucky_star', 'orange_juice', 'coconut', 'popsicle', 'swim_ring', 'mask', 'ice_sword', 'ice_totem', 'ice_wand'],
+    // 24 Lucky gifts, exact client-video order/prices (2026-12-29).
+    'Lucky': [
+      'lucky_butterfly', 'lucky_icecream', 'lucky_sunflower', 'magic_snow',
+      'lucky_chicken', 'pigeon', 'flower_bunch', 'lucky_clover',
+      'golden_rocket', 'golden_microphone', 'lucky_star', 'lucky_rose',
+      'football', 'magic_ball', 'lucky_microphone', 'lucky_kiss',
+      'mask', 'ice_sword', 'ice_totem', 'ice_wand',
+      'fire_knife', 'fire_totem', 'fire_wand', 'lucky_crown',
+    ],
     'Relationship': ['cp_ring', 'spring', 'magic', 'moon', 'rose_vow', 'flower_sea'],
     'BlindBox': [],
     'Custom': ['golden_microphone', 'lucky_star', 'microphone'],

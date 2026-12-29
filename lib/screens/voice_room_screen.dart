@@ -6,6 +6,8 @@ import 'event_detail_screen.dart';
 import '../data/demo_data.dart' show roomBackgrounds, eventCatalog;
 import '../data/hoby_data.dart' show HobyData;
 import '../widgets/room_activity.dart';
+import '../data/lucky_gifts.dart';
+import '../widgets/lucky_combo.dart';
 import '../data/event_art.dart';
 import '../widgets/regal_motion.dart';
 import 'my_pocket_screen.dart';
@@ -53,6 +55,44 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   bool _micAtStart = true;
   bool _micAtEnd = false;
   bool showingGifts = false;
+  // Lucky combo cannon (v2.7.0, test-labelled preview).
+  final LuckyCombo _luckyCombo = LuckyCombo();
+  LuckySendResult? _luckyResult;
+  int _luckySeq = 0;
+
+  void _playLucky(GalleryItem item, int qty) {
+    final st = context.read<AppState>();
+    final combo = _luckyCombo.add(qty, DateTime.now());
+    final result = LuckySendResult.simulate(
+      giftId: item.id,
+      giftName: item.name,
+      giftAsset: item.asset,
+      price: item.price ?? 0,
+      quantity: qty,
+      comboCount: combo,
+    );
+    // Congrats card also lands in room chat, like the client video.
+    // Test preview only: balance and ledger are never touched.
+    if (result.bestMultiplier != null && st.currentUser != null) {
+      st.roomChat.add(
+        RoomChatMessage(
+          st.currentUser!,
+          LuckyGifts.congratsText(
+            result.giftName,
+            result.bestMultiplier!,
+            result.price,
+          ),
+          isGift: true,
+          giftAsset: result.giftAsset,
+        ),
+      );
+      st.touchRoom();
+    }
+    setState(() {
+      _luckyResult = result;
+      _luckySeq++;
+    });
+  }
   bool toolsOpen = false;
   bool composing = false;
   RoomScene? effect;
@@ -968,6 +1008,19 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       detail: subtitle,
                       onEnd: () {
                         if (mounted) setState(() => effect = null);
+                      },
+                    ),
+                  ),
+                ),
+              if (_luckyResult != null)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: LuckyComboOverlay(
+                      key: ValueKey(_luckySeq),
+                      result: _luckyResult!,
+                      senderName: me.name,
+                      onEnd: () {
+                        if (mounted) setState(() => _luckyResult = null);
                       },
                     ),
                   ),
@@ -2746,6 +2799,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       builder: (_) => GiftGallery(
         target: target ?? state.activeRoom?.owner,
         roomHeight: capacity,
+        onLuckySend: _playLucky,
       ),
     );
     if (mounted) setState(() => showingGifts = false);
@@ -2755,7 +2809,11 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
 class GiftGallery extends StatefulWidget {
   final AppUser? target;
   final double? roomHeight;
-  const GiftGallery({super.key, this.target, this.roomHeight});
+
+  /// Lucky tab send (test-labelled combo preview) when no live
+  /// gift service is connected.
+  final void Function(GalleryItem item, int quantity)? onLuckySend;
+  const GiftGallery({super.key, this.target, this.roomHeight, this.onLuckySend});
   @override
   State<GiftGallery> createState() => _GiftGalleryState();
 }
@@ -2926,6 +2984,64 @@ class _GiftGalleryState extends State<GiftGallery> {
                             ),
                         ],
                       ),
+                    ),
+                  ),
+                if (!compact && group == 'Lucky')
+                  Container(
+                    margin: const EdgeInsets.only(top: 4, bottom: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xff4a148c), Color(0xff7b1fa2)],
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: gold),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Image.asset(art('icon_coins'), width: 20),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${LuckyGifts.poolHeadline} · ${numberText(LuckyGifts.samplePoolCoins)}',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Color(0xffffe27a),
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xffffd94d),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: const Text(
+                                'TEST',
+                                style: TextStyle(
+                                  color: Color(0xff4a2c00),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          '${LuckyGifts.disclaimer}\n${LuckyGifts.testLabel}',
+                          style: TextStyle(
+                            color: Color(0xffe1bee7),
+                            fontSize: 9.5,
+                            height: 1.15,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 if (group == 'Country')
@@ -3234,6 +3350,14 @@ class _GiftGalleryState extends State<GiftGallery> {
                                       context,
                                     );
                                     Navigator.pop(context);
+                                    if (gateway == null &&
+                                        group == 'Lucky' &&
+                                        widget.onLuckySend != null) {
+                                      // Combo cannon test preview; no
+                                      // coins deducted or won.
+                                      widget.onLuckySend!(g, qty);
+                                      return;
+                                    }
                                     if (gateway == null) {
                                       messenger.showSnackBar(
                                         const SnackBar(

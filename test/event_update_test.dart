@@ -118,8 +118,8 @@ void main() {
       107989,
       107989,
     ]);
-    expect(gallery['golden_microphone']!.price, isNull);
-    expect(gallery['lucky_star']!.price, isNull);
+    expect(gallery['golden_microphone']!.price, 10800);
+    expect(gallery['lucky_star']!.price, 21600);
     expect(rewardLevels, [5, 3, 1]);
     expect(Seed.rechargePackages, [
       for (int n = 1; n <= 20; n++) {'rs': n * 1000, 'coins': n * 100000},

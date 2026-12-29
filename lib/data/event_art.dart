@@ -102,7 +102,9 @@ final gallery = {
       art('jewel_${i.toString().padLeft(2, '0')}'),
       null,
     ),
-  for (final e in _names.entries)
+  for (final e in _names.entries.where(
+    (e) => !Seed.gifts.any((g) => g.id == e.key),
+  ))
     e.key: GalleryItem(
       e.key,
       e.value,
@@ -133,7 +135,7 @@ final giftGroups = <String, List<String>>{
         )
         .expand((e) => e.value),
   }.toList(),
-  'Lucky': [...HobyData.giftCategories['Lucky']!, 'golden_microphone'],
+  'Lucky': HobyData.giftCategories['Lucky']!,
   'Relationship': [
     ...eventGiftIds['weekly_cp']!,
     ...HobyData.giftCategories['Relationship']!,

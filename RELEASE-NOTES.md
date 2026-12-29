@@ -1,3 +1,8 @@
+# 2.7.0+25 • December 29
+
+- Lucky gift working per client videos 2026-12-29: exact 24-gift catalog (3 pages, video names/prices), combo cannon with flying gifts and stacking combo counter, multiplier splash, golden "won a NX times bonus" banner, purple Congrats win-back cards (back = price x multiplier), jackpot pool ticker ("TOP to get 1000 times", sample figure) and fair-randomized disclaimer.
+- Test preview only until the live service connects: clearly labelled on screen, no coins deducted or won, balance and ledger untouched. Win odds are a documented placeholder pending client confirmation.
+
 # 2.6.1+24 • December 29
 
 - Popular slider order per client voice note 2026-12-29: This Week Top Rooms, Apni Duniya logo, MEHWISH Coin Seller, Asia Official, Mr. Ali PK Manager, then the 22 event banners, Join Our Team, Lucky Star and Treasure Chest Week (30 slides, no duplicates).

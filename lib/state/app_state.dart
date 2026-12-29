@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 
 import '../data/hoby_data.dart';
+import '../data/seed.dart';
 import '../data/levels.dart';
 import '../services/voice_service.dart';
 import '../services/google_signin.dart';
@@ -19,11 +22,25 @@ import '../services/google_signin.dart';
 class AppState extends ChangeNotifier {
   // ---- Client-confirmed configuration (Coin Sheet + Salary Sheet, 2026-12-04) ----
   static const int usdRatePkr = 280; // 1 USD = 280 PKR
-  static const double exchangeRate = 0.20; // gift value -> host points ("Exchange" on the Salary Sheet)
+  static const double exchangeRate =
+      0.20; // gift value -> host points ("Exchange" on the Salary Sheet)
   // v1.9.0 — salary amounts come from the client's new sheet tiers
   // (lib/data/salary.dart, printed values verbatim).
 
   final VoiceService voice = LocalVoiceService();
+
+  /// Sample catalog (pre-backend): seed people/rooms so Popular > Hot
+  /// lists rooms for a fresh user (client 2026-12-30: Hot showed
+  /// "No rooms available" because the seed was never loaded).
+  /// Honest sample data, same names/values as before; idempotent.
+  void ensureSeedCatalog() {
+    if (users.isEmpty) users.addAll(Seed.topUsers());
+    final ids = allRooms.map((r) => r.id).toSet();
+    for (final room in Seed.rooms(users)) {
+      if (!ids.contains(room.id)) allRooms.add(room);
+    }
+    if (events.isEmpty) events.addAll(Seed.events());
+  }
 
   AppUser? currentUser;
   bool get isSignedIn => currentUser != null;
@@ -49,7 +66,7 @@ class AppState extends ChangeNotifier {
 
   // Room session
   Room? activeRoom;
-  bool entryAnimationDue=false;
+  bool entryAnimationDue = false;
   List<MicSeat> seats = [];
   final List<RoomChatMessage> roomChat = [];
   final Set<String> blockedInRoom = {};
@@ -63,14 +80,18 @@ class AppState extends ChangeNotifier {
   // The Manager page is visible ONLY to a user with PK Manager access.
   bool isPkManager = false;
   bool isCoinSeller = false;
-  List<Agency> get managerAgencies => myAgency == null ? <Agency>[] : <Agency>[myAgency!];
+  List<Agency> get managerAgencies =>
+      myAgency == null ? <Agency>[] : <Agency>[myAgency!];
+
   /// Agency option visibility: agency owners and joined hosts only.
   bool get canSeeAgency =>
-      currentUser != null && (currentUser!.isAgencyOwner || joinedAgencyId != null);
+      currentUser != null &&
+      (currentUser!.isAgencyOwner || joinedAgencyId != null);
 
   // ---- Joined agency (v1.9.0 Your Agency Room) ----
   String? joinedAgencyId;
   String joinedAgencyName = '';
+
   /// The joined agency's room (agency owner's room in the demo data).
   Room? get agencyRoom {
     final agency = myAgency;
@@ -107,8 +128,10 @@ class AppState extends ChangeNotifier {
     await prefs.setString('my_room_id', room?.id ?? '');
     await prefs.setString('my_room_name', room?.name ?? '');
     await prefs.setString('my_room_category', room?.category ?? 'Chat');
-    await prefs.setString('my_room_photo',
-        room?.photoBytes == null ? '' : base64Encode(room!.photoBytes!));
+    await prefs.setString(
+      'my_room_photo',
+      room?.photoBytes == null ? '' : base64Encode(room!.photoBytes!),
+    );
   }
 
   // ---- Profile photo (v1.9.0 DP) ----
@@ -134,7 +157,10 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- Coin Seller dashboard data (v1.9.0) ----
-  int sellerBalance = 0, sellerTotalPurchase = 0, sellerTotalSell = 0, sellerTotalIncome = 0;
+  int sellerBalance = 0,
+      sellerTotalPurchase = 0,
+      sellerTotalSell = 0,
+      sellerTotalIncome = 0;
   final List<({DateTime time, String userId, int coins})> sellerTransfers = [];
 
   String? sellerTransfer(String userId, int amount) {
@@ -146,13 +172,18 @@ class AppState extends ChangeNotifier {
     // v2.1.0 — top-up is a payment: while no merchant account is
     // connected it must NOT add free balance. Records an honest
     // pending attempt instead (same gate as recharge).
-    _addLedger(LedgerType.rechargePending,
-        note: 'Coin Seller top-up pending — $amount coins: payment account not connected, no balance credited');
-    addInboxMessage(InboxThread.messageCenter, 'Top-up pending',
-        '$amount coins top-up: Payment account abhi connect nahi hai — balance add nahi hua.');
+    _addLedger(
+      LedgerType.rechargePending,
+      note:
+          'Coin Seller top-up pending — $amount coins: payment account not connected, no balance credited',
+    );
+    addInboxMessage(
+      InboxThread.messageCenter,
+      'Top-up pending',
+      '$amount coins top-up: Payment account abhi connect nahi hai — balance add nahi hua.',
+    );
     notifyListeners();
   }
-
 
   // ---- Manager: banned IDs (blacklist) ----
   final Set<String> _bannedUserIds = {};
@@ -180,7 +211,10 @@ class AppState extends ChangeNotifier {
   Future<void> resolveComplaint(String complaintId) async {
     resolvedComplaintIds.add(complaintId);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('manager_resolved_complaints', resolvedComplaintIds.toList());
+    await prefs.setStringList(
+      'manager_resolved_complaints',
+      resolvedComplaintIds.toList(),
+    );
     notifyListeners();
   }
 
@@ -250,7 +284,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> _persistManagerDashboard() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('manager_agency_requests', jsonEncode(managerAgencyRequests));
+    await prefs.setString(
+      'manager_agency_requests',
+      jsonEncode(managerAgencyRequests),
+    );
     await prefs.setString('manager_complaints', jsonEncode(managerComplaints));
   }
 
@@ -260,13 +297,21 @@ class AppState extends ChangeNotifier {
       if (a != null) {
         managerAgencyRequests
           ..clear()
-          ..addAll((jsonDecode(a) as List).map((e) => Map<String, dynamic>.from(e as Map)));
+          ..addAll(
+            (jsonDecode(a) as List).map(
+              (e) => Map<String, dynamic>.from(e as Map),
+            ),
+          );
       }
       final c = prefs.getString('manager_complaints');
       if (c != null) {
         managerComplaints
           ..clear()
-          ..addAll((jsonDecode(c) as List).map((e) => Map<String, dynamic>.from(e as Map)));
+          ..addAll(
+            (jsonDecode(c) as List).map(
+              (e) => Map<String, dynamic>.from(e as Map),
+            ),
+          );
       }
     } catch (_) {}
   }
@@ -274,8 +319,12 @@ class AppState extends ChangeNotifier {
   // Account deletion (7-day permanent rule — Structure Q4)
   DateTime? deletionRequestedAt;
 
-  AppState() { _roomRewardWeek = roomRewardWeekKey(); }
-  static const pending = 'Verification service pending. No transaction was made.';
+  AppState() {
+    _roomRewardWeek = roomRewardWeekKey();
+    ensureSeedCatalog();
+  }
+  static const pending =
+      'Verification service pending. No transaction was made.';
   int get unreadNotifications => notifications.where((n) => !n.read).length;
   int get unreadMessages => conversations.fold(0, (s, c) => s + c.unread);
 
@@ -302,10 +351,16 @@ class AppState extends ChangeNotifier {
   }
 
   void addInboxMessage(InboxThread t, String title, String body) {
-    inboxMessages.insert(0, InboxMessage(
-      id: 'in${DateTime.now().millisecondsSinceEpoch}-${inboxMessages.length}',
-      thread: t, title: title, body: body, time: DateTime.now(),
-    ));
+    inboxMessages.insert(
+      0,
+      InboxMessage(
+        id: 'in${DateTime.now().millisecondsSinceEpoch}-${inboxMessages.length}',
+        thread: t,
+        title: title,
+        body: body,
+        time: DateTime.now(),
+      ),
+    );
     _persistFoundation();
     notifyListeners();
   }
@@ -330,7 +385,11 @@ class AppState extends ChangeNotifier {
   static String activityDateKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  void recordActivity({int liveMinutes = 0, int sendingCoins = 0, int receivingCoins = 0}) {
+  void recordActivity({
+    int liveMinutes = 0,
+    int sendingCoins = 0,
+    int receivingCoins = 0,
+  }) {
     if (liveMinutes == 0 && sendingCoins == 0 && receivingCoins == 0) return;
     final key = activityDateKey(DateTime.now());
     var entry = activityLog.where((e) => e.dateKey == key).firstOrNull;
@@ -350,7 +409,9 @@ class AppState extends ChangeNotifier {
   List<ActivityEntry> last15Days() {
     final today = DateTime.now();
     return List.generate(15, (i) {
-      final key = activityDateKey(DateTime(today.year, today.month, today.day - i));
+      final key = activityDateKey(
+        DateTime(today.year, today.month, today.day - i),
+      );
       return activityLog.where((e) => e.dateKey == key).firstOrNull ??
           ActivityEntry(dateKey: key);
     });
@@ -414,26 +475,47 @@ class AppState extends ChangeNotifier {
   /// expiry. Mirrors into the legacy ownedMallItems string list so
   /// existing pocket screens keep showing it, and posts a System
   /// Notification ("Received X *N days", like the client reference).
-  void grantPocketItem({required String name, required String category, required int days, String? asset, bool notifyInbox = true}) {
+  void grantPocketItem({
+    required String name,
+    required String category,
+    required int days,
+    String? asset,
+    bool notifyInbox = true,
+  }) {
     final now = DateTime.now();
-    final idx = ownedItems.indexWhere((i) => i.name == name && i.category == category);
+    final idx = ownedItems.indexWhere(
+      (i) => i.name == name && i.category == category,
+    );
     if (idx >= 0) {
       final old = ownedItems[idx];
       final base = old.expiresAt.isAfter(now) ? old.expiresAt : now;
       ownedItems[idx] = OwnedItem(
-        name: name, category: category, asset: asset ?? old.asset,
-        grantedAt: old.grantedAt, expiresAt: base.add(Duration(days: days)),
+        name: name,
+        category: category,
+        asset: asset ?? old.asset,
+        grantedAt: old.grantedAt,
+        expiresAt: base.add(Duration(days: days)),
       );
     } else {
-      ownedItems.insert(0, OwnedItem(
-        name: name, category: category, asset: asset,
-        grantedAt: now, expiresAt: now.add(Duration(days: days)),
-      ));
+      ownedItems.insert(
+        0,
+        OwnedItem(
+          name: name,
+          category: category,
+          asset: asset,
+          grantedAt: now,
+          expiresAt: now.add(Duration(days: days)),
+        ),
+      );
     }
     final legacy = '$category: $name';
     if (!ownedMallItems.contains(legacy)) ownedMallItems.insert(0, legacy);
     if (notifyInbox) {
-      addInboxMessage(InboxThread.system, 'Item received', 'Received $name *$days days');
+      addInboxMessage(
+        InboxThread.system,
+        'Item received',
+        'Received $name *$days days',
+      );
     }
     _persistFoundation();
     _persistHobyPhase1();
@@ -462,13 +544,24 @@ class AppState extends ChangeNotifier {
   /// connected this adds NOTHING: it records a pending ledger entry
   /// + Message Center note and returns the honest message. Coins are
   /// credited only by a completed payment (backend/Play Billing).
-  Future<String> attemptRecharge({required int coins, required int pricePkr, required PaymentMethod method}) async {
+  Future<String> attemptRecharge({
+    required int coins,
+    required int pricePkr,
+    required PaymentMethod method,
+  }) async {
     if (!isPaymentConnected(method)) {
-      _addLedger(LedgerType.rechargePending,
-          note: 'Recharge pending — $coins coins (Rs $pricePkr) via ${method.label}: payment account not connected, no coins credited');
-      const msg = 'Payment account abhi connect nahi hai — recharge abhi available nahi, coins add nahi hue.';
-      addInboxMessage(InboxThread.messageCenter, 'Recharge pending',
-          '$coins coins (Rs $pricePkr) via ${method.label}: $msg');
+      _addLedger(
+        LedgerType.rechargePending,
+        note:
+            'Recharge pending — $coins coins (Rs $pricePkr) via ${method.label}: payment account not connected, no coins credited',
+      );
+      const msg =
+          'Payment account abhi connect nahi hai — recharge abhi available nahi, coins add nahi hue.';
+      addInboxMessage(
+        InboxThread.messageCenter,
+        'Recharge pending',
+        '$coins coins (Rs $pricePkr) via ${method.label}: $msg',
+      );
       notifyListeners();
       return msg;
     }
@@ -496,7 +589,12 @@ class AppState extends ChangeNotifier {
   List<String> get roleTags {
     final me = currentUser;
     return [
-      if (me?.isAgencyOwner ?? false) 'Agency Owner' else if ((me?.isHost ?? false) || joinedAgencyId != null || myHostRecord != null) 'Host',
+      if (me?.isAgencyOwner ?? false)
+        'Agency Owner'
+      else if ((me?.isHost ?? false) ||
+          joinedAgencyId != null ||
+          myHostRecord != null)
+        'Host',
       if (isCoinSeller || (me?.isCoinSeller ?? false)) 'Coin Seller',
       if (me?.isOfficial ?? false) 'Official',
       if (isPkManager) 'PK Manager',
@@ -505,7 +603,11 @@ class AppState extends ChangeNotifier {
 
   /// Achieved honor tags actually earned (existing honor system).
   /// Empty when none — no invented tags.
-  List<String> get profileHonors => [if (equippedBadge != null && achievedBadges.contains(equippedBadge)) equippedBadge!, ...achievedTags.where((tag)=>tag!=equippedBadge)];
+  List<String> get profileHonors => [
+    if (equippedBadge != null && achievedBadges.contains(equippedBadge))
+      equippedBadge!,
+    ...achievedTags.where((tag) => tag != equippedBadge),
+  ];
   List<String> get achievedTags => achievedBadges.toList()..sort();
 
   // ---- 8. Moment posts (own posts persisted, always on top) ----
@@ -514,14 +616,21 @@ class AppState extends ChangeNotifier {
   /// All moment posts, newest first (own posts above seed posts).
   List<MomentPost> get momentPosts => moments;
 
-  void addMomentPost({required String text, required List<String> photosBase64, String visibility = 'Public'}) {
+  void addMomentPost({
+    required String text,
+    required List<String> photosBase64,
+    String visibility = 'Public',
+  }) {
     final me = currentUser;
     if (me == null) return;
     if (text.trim().isEmpty && photosBase64.isEmpty) return;
     final post = MomentPost(
       id: 'm${DateTime.now().millisecondsSinceEpoch}',
-      author: me, text: text.trim(), photosBase64: photosBase64,
-      visibility: visibility, time: DateTime.now(),
+      author: me,
+      text: text.trim(),
+      photosBase64: photosBase64,
+      visibility: visibility,
+      time: DateTime.now(),
     );
     _ownMomentPosts.insert(0, post);
     moments.insert(0, post); // own post at the very top (client point 8)
@@ -538,8 +647,11 @@ class AppState extends ChangeNotifier {
     if (agency == null) return false;
     if (agency.hosts.any((h) => h.host.id == member.id)) return false;
     agency.hosts.add(HostRecord(member));
-    addInboxMessage(InboxThread.system, 'Agency member added',
-        '${member.name} (ID: ${member.id}) has joined ${agency.name}.');
+    addInboxMessage(
+      InboxThread.system,
+      'Agency member added',
+      '${member.name} (ID: ${member.id}) has joined ${agency.name}.',
+    );
     notifyListeners();
     return true;
   }
@@ -547,20 +659,34 @@ class AppState extends ChangeNotifier {
   // ---- Foundation persistence ----
   Future<void> _persistFoundation() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('inbox_messages',
-        jsonEncode(inboxMessages.map((m) => m.toJson()).toList()));
-    await prefs.setString('activity_log',
-        jsonEncode(activityLog.map((e) => e.toJson()).toList()));
+    await prefs.setString(
+      'inbox_messages',
+      jsonEncode(inboxMessages.map((m) => m.toJson()).toList()),
+    );
+    await prefs.setString(
+      'activity_log',
+      jsonEncode(activityLog.map((e) => e.toJson()).toList()),
+    );
     await prefs.setInt('lucky_star_gifts_sent', luckyStarGiftsSent);
     await prefs.setInt('golden_mic_gifts_sent', goldenMicGiftsSent);
     await prefs.setInt('reward_box_wins', rewardBoxWins);
     await prefs.setBool('headdress_received', headdressReceived);
-    await prefs.setStringList('claimed_event_tasks', claimedEventTasks.toList());
-    await prefs.setString('lucky_star_ends_at', _luckyStarEndsAt?.toIso8601String() ?? '');
-    await prefs.setString('owned_items',
-        jsonEncode(ownedItems.map((i) => i.toJson()).toList()));
-    await prefs.setString('own_moment_posts',
-        jsonEncode(_ownMomentPosts.map((p) => p.toJson()).toList()));
+    await prefs.setStringList(
+      'claimed_event_tasks',
+      claimedEventTasks.toList(),
+    );
+    await prefs.setString(
+      'lucky_star_ends_at',
+      _luckyStarEndsAt?.toIso8601String() ?? '',
+    );
+    await prefs.setString(
+      'owned_items',
+      jsonEncode(ownedItems.map((i) => i.toJson()).toList()),
+    );
+    await prefs.setString(
+      'own_moment_posts',
+      jsonEncode(_ownMomentPosts.map((p) => p.toJson()).toList()),
+    );
   }
 
   Future<void> _restoreFoundation(SharedPreferences prefs) async {
@@ -569,8 +695,11 @@ class AppState extends ChangeNotifier {
       if (inbox != null) {
         inboxMessages
           ..clear()
-          ..addAll((jsonDecode(inbox) as List)
-              .map((e) => InboxMessage.fromJson(Map<String, dynamic>.from(e as Map))));
+          ..addAll(
+            (jsonDecode(inbox) as List).map(
+              (e) => InboxMessage.fromJson(Map<String, dynamic>.from(e as Map)),
+            ),
+          );
       }
       // First run: ONE honest generic welcome per thread — no invented
       // coin/reward messages presented as real (client point 10).
@@ -579,14 +708,20 @@ class AppState extends ChangeNotifier {
         if (inboxMessages.isEmpty) {
           final now = DateTime.now();
           inboxMessages.addAll([
-            InboxMessage(id: 'welcome-official', thread: InboxThread.official,
-                title: 'Welcome to Apni Duniya',
-                body: 'Welcome to Apni Duniya! Explore rooms, join events and enjoy your community.',
-                time: now),
-            InboxMessage(id: 'welcome-system', thread: InboxThread.system,
-                title: 'Account security reminder',
-                body: 'Keep your account safe. Never share your password or verification code with anyone.',
-                time: now),
+            InboxMessage(
+              id: 'welcome-official',
+              thread: InboxThread.official,
+              title: 'Welcome to Apni Duniya',
+              body: 'Welcome to Apni Duniya! Explore rooms, join events and enjoy your community.',
+              time: now,
+            ),
+            InboxMessage(
+              id: 'welcome-system',
+              thread: InboxThread.system,
+              title: 'Account security reminder',
+              body: 'Keep your account safe. Never share your password or verification code with anyone.',
+              time: now,
+            ),
           ]);
           await _persistFoundation();
         }
@@ -595,8 +730,12 @@ class AppState extends ChangeNotifier {
       if (activity != null) {
         activityLog
           ..clear()
-          ..addAll((jsonDecode(activity) as List)
-              .map((e) => ActivityEntry.fromJson(Map<String, dynamic>.from(e as Map))));
+          ..addAll(
+            (jsonDecode(activity) as List).map(
+              (e) =>
+                  ActivityEntry.fromJson(Map<String, dynamic>.from(e as Map)),
+            ),
+          );
       }
       luckyStarGiftsSent = prefs.getInt('lucky_star_gifts_sent') ?? 0;
       goldenMicGiftsSent = prefs.getInt('golden_mic_gifts_sent') ?? 0;
@@ -611,15 +750,21 @@ class AppState extends ChangeNotifier {
       if (owned != null) {
         ownedItems
           ..clear()
-          ..addAll((jsonDecode(owned) as List)
-              .map((e) => OwnedItem.fromJson(Map<String, dynamic>.from(e as Map))));
+          ..addAll(
+            (jsonDecode(owned) as List).map(
+              (e) => OwnedItem.fromJson(Map<String, dynamic>.from(e as Map)),
+            ),
+          );
       }
       final ownPosts = prefs.getString('own_moment_posts');
       if (ownPosts != null) {
         _ownMomentPosts
           ..clear()
-          ..addAll((jsonDecode(ownPosts) as List)
-              .map((e) => MomentPost.fromJson(Map<String, dynamic>.from(e as Map))));
+          ..addAll(
+            (jsonDecode(ownPosts) as List).map(
+              (e) => MomentPost.fromJson(Map<String, dynamic>.from(e as Map)),
+            ),
+          );
         // Own posts back on top, above the seed posts (newest first).
         final ownIds = _ownMomentPosts.map((p) => p.id).toSet();
         moments.removeWhere((p) => ownIds.contains(p.id));
@@ -628,8 +773,11 @@ class AppState extends ChangeNotifier {
       // Wallet ledger (exchange/transaction history survives restart).
       final ledgerRaw = prefs.getString('wallet_ledger');
       if (ledgerRaw != null && ledger.isEmpty) {
-        ledger.addAll((jsonDecode(ledgerRaw) as List)
-            .map((e) => LedgerEntry.fromJson(Map<String, dynamic>.from(e as Map))));
+        ledger.addAll(
+          (jsonDecode(ledgerRaw) as List).map(
+            (e) => LedgerEntry.fromJson(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
       }
     } catch (_) {}
   }
@@ -640,7 +788,9 @@ class AppState extends ChangeNotifier {
   final Set<String> followedUserIds = {};
   final Set<String> followedRooms = {};
   void toggleRoomFollow(String id) {
-    if (!followedRooms.remove(id)) { followedRooms.add(id); }
+    if (!followedRooms.remove(id)) {
+      followedRooms.add(id);
+    }
     _persistHobyPhase1();
     notifyListeners();
   }
@@ -676,7 +826,20 @@ class AppState extends ChangeNotifier {
     final name = prefs.getString('user_name');
     final id = prefs.getString('user_id');
     if (name != null && id != null) {
-      currentUser = AppUser(id: id, name: name, avatarSeed: name,countryCode:prefs.getString("profile_code")??"PK",countryName:prefs.getString("profile_country")??"Pakistan", level: 1, points: 0, isHost: false, isAgencyOwner: false, verified: false, charmLevel: 0, wealthLevel: 0);
+      currentUser = AppUser(
+        id: id,
+        name: name,
+        avatarSeed: name,
+        countryCode: prefs.getString("profile_code") ?? "PK",
+        countryName: prefs.getString("profile_country") ?? "Pakistan",
+        level: 1,
+        points: 0,
+        isHost: false,
+        isAgencyOwner: false,
+        verified: false,
+        charmLevel: 0,
+        wealthLevel: 0,
+      );
       coins = prefs.getInt('wallet_coins') ?? 0;
       diamonds = prefs.getInt('wallet_diamonds') ?? 0;
       rubies = prefs.getInt('wallet_rubies') ?? 0;
@@ -689,12 +852,15 @@ class AppState extends ChangeNotifier {
       currentUser!.isCoinSeller = isCoinSeller;
       final photo = prefs.getString('user_photo') ?? '';
       if (photo.isNotEmpty) {
-        try { currentUser!.photoBytes = base64Decode(photo); } catch (_) {}
+        try {
+          currentUser!.photoBytes = base64Decode(photo);
+        } catch (_) {}
       }
       final jaId = prefs.getString('joined_agency_id');
       if (jaId != null && jaId.isNotEmpty) {
         joinedAgencyId = jaId;
-        joinedAgencyName = prefs.getString('joined_agency_name') ?? joinedAgencyName;
+        joinedAgencyName =
+            prefs.getString('joined_agency_name') ?? joinedAgencyName;
         currentUser!.agencyId = joinedAgencyId;
         currentUser!.agencyName = joinedAgencyName;
       }
@@ -703,13 +869,18 @@ class AppState extends ChangeNotifier {
       if (mrName.isNotEmpty) {
         final room = Room(
           id: prefs.getString('my_room_id') ?? '2001999',
-          name: mrName, owner: currentUser!,
+          name: mrName,
+          owner: currentUser!,
           category: prefs.getString('my_room_category') ?? 'Chat',
-          countryName: currentUser!.countryName, online: 1, seatCount: 20,
+          countryName: currentUser!.countryName,
+          online: 1,
+          seatCount: 20,
         );
         final rp = prefs.getString('my_room_photo') ?? '';
         if (rp.isNotEmpty) {
-          try { room.photoBytes = base64Decode(rp); } catch (_) {}
+          try {
+            room.photoBytes = base64Decode(rp);
+          } catch (_) {}
         }
         allRooms.insert(0, room);
         myRoomId = room.id;
@@ -722,36 +893,56 @@ class AppState extends ChangeNotifier {
       }
     }
     sellerBalance = prefs.getInt('seller_balance') ?? sellerBalance;
-    sellerTotalPurchase = prefs.getInt('seller_purchase') ?? sellerTotalPurchase;
+    sellerTotalPurchase =
+        prefs.getInt('seller_purchase') ?? sellerTotalPurchase;
     sellerTotalSell = prefs.getInt('seller_sell') ?? sellerTotalSell;
     sellerTotalIncome = prefs.getInt('seller_income') ?? sellerTotalIncome;
     sellerTransfers
       ..clear()
-      ..addAll((prefs.getStringList('seller_transfers') ?? <String>[]).map((raw) {
-        final parts = raw.split('|');
-        return (
-          time: DateTime.tryParse(parts[0]) ?? DateTime.now(),
-          userId: parts.length > 1 ? parts[1] : '',
-          coins: parts.length > 2 ? int.tryParse(parts[2]) ?? 0 : 0,
-        );
-      }));
+      ..addAll(
+        (prefs.getStringList('seller_transfers') ?? <String>[]).map((raw) {
+          final parts = raw.split('|');
+          return (
+            time: DateTime.tryParse(parts[0]) ?? DateTime.now(),
+            userId: parts.length > 1 ? parts[1] : '',
+            coins: parts.length > 2 ? int.tryParse(parts[2]) ?? 0 : 0,
+          );
+        }),
+      );
     _bannedUserIds
       ..clear()
       ..addAll(prefs.getStringList('banned_users') ?? <String>[]);
     resolvedComplaintIds
       ..clear()
-      ..addAll(prefs.getStringList('manager_resolved_complaints') ?? <String>[]);
+      ..addAll(
+        prefs.getStringList('manager_resolved_complaints') ?? <String>[],
+      );
     _restoreManagerDashboard(prefs);
     await _restoreRoomRewards(prefs);
     await _restorePocketRewards(prefs);
     await _restoreFoundation(prefs);
   }
 
-  Future<void> signIn({required String name, String countryName = 'Pakistan', String countryCode = 'PK', Uint8List? photoBytes}) async {
-    final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999).toString();
+  Future<void> signIn({
+    required String name,
+    String countryName = 'Pakistan',
+    String countryCode = 'PK',
+    Uint8List? photoBytes,
+  }) async {
+    final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999)
+        .toString();
     currentUser = AppUser(
-      id: id, name: name, avatarSeed: name, countryName: countryName, countryCode: countryCode,
-      level: 1, points: 0, isHost: false, isAgencyOwner: false, charmLevel: 0, wealthLevel: 0,
+      id: id,
+      name: name,
+      avatarSeed: name,
+      countryName: countryName,
+      countryCode: countryCode,
+      level: 1,
+      points: 0,
+      isHost: false,
+      isAgencyOwner: false,
+      charmLevel: 0,
+      wealthLevel: 0,
       photoBytes: photoBytes,
     );
     coins = 0;
@@ -759,9 +950,11 @@ class AppState extends ChangeNotifier {
     rubies = 0;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_name', name);
-    await prefs.setString('profile_code',countryCode);
-    await prefs.setString('profile_country',countryName);
-    if (photoBytes != null) await prefs.setString('user_photo', base64Encode(photoBytes));
+    await prefs.setString('profile_code', countryCode);
+    await prefs.setString('profile_country', countryName);
+    if (photoBytes != null) {
+      await prefs.setString('user_photo', base64Encode(photoBytes));
+    }
     await prefs.setString('user_id', id);
     await _persistWallet(prefs);
     notifyListeners();
@@ -780,11 +973,20 @@ class AppState extends ChangeNotifier {
       if (googleUser == null) return 'cancelled';
       final name = (googleUser.displayName ?? '').trim();
       final email = googleUser.email;
-      final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999).toString();
+      final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999)
+          .toString();
       currentUser = AppUser(
-        id: id, name: name.isEmpty ? email.split('@').first : name, avatarSeed: name,
-        countryName: 'Pakistan', countryCode: 'PK', level: 1, points: 0,
-        isHost: false, isAgencyOwner: false, charmLevel: 0, wealthLevel: 0,
+        id: id,
+        name: name.isEmpty ? email.split('@').first : name,
+        avatarSeed: name,
+        countryName: 'Pakistan',
+        countryCode: 'PK',
+        level: 1,
+        points: 0,
+        isHost: false,
+        isAgencyOwner: false,
+        charmLevel: 0,
+        wealthLevel: 0,
       );
       coins = 0;
       diamonds = 0;
@@ -814,10 +1016,23 @@ class AppState extends ChangeNotifier {
       await buildGoogleSignIn().signOut();
     } catch (_) {}
     await leaveRoom();
-    currentUser=null;
-    followedRooms.clear();enteredRoomIds.clear();myFamily=null;demoFamilies.clear();achievedBadges.clear();equippedBadge=null;
-    joinedAgencyId=null; joinedAgencyName=''; myAgency=null;myHostRecord=null;
-    isCoinSeller=false;isPkManager=false;giftRecords.clear();allRooms.clear();myRoomId=null;
+    currentUser = null;
+    followedRooms.clear();
+    enteredRoomIds.clear();
+    myFamily = null;
+    demoFamilies.clear();
+    achievedBadges.clear();
+    equippedBadge = null;
+    joinedAgencyId = null;
+    joinedAgencyName = '';
+    myAgency = null;
+    myHostRecord = null;
+    isCoinSeller = false;
+    isPkManager = false;
+    giftRecords.clear();
+    allRooms.clear();
+    myRoomId = null;
+    ensureSeedCatalog();
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     notifyListeners();
@@ -839,16 +1054,28 @@ class AppState extends ChangeNotifier {
   String profileBio = '';
   String profileBirthday = '01/01/2000';
 
-  void updateProfile({required String name, required String countryName, required String countryCode, required String gender, required String bio, required String birthday}) {
+  void updateProfile({
+    required String name,
+    required String countryName,
+    required String countryCode,
+    required String gender,
+    required String bio,
+    required String birthday,
+  }) {
     final me = currentUser;
     if (me == null) return;
     if (name.trim().isNotEmpty) me.name = name.trim();
     me.countryName = countryName;
     me.countryCode = countryCode;
-    for (final room in allRooms.where((r)=>r.owner.id==me.id)){room.countryName=countryName;room.owner.countryCode=countryCode;}
-    SharedPreferences.getInstance().then((p){
-      if(currentUser?.id!=me.id)return;
-      p.setString('profile_code',countryCode);p.setString('profile_country',countryName);p.setString('user_name',me.name);
+    for (final room in allRooms.where((r) => r.owner.id == me.id)) {
+      room.countryName = countryName;
+      room.owner.countryCode = countryCode;
+    }
+    SharedPreferences.getInstance().then((p) {
+      if (currentUser?.id != me.id) return;
+      p.setString('profile_code', countryCode);
+      p.setString('profile_country', countryName);
+      p.setString('user_name', me.name);
     });
     profileGender = gender;
     profileBio = bio;
@@ -875,19 +1102,34 @@ class AppState extends ChangeNotifier {
     await prefs.setInt('wallet_rubies', rubies);
   }
 
-  void _addLedger(LedgerType type, {int coinsDelta = 0, int diamondsDelta = 0, int rubiesDelta = 0, required String note}) {
-    ledger.insert(0, LedgerEntry(
-      id: 'TX${DateTime.now().millisecondsSinceEpoch}',
-      type: type, coinsDelta: coinsDelta, diamondsDelta: diamondsDelta, rubiesDelta: rubiesDelta,
-      note: note, time: DateTime.now(),
-    ));
+  void _addLedger(
+    LedgerType type, {
+    int coinsDelta = 0,
+    int diamondsDelta = 0,
+    int rubiesDelta = 0,
+    required String note,
+  }) {
+    ledger.insert(
+      0,
+      LedgerEntry(
+        id: 'TX${DateTime.now().millisecondsSinceEpoch}',
+        type: type,
+        coinsDelta: coinsDelta,
+        diamondsDelta: diamondsDelta,
+        rubiesDelta: rubiesDelta,
+        note: note,
+        time: DateTime.now(),
+      ),
+    );
     _persistLedger();
   }
 
   Future<void> _persistLedger() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('wallet_ledger',
-        jsonEncode(ledger.take(300).map((e) => e.toJson()).toList()));
+    await prefs.setString(
+      'wallet_ledger',
+      jsonEncode(ledger.take(300).map((e) => e.toJson()).toList()),
+    );
   }
 
   /// Legacy entry point (wallet / recharge-center screens). v2.1.0:
@@ -895,13 +1137,21 @@ class AppState extends ChangeNotifier {
   /// free coins (client point 19). Wave 2 screens show
   /// PaymentMethodSheet and the honest pending dialog.
   void recharge(int packageCoins, int rs) {
-    attemptRecharge(coins: packageCoins, pricePkr: rs, method: PaymentMethod.googlePlay);
+    attemptRecharge(
+      coins: packageCoins,
+      pricePkr: rs,
+      method: PaymentMethod.googlePlay,
+    );
   }
 
   /// Send a gift. Enforces: balance check (never negative), ledger entries,
   /// host earnings conversion and agency split (Section 22 money flow).
   /// Returns an error string, or null on success.
-  String? sendGift({required Gift gift, required AppUser receiver, int quantity = 1}) {
+  String? sendGift({
+    required Gift gift,
+    required AppUser receiver,
+    int quantity = 1,
+  }) {
     return pending;
   }
 
@@ -913,7 +1163,11 @@ class AppState extends ChangeNotifier {
   final List<String> myPocket = [];
 
   String? buyVipItem(String label, int price) {
-    final err = spendCoins(price, 'VIP purchase: $label', type: LedgerType.purchase);
+    final err = spendCoins(
+      price,
+      'VIP purchase: $label',
+      type: LedgerType.purchase,
+    );
     if (err != null) return err;
     myPocket.insert(0, label);
     grantPocketItem(name: label, category: 'VIP', days: 30);
@@ -926,7 +1180,11 @@ class AppState extends ChangeNotifier {
   final List<String> ownedMallItems = [];
 
   String? buyMallItem(String category, String name, int price) {
-    final err = spendCoins(price, 'Mall purchase: $name', type: LedgerType.purchase);
+    final err = spendCoins(
+      price,
+      'Mall purchase: $name',
+      type: LedgerType.purchase,
+    );
     if (err != null) return err;
     // Mall items are 7-day items (demo catalog): real expiry in
     // ownedItems + System Notification via grantPocketItem.
@@ -938,11 +1196,24 @@ class AppState extends ChangeNotifier {
   /// v2.2.0 — Send a Mall item to another user ID: real deduction +
   /// ledger + System Notification. Recipient delivery completes when
   /// the backend is connected; the record is kept honestly here.
-  String? sendMallItemTo({required String category, required String name, required int price, required String toName, required String toId}) {
-    final err = spendCoins(price, 'Mall send: $name to $toName (ID $toId)', type: LedgerType.purchase);
+  String? sendMallItemTo({
+    required String category,
+    required String name,
+    required int price,
+    required String toName,
+    required String toId,
+  }) {
+    final err = spendCoins(
+      price,
+      'Mall send: $name to $toName (ID $toId)',
+      type: LedgerType.purchase,
+    );
     if (err != null) return err;
-    addInboxMessage(InboxThread.system, 'Item sent',
-        'You sent $name ($category, 7 days) to $toName (ID $toId) for $price coins.');
+    addInboxMessage(
+      InboxThread.system,
+      'Item sent',
+      'You sent $name ($category, 7 days) to $toName (ID $toId) for $price coins.',
+    );
     notifyListeners();
     return null;
   }
@@ -951,17 +1222,35 @@ class AppState extends ChangeNotifier {
   /// 7 days, real deduction + ledger, the tier's 6 privilege items
   /// granted into My Pocket, vipLevel set, System Notification.
   /// VIP 6/7 are Official Gift Only and never reach this method.
-  String? purchaseVipTier({required int tier, required String tierName, required int priceCoins, required List<(String, String, String)> privileges}) {
+  String? purchaseVipTier({
+    required int tier,
+    required String tierName,
+    required int priceCoins,
+    required List<(String, String, String)> privileges,
+  }) {
     if (currentUser == null) return 'Not signed in.';
-    final err = spendCoins(priceCoins, 'VIP $tier $tierName membership (7 days)', type: LedgerType.purchase);
+    final err = spendCoins(
+      priceCoins,
+      'VIP $tier $tierName membership (7 days)',
+      type: LedgerType.purchase,
+    );
     if (err != null) return err;
     currentUser!.vipLevel = tier;
     for (final (cat, name, asset) in privileges) {
-      grantPocketItem(name: name, category: cat, days: 7, asset: asset, notifyInbox: false);
+      grantPocketItem(
+        name: name,
+        category: cat,
+        days: 7,
+        asset: asset,
+        notifyInbox: false,
+      );
     }
     myPocket.insert(0, 'VIP $tier $tierName • 7 Days');
-    addInboxMessage(InboxThread.system, 'VIP activated',
-        'VIP $tier $tierName is active for 7 days. Frame, Entry, Entry Effect, Message Card, Profile Card and Mic Sound Wave added to My Pocket.');
+    addInboxMessage(
+      InboxThread.system,
+      'VIP activated',
+      'VIP $tier $tierName is active for 7 days. Frame, Entry, Entry Effect, Message Card, Profile Card and Mic Sound Wave added to My Pocket.',
+    );
     notifyListeners();
     return null;
   }
@@ -969,11 +1258,24 @@ class AppState extends ChangeNotifier {
   /// v2.2.0 — Send VIP membership to another user ID (pay coins,
   /// send to that ID). Ledger + notification; recipient activation
   /// completes with the backend.
-  String? sendVipTier({required int tier, required String tierName, required int priceCoins, required String toName, required String toId}) {
-    final err = spendCoins(priceCoins, 'VIP $tier $tierName sent to $toName (ID $toId) — 7 days', type: LedgerType.purchase);
+  String? sendVipTier({
+    required int tier,
+    required String tierName,
+    required int priceCoins,
+    required String toName,
+    required String toId,
+  }) {
+    final err = spendCoins(
+      priceCoins,
+      'VIP $tier $tierName sent to $toName (ID $toId) — 7 days',
+      type: LedgerType.purchase,
+    );
     if (err != null) return err;
-    addInboxMessage(InboxThread.system, 'VIP sent',
-        'You sent VIP $tier $tierName (7 days) to $toName (ID $toId) for $priceCoins coins.');
+    addInboxMessage(
+      InboxThread.system,
+      'VIP sent',
+      'You sent VIP $tier $tierName (7 days) to $toName (ID $toId) for $priceCoins coins.',
+    );
     notifyListeners();
     return null;
   }
@@ -1000,7 +1302,11 @@ class AppState extends ChangeNotifier {
 
   /// Generic coin spend (Mall purchases, CP Expansion Card, Lucky Bag,
   /// broadcast). Balance never goes negative; every spend is ledgered.
-  String? spendCoins(int amount, String note, {LedgerType type = LedgerType.adjustment}) {
+  String? spendCoins(
+    int amount,
+    String note, {
+    LedgerType type = LedgerType.adjustment,
+  }) {
     return pending;
   }
 
@@ -1016,9 +1322,18 @@ class AppState extends ChangeNotifier {
   // ---------------- Room tools / settings ----------------
   /// Room effect toggles (demo §3.7.3), all default ON.
   final Map<String, bool> roomEffects = {
-    'Entry Effect': true, 'Gift Effect': true, 'Sound Effect': true, 'Gift Message': true,
-    'Noise Reduction': true, 'Lucky Bag Effects': true, 'PK Effects': true, 'Lucky Play Effects': true,
-    'Entrance Effect Sound': false, 'Entrance Effect Animation': false, 'Gift Sounds': true, 'Crystal Boom Message': false,
+    'Entry Effect': true,
+    'Gift Effect': true,
+    'Sound Effect': true,
+    'Gift Message': true,
+    'Noise Reduction': true,
+    'Lucky Bag Effects': true,
+    'PK Effects': true,
+    'Lucky Play Effects': true,
+    'Entrance Effect Sound': false,
+    'Entrance Effect Animation': false,
+    'Gift Sounds': true,
+    'Crystal Boom Message': false,
   };
   bool roomSoundOn = true;
 
@@ -1032,46 +1347,71 @@ class AppState extends ChangeNotifier {
 
   void touchRoom() => notifyListeners();
 
-  static const seatOptions = [5,10,15,20,30];
+  static const seatOptions = [5, 10, 15, 20, 30];
   String _layoutKey(Room room) => 'mic_layout_${room.owner.id}_${room.id}';
 
   Future<bool> applySeatLayout(Room room, int count, Set<int> hidden) async {
     final prefs = await SharedPreferences.getInstance();
-    if (!iAmHost || room!=activeRoom || !seatOptions.contains(count) ||
-        hidden.length>=count || hidden.any((i)=>i<0||i>=count) ||
-        seats.any((s)=>s.user!=null && (s.index>=count||hidden.contains(s.index)))) {
+    if (!iAmHost ||
+        room != activeRoom ||
+        !seatOptions.contains(count) ||
+        hidden.length >= count ||
+        hidden.any((i) => i < 0 || i >= count) ||
+        seats.any(
+          (s) =>
+              s.user != null && (s.index >= count || hidden.contains(s.index)),
+        )) {
       return false;
     }
-    final layout = [count,...hidden].map((e)=>e.toString()).toList();
-    final saved = await prefs.setStringList(_layoutKey(room),layout);
-    if (!saved || room!=activeRoom || !iAmHost) return false;
-    if (seats.any((s)=>s.user!=null && (s.index>=count||hidden.contains(s.index)))) {
-      await prefs.setStringList(_layoutKey(room), [room.seatCount,...room.hiddenSeats].map((e)=>e.toString()).toList());
+    final layout = [count, ...hidden].map((e) => e.toString()).toList();
+    final saved = await prefs.setStringList(_layoutKey(room), layout);
+    if (!saved || room != activeRoom || !iAmHost) return false;
+    if (seats.any(
+      (s) => s.user != null && (s.index >= count || hidden.contains(s.index)),
+    )) {
+      await prefs.setStringList(
+        _layoutKey(room),
+        [room.seatCount, ...room.hiddenSeats].map((e) => e.toString()).toList(),
+      );
       return false;
     }
-    room.seatCount=count;
-    room.hiddenSeats..clear()..addAll(hidden);
-    seats=List.generate(count,(i)=>i<seats.length ? seats[i] : MicSeat(i));
+    room.seatCount = count;
+    room.hiddenSeats
+      ..clear()
+      ..addAll(hidden);
+    seats = List.generate(
+      count,
+      (i) => i < seats.length ? seats[i] : MicSeat(i),
+    );
     notifyListeners();
     return true;
   }
+
   void setAnnouncement(String text) async {
     final room = activeRoom;
-    if(room==null||!iAmHost) return;
-    room.announcement=text;
-    final i=roomChat.indexWhere((m)=>m.isWelcome);
-    if(i>=0) roomChat[i]=RoomChatMessage(room.owner,text,isSystem:true,isWelcome:true);
+    if (room == null || !iAmHost) return;
+    room.announcement = text;
+    final i = roomChat.indexWhere((m) => m.isWelcome);
+    if (i >= 0) {
+      roomChat[i] = RoomChatMessage(
+        room.owner,
+        text,
+        isSystem: true,
+        isWelcome: true,
+      );
+    }
     notifyListeners();
-    final prefs=await SharedPreferences.getInstance();
-    await prefs.setString('${_layoutKey(room)}_welcome',text);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('${_layoutKey(room)}_welcome', text);
   }
-  final Map<String,AppUser> listenersInRoom={};
-  List<AppUser> get roomParticipants => <String,AppUser>{
-    ...listenersInRoom,
-    for(final seat in seats) if(seat.user!=null) seat.user!.id:seat.user!,
-    if(currentUser!=null) currentUser!.id:currentUser!,
-  }.values.toList();
 
+  final Map<String, AppUser> listenersInRoom = {};
+  List<AppUser> get roomParticipants => <String, AppUser>{
+    ...listenersInRoom,
+    for (final seat in seats)
+      if (seat.user != null) seat.user!.id: seat.user!,
+    if (currentUser != null) currentUser!.id: currentUser!,
+  }.values.toList();
 
   void setRoomEffect(String name, bool on) {
     roomEffects[name] = on;
@@ -1085,10 +1425,19 @@ class AppState extends ChangeNotifier {
 
   /// Lucky Bag (demo §3.7.1): host drops a coin bag split among receivers.
   String? sendLuckyBag(int amount, int receivers) {
-    final err = spendCoins(amount, 'Lucky Bag $amount coins for $receivers receivers');
+    final err = spendCoins(
+      amount,
+      'Lucky Bag $amount coins for $receivers receivers',
+    );
     if (err != null) return err;
     if (activeRoom != null && currentUser != null) {
-      roomChat.add(RoomChatMessage(currentUser!, 'sent a Lucky Bag of $amount coins for $receivers people!', isSystem: true));
+      roomChat.add(
+        RoomChatMessage(
+          currentUser!,
+          'sent a Lucky Bag of $amount coins for $receivers people!',
+          isSystem: true,
+        ),
+      );
       notifyListeners();
     }
     return null;
@@ -1099,15 +1448,33 @@ class AppState extends ChangeNotifier {
 
   Future<void> enterRoom(Room room) async {
     if (blockedInRoom.contains('${room.id}:${currentUser?.id}')) return;
-    final prefs=await SharedPreferences.getInstance();
-    final saved=prefs.getStringList(_layoutKey(room))?.map(int.tryParse).whereType<int>().toList();
-    if(saved!=null && saved.isNotEmpty && seatOptions.contains(saved.first) && saved.length<=saved.first) {
-      room.seatCount=saved.first;
-      room.hiddenSeats..clear()..addAll(saved.skip(1).where((i)=>i>=0 && i<room.seatCount));
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs
+        .getStringList(_layoutKey(room))
+        ?.map(int.tryParse)
+        .whereType<int>()
+        .toList();
+    if (saved != null &&
+        saved.isNotEmpty &&
+        seatOptions.contains(saved.first) &&
+        saved.length <= saved.first) {
+      room.seatCount = saved.first;
+      room.hiddenSeats
+        ..clear()
+        ..addAll(saved.skip(1).where((i) => i >= 0 && i < room.seatCount));
     }
-    room.announcement=prefs.getString('${_layoutKey(room)}_welcome')??room.announcement;
+    room.announcement =
+        prefs.getString('${_layoutKey(room)}_welcome') ?? room.announcement;
+    final savedName = prefs.getString('room_name_${room.id}');
+    if (savedName != null && savedName.isNotEmpty) room.name = savedName;
+    final savedPhoto = prefs.getString('room_photo_${room.id}') ?? '';
+    if (savedPhoto.isNotEmpty) {
+      try {
+        room.photoBytes = base64Decode(savedPhoto);
+      } catch (_) {}
+    }
     listenersInRoom.clear();
-    entryAnimationDue=true;
+    entryAnimationDue = true;
     activeRoom = room;
     _roomEnteredAt = DateTime.now();
     roomMinimised = false;
@@ -1115,7 +1482,13 @@ class AppState extends ChangeNotifier {
     if (!enteredRoomIds.contains(room.id)) enteredRoomIds.insert(0, room.id);
     seats = List.generate(room.seatCount, (i) {
       final s = MicSeat(i);
-      if (i == (room.hiddenSeats.contains(2) ? List.generate(room.seatCount,(i)=>i).firstWhere((i)=>!room.hiddenSeats.contains(i)) : 2)) {
+      if (i ==
+          (room.hiddenSeats.contains(2)
+              ? List.generate(
+                  room.seatCount,
+                  (i) => i,
+                ).firstWhere((i) => !room.hiddenSeats.contains(i))
+              : 2)) {
         s.state = SeatState.occupied;
         s.user = room.owner;
       }
@@ -1123,9 +1496,20 @@ class AppState extends ChangeNotifier {
     });
     roomChat
       ..clear()
-      ..add(RoomChatMessage(room.owner, room.announcement,isSystem:true,isWelcome:true));
-    final me=currentUser;
-    if(me!=null) roomChat.add(RoomChatMessage(me,'${me.name} Enter the Room',isSystem:true));
+      ..add(
+        RoomChatMessage(
+          room.owner,
+          room.announcement,
+          isSystem: true,
+          isWelcome: true,
+        ),
+      );
+    final me = currentUser;
+    if (me != null) {
+      roomChat.add(
+        RoomChatMessage(me, '${me.name} Enter the Room', isSystem: true),
+      );
+    }
     await voice.joinChannel(room.id, currentUser?.id ?? 'guest');
     notifyListeners();
   }
@@ -1152,7 +1536,12 @@ class AppState extends ChangeNotifier {
   }
 
   void takeSeat(int index) {
-    if(activeRoom==null||index<0||index>=seats.length||activeRoom!.hiddenSeats.contains(index)) return;
+    if (activeRoom == null ||
+        index < 0 ||
+        index >= seats.length ||
+        activeRoom!.hiddenSeats.contains(index)) {
+      return;
+    }
     final seat = seats[index];
     if (seat.state != SeatState.empty) return;
     // leave any seat I already hold
@@ -1166,7 +1555,13 @@ class AppState extends ChangeNotifier {
     seat.state = SeatState.occupied;
     seat.user = currentUser;
     seat.muted = false;
-    roomChat.add(RoomChatMessage(currentUser!, '${currentUser!.name} took mic ${index + 1}', isSystem: true));
+    roomChat.add(
+      RoomChatMessage(
+        currentUser!,
+        '${currentUser!.name} took mic ${index + 1}',
+        isSystem: true,
+      ),
+    );
     notifyListeners();
   }
 
@@ -1181,14 +1576,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get iAmHost => activeRoom != null && currentUser != null && activeRoom!.owner.id == currentUser!.id;
+  bool get iAmHost =>
+      activeRoom != null &&
+      currentUser != null &&
+      activeRoom!.owner.id == currentUser!.id;
 
   /// Host controls (Structure D2/D3).
   void toggleSeatLock(int index) {
     if (!iAmHost) return;
     final seat = seats[index];
     if (seat.state == SeatState.occupied) return;
-    seat.state = seat.state == SeatState.locked ? SeatState.empty : SeatState.locked;
+    seat.state = seat.state == SeatState.locked
+        ? SeatState.empty
+        : SeatState.locked;
     notifyListeners();
   }
 
@@ -1205,7 +1605,13 @@ class AppState extends ChangeNotifier {
     if (!iAmHost) return;
     final seat = seats[index];
     if (seat.state != SeatState.occupied) return;
-    roomChat.add(RoomChatMessage(seat.user!, '${seat.user!.name} was removed from the mic', isSystem: true));
+    roomChat.add(
+      RoomChatMessage(
+        seat.user!,
+        '${seat.user!.name} was removed from the mic',
+        isSystem: true,
+      ),
+    );
     seat.state = SeatState.empty;
     seat.user = null;
     seat.muted = false;
@@ -1222,7 +1628,13 @@ class AppState extends ChangeNotifier {
         s.user = null;
       }
     }
-    roomChat.add(RoomChatMessage(user, '${user.name} was blocked from the room', isSystem: true));
+    roomChat.add(
+      RoomChatMessage(
+        user,
+        '${user.name} was blocked from the room',
+        isSystem: true,
+      ),
+    );
     notifyListeners();
   }
 
@@ -1231,6 +1643,66 @@ class AppState extends ChangeNotifier {
     roomChat.add(RoomChatMessage(currentUser!, text.trim()));
     notifyListeners();
   }
+
+  /// v2.8.0 — picture message from the gallery (local; video sending
+  /// is not wired yet and is labelled pending in the UI).
+  void sendRoomImage(Uint8List bytes) {
+    if (currentUser == null) return;
+    roomChat.add(RoomChatMessage(currentUser!, '', imageBytes: bytes));
+    notifyListeners();
+  }
+
+  /// v2.8.0 — named room emoji message (first Hoby category only).
+  void sendRoomEmoji(String label, String asset) {
+    if (currentUser == null) return;
+    roomChat.add(
+      RoomChatMessage(
+        currentUser!,
+        label,
+        emojiLabel: label,
+        emojiAsset: asset,
+      ),
+    );
+    notifyListeners();
+  }
+
+  /// v2.8.0 — edit the active room's name (tap room name). The room
+  /// ID never changes. Persisted locally per room.
+  Future<void> renameActiveRoom(String name) async {
+    final room = activeRoom;
+    if (room == null || name.trim().isEmpty) return;
+    room.name = name.trim();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('room_name_${room.id}', room.name);
+    if (room.id == myRoomId) await _persistMyRoom();
+    notifyListeners();
+  }
+
+  /// v2.8.0 — change the active room's DP from the gallery (tap DP).
+  Future<void> setActiveRoomPhoto(Uint8List bytes) async {
+    final room = activeRoom;
+    if (room == null) return;
+    room.photoBytes = bytes;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('room_photo_${room.id}', base64Encode(bytes));
+    if (room.id == myRoomId) await _persistMyRoom();
+    notifyListeners();
+  }
+
+  /// v2.8.0 — in-app room invites sent from the Invite/Share sheet.
+  /// Local record only until the live service connects (labelled in UI).
+  final List<String> sentRoomInvites = [];
+
+  void sendRoomInvite(AppUser friend) {
+    final room = activeRoom;
+    if (room == null) return;
+    sentRoomInvites.add('${room.id}:${friend.id}');
+    notifyListeners();
+  }
+
+  bool hasInvitedToActiveRoom(AppUser friend) =>
+      activeRoom != null &&
+      sentRoomInvites.contains('${activeRoom!.id}:${friend.id}');
 
   // ---------------- Room Rewards (weekly task) ----------------
   /// Weekly Room Rewards: a room's members jointly spend coins on gifts
@@ -1248,11 +1720,36 @@ class AppState extends ChangeNotifier {
   /// tier mapping. Chest colours follow the screenshots
   /// (Lv1 green, Lv2 blue, Lv3 pink, Lv4 purple, Lv5 red/gold).
   static const List<RoomRewardTier> roomRewardTiers = [
-    RoomRewardTier(level: 1, targetCoins: 5000000, confirmedRewardPercent: 10, chestGradient: AppColors.chestGreenGradient),
-    RoomRewardTier(level: 2, targetCoins: 10000000, confirmedRewardPercent: null, chestGradient: AppColors.blueGradient),
-    RoomRewardTier(level: 3, targetCoins: 15000000, confirmedRewardPercent: null, chestGradient: AppColors.pinkGradient),
-    RoomRewardTier(level: 4, targetCoins: 30000000, confirmedRewardPercent: null, chestGradient: AppColors.chestPurpleGradient),
-    RoomRewardTier(level: 5, targetCoins: 60000000, confirmedRewardPercent: null, chestGradient: AppColors.chestRedGoldGradient),
+    RoomRewardTier(
+      level: 1,
+      targetCoins: 5000000,
+      confirmedRewardPercent: 10,
+      chestGradient: AppColors.chestGreenGradient,
+    ),
+    RoomRewardTier(
+      level: 2,
+      targetCoins: 10000000,
+      confirmedRewardPercent: null,
+      chestGradient: AppColors.blueGradient,
+    ),
+    RoomRewardTier(
+      level: 3,
+      targetCoins: 15000000,
+      confirmedRewardPercent: null,
+      chestGradient: AppColors.pinkGradient,
+    ),
+    RoomRewardTier(
+      level: 4,
+      targetCoins: 30000000,
+      confirmedRewardPercent: null,
+      chestGradient: AppColors.chestPurpleGradient,
+    ),
+    RoomRewardTier(
+      level: 5,
+      targetCoins: 60000000,
+      confirmedRewardPercent: null,
+      chestGradient: AppColors.chestRedGoldGradient,
+    ),
   ];
 
   final Map<String, int> _roomRewardSpend = {};
@@ -1276,7 +1773,9 @@ class AppState extends ChangeNotifier {
   /// Coins claimed from one room's rewards this week.
   int roomRewardClaimedCoinsFor(String roomId) {
     _rolloverRoomRewardsIfNeeded();
-    return _roomRewardClaims.where((c) => c.roomId == roomId).fold(0, (s, c) => s + c.coins);
+    return _roomRewardClaims
+        .where((c) => c.roomId == roomId)
+        .fold(0, (s, c) => s + c.coins);
   }
 
   /// Coins claimed across all rooms this week.
@@ -1286,7 +1785,8 @@ class AppState extends ChangeNotifier {
   }
 
   /// "2" for 2.0, "2.5" for 2.5 — no trailing ".0" on percentages.
-  static String fmtRewardPercent(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+  static String fmtRewardPercent(double v) =>
+      v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
   /// ISO 8601 week key, e.g. "2026-W49". Weeks start on Monday, so the
   /// weekly reward progress resets every Monday.
@@ -1335,19 +1835,24 @@ class AppState extends ChangeNotifier {
     _persistRoomRewardClaims();
   }
 
-
   Future<void> _persistRoomReward(String roomId, [SharedPreferences? p]) async {
     final prefs = p ?? await SharedPreferences.getInstance();
     await prefs.setString('rr_week_$roomId', roomRewardWeekKey());
     await prefs.setInt('rr_spend_$roomId', _roomRewardSpend[roomId] ?? 0);
-    await prefs.setString('rr_claimed_$roomId', (_roomRewardClaimed[roomId] ?? <int>{}).join(','));
+    await prefs.setString(
+      'rr_claimed_$roomId',
+      (_roomRewardClaimed[roomId] ?? <int>{}).join(','),
+    );
   }
 
   /// Claim history for the current week, alongside the rr_* keys.
   Future<void> _persistRoomRewardClaims([SharedPreferences? p]) async {
     final prefs = p ?? await SharedPreferences.getInstance();
     await prefs.setString('rr_claims_week', roomRewardWeekKey());
-    await prefs.setString('rr_claims', _roomRewardClaims.map((c) => c.encode()).join(';'));
+    await prefs.setString(
+      'rr_claims',
+      _roomRewardClaims.map((c) => c.encode()).join(';'),
+    );
   }
 
   /// Load persisted weekly spend/claims. Same week: stored values win.
@@ -1358,9 +1863,14 @@ class AppState extends ChangeNotifier {
     for (final room in allRooms) {
       final storedWeek = prefs.getString('rr_week_${room.id}');
       if (storedWeek == week) {
-        _roomRewardSpend[room.id] = prefs.getInt('rr_spend_${room.id}') ?? _roomRewardSpend[room.id] ?? 0;
+        _roomRewardSpend[room.id] =
+            prefs.getInt('rr_spend_${room.id}') ??
+            _roomRewardSpend[room.id] ??
+            0;
         final claimed = prefs.getString('rr_claimed_${room.id}') ?? '';
-        _roomRewardClaimed[room.id] = claimed.isEmpty ? <int>{} : claimed.split(',').map(int.parse).toSet();
+        _roomRewardClaimed[room.id] = claimed.isEmpty
+            ? <int>{}
+            : claimed.split(',').map(int.parse).toSet();
       } else if (storedWeek == null) {
         await _persistRoomReward(room.id, prefs);
       } else {
@@ -1373,7 +1883,14 @@ class AppState extends ChangeNotifier {
       final raw = prefs.getString('rr_claims') ?? '';
       _roomRewardClaims
         ..clear()
-        ..addAll(raw.isEmpty ? <RoomRewardClaim>[] : raw.split(';').map(RoomRewardClaim.decode).whereType<RoomRewardClaim>());
+        ..addAll(
+          raw.isEmpty
+              ? <RoomRewardClaim>[]
+              : raw
+                    .split(';')
+                    .map(RoomRewardClaim.decode)
+                    .whereType<RoomRewardClaim>(),
+        );
     } else {
       _roomRewardClaims.clear();
       await _persistRoomRewardClaims(prefs);
@@ -1408,14 +1925,21 @@ class AppState extends ChangeNotifier {
     return pending;
   }
 
-
   Future<void> _restorePocketRewards(SharedPreferences prefs) async {
     pocketRewards
       ..clear()
-      ..addAll((prefs.getStringList('pocket_rewards') ?? <String>[]).map(PocketReward.decode).whereType<PocketReward>());
+      ..addAll(
+        (prefs.getStringList('pocket_rewards') ?? <String>[])
+            .map(PocketReward.decode)
+            .whereType<PocketReward>(),
+      );
     _openedChestLevels
       ..clear()
-      ..addAll((prefs.getStringList('opened_chests') ?? <String>[]).map(int.tryParse).whereType<int>());
+      ..addAll(
+        (prefs.getStringList('opened_chests') ?? <String>[])
+            .map(int.tryParse)
+            .whereType<int>(),
+      );
   }
 
   // ---- CP / Relationship (v1.7.0) ----
@@ -1428,7 +1952,15 @@ class AppState extends ChangeNotifier {
 
   void requestCp(AppUser from, AppUser to) {
     cpRequestFrom = from;
-    notifications.insert(0, AppNotification('cp${DateTime.now().millisecondsSinceEpoch}', 'CP Request', '${from.name} wants to be your CP with you', DateTime.now()));
+    notifications.insert(
+      0,
+      AppNotification(
+        'cp${DateTime.now().millisecondsSinceEpoch}',
+        'CP Request',
+        '${from.name} wants to be your CP with you',
+        DateTime.now(),
+      ),
+    );
     notifyListeners();
   }
 
@@ -1473,7 +2005,9 @@ class AppState extends ChangeNotifier {
   DateTime? nobilityExpiresAt;
   final List<String> nobilityBackpack = []; // gifted noble cards
 
-  bool get hasActiveNobility => nobilityLevel > 0 && (nobilityExpiresAt == null || nobilityExpiresAt!.isAfter(DateTime.now()));
+  bool get hasActiveNobility =>
+      nobilityLevel > 0 &&
+      (nobilityExpiresAt == null || nobilityExpiresAt!.isAfter(DateTime.now()));
 
   /// Renewal discount: within 7 days after expiry, re-buy at 20% off
   /// (Hoby rule — demo discount value).
@@ -1484,11 +2018,19 @@ class AppState extends ChangeNotifier {
   }
 
   String? buyNobilityLevel(int level) {
-    final def = HobyData.nobilityLevels.firstWhere((n) => n.level == level, orElse: () => HobyData.nobilityLevels.first);
+    final def = HobyData.nobilityLevels.firstWhere(
+      (n) => n.level == level,
+      orElse: () => HobyData.nobilityLevels.first,
+    );
     if (def.level != level) return 'Unknown nobility level.';
     var price = def.priceCoins;
-    if (nobilityRenewalDiscount && nobilityLevel == level) price = (price * 0.8).round();
-    final err = spendCoins(price, 'Nobility Lv$level (${def.name}) activated (30 days)');
+    if (nobilityRenewalDiscount && nobilityLevel == level) {
+      price = (price * 0.8).round();
+    }
+    final err = spendCoins(
+      price,
+      'Nobility Lv$level (${def.name}) activated (30 days)',
+    );
     if (err != null) return err;
     nobilityLevel = level;
     nobilityExpiresAt = DateTime.now().add(const Duration(days: 30));
@@ -1500,9 +2042,15 @@ class AppState extends ChangeNotifier {
   /// Gift a noble card to another user — it goes into their backpack.
   /// Here it is stored in my backpack as a sent card (demo).
   String? giftNobilityCard(int level, String userId) {
-    final def = HobyData.nobilityLevels.firstWhere((n) => n.level == level, orElse: () => HobyData.nobilityLevels.first);
+    final def = HobyData.nobilityLevels.firstWhere(
+      (n) => n.level == level,
+      orElse: () => HobyData.nobilityLevels.first,
+    );
     if (def.level != level) return 'Unknown nobility level.';
-    final err = spendCoins(def.priceCoins, 'Noble card Lv$level (${def.name}) gifted to User $userId');
+    final err = spendCoins(
+      def.priceCoins,
+      'Noble card Lv$level (${def.name}) gifted to User $userId',
+    );
     if (err != null) return err;
     nobilityBackpack.insert(0, '${def.name} card → User $userId');
     _persistHobyPhase1();
@@ -1517,10 +2065,13 @@ class AppState extends ChangeNotifier {
   String? joinFamily(Family family) {
     final me = currentUser;
     if (me == null) return 'Not signed in.';
-    if (charmLevel < family.requiredCharmLevel || wealthLevel < family.requiredWealthLevel) {
+    if (charmLevel < family.requiredCharmLevel ||
+        wealthLevel < family.requiredWealthLevel) {
       return 'You do not meet the requirements for joining. This family needs Charm Lv.${family.requiredCharmLevel} and Wealth Lv.${family.requiredWealthLevel}.';
     }
-    if (myFamily != null && myFamily!.id == family.id) return 'You are already a member of this family.';
+    if (myFamily != null && myFamily!.id == family.id) {
+      return 'You are already a member of this family.';
+    }
     myFamily?.members.removeWhere((member) => member.id == me.id);
     myFamily = family;
     if (!family.members.any((m) => m.id == me.id)) family.members.add(me);
@@ -1537,10 +2088,17 @@ class AppState extends ChangeNotifier {
     if (me == null) return 'Not signed in.';
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'Enter a family name.';
-    if (demoFamilies.any((f) => f.name.toLowerCase() == trimmed.toLowerCase())) {
+    if (demoFamilies.any(
+      (f) => f.name.toLowerCase() == trimmed.toLowerCase(),
+    )) {
       return 'A family with this name already exists.';
     }
-    final family = Family(id: 'custom-${DateTime.now().millisecondsSinceEpoch}', name: trimmed, owner: me, members: [me]);
+    final family = Family(
+      id: 'custom-${DateTime.now().millisecondsSinceEpoch}',
+      name: trimmed,
+      owner: me,
+      members: [me],
+    );
     demoFamilies.insert(0, family);
     myFamily?.members.removeWhere((member) => member.id == me.id);
     myFamily = family;
@@ -1581,7 +2139,9 @@ class AppState extends ChangeNotifier {
   bool get signedInToday {
     if (lastSignInDate == null) return false;
     final now = DateTime.now();
-    return lastSignInDate!.year == now.year && lastSignInDate!.month == now.month && lastSignInDate!.day == now.day;
+    return lastSignInDate!.year == now.year &&
+        lastSignInDate!.month == now.month &&
+        lastSignInDate!.day == now.day;
   }
 
   /// Which Weekly Sign-in day today will claim (1-7), using the same
@@ -1592,7 +2152,13 @@ class AppState extends ChangeNotifier {
     if (lastSignInDate == null) return 1;
     final now = DateTime.now();
     final gap = DateTime(now.year, now.month, now.day)
-        .difference(DateTime(lastSignInDate!.year, lastSignInDate!.month, lastSignInDate!.day))
+        .difference(
+          DateTime(
+            lastSignInDate!.year,
+            lastSignInDate!.month,
+            lastSignInDate!.day,
+          ),
+        )
         .inDays;
     if (gap != 1) return 1;
     return signInStreak >= 7 ? 1 : signInStreak + 1;
@@ -1619,34 +2185,64 @@ class AppState extends ChangeNotifier {
     final err = spendCoins(HobyData.blindBoxPrice, 'Blind box opened');
     if (err != null) return err;
     final roll = math.Random().nextInt(100);
-    final String rarity = roll < 55 ? 'Common' : roll < 85 ? 'Rare' : roll < 97 ? 'Epic' : 'Legendary';
-    final pool = HobyData.blindBoxItems.where((i) => i.rarity == rarity).toList();
+    final String rarity = roll < 55
+        ? 'Common'
+        : roll < 85
+        ? 'Rare'
+        : roll < 97
+        ? 'Epic'
+        : 'Legendary';
+    final pool = HobyData.blindBoxItems
+        .where((i) => i.rarity == rarity)
+        .toList();
     final item = pool[math.Random().nextInt(pool.length)];
     lastBlindBoxItem = item;
-    if (!blindBoxCollection.any((i) => i.id == item.id)) blindBoxCollection.add(item);
+    if (!blindBoxCollection.any((i) => i.id == item.id)) {
+      blindBoxCollection.add(item);
+    }
     _persistHobyPhase1();
     notifyListeners();
     return null;
   }
 
-  bool get blindBoxCollectionComplete => blindBoxCollection.length >= HobyData.blindBoxItems.length;
+  bool get blindBoxCollectionComplete =>
+      blindBoxCollection.length >= HobyData.blindBoxItems.length;
 
   // ---- Red packets ----
   final List<RedPacket> redPackets = [];
 
-  String? sendRedPacket({required int amount, required int receivers, String message = ''}) {
+  String? sendRedPacket({
+    required int amount,
+    required int receivers,
+    String message = '',
+  }) {
     final me = currentUser;
     if (me == null) return 'Not signed in.';
     if (amount <= 0 || receivers <= 0) return 'Enter an amount and receivers.';
-    final err = spendCoins(amount, 'Red packet sent ($amount coins for $receivers people)');
+    final err = spendCoins(
+      amount,
+      'Red packet sent ($amount coins for $receivers people)',
+    );
     if (err != null) return err;
-    redPackets.insert(0, RedPacket(
-      id: 'RP${DateTime.now().millisecondsSinceEpoch}',
-      sender: me, amount: amount, totalReceivers: receivers,
-      message: message, time: DateTime.now(),
-    ));
+    redPackets.insert(
+      0,
+      RedPacket(
+        id: 'RP${DateTime.now().millisecondsSinceEpoch}',
+        sender: me,
+        amount: amount,
+        totalReceivers: receivers,
+        message: message,
+        time: DateTime.now(),
+      ),
+    );
     if (activeRoom != null) {
-      roomChat.add(RoomChatMessage(me, 'sent a Red Packet of $amount coins for $receivers people!', isSystem: true));
+      roomChat.add(
+        RoomChatMessage(
+          me,
+          'sent a Red Packet of $amount coins for $receivers people!',
+          isSystem: true,
+        ),
+      );
     }
     notifyListeners();
     return null;
@@ -1671,7 +2267,10 @@ class AppState extends ChangeNotifier {
   }
 
   /// Create a room (Hoby-style create-room entry) and enter it.
-  Future<void> createRoom({required String name, String category = 'Chat'}) async {
+  Future<void> createRoom({
+    required String name,
+    String category = 'Chat',
+  }) async {
     final me = currentUser;
     if (me == null) return;
     // v1.9.0 — one own room: creating again renames/re-categorises it
@@ -1681,8 +2280,12 @@ class AppState extends ChangeNotifier {
     if (room == null) {
       room = Room(
         id: '2001${100 + allRooms.length}',
-        name: name, owner: me, category: category,
-        countryName: me.countryName, online: 1, seatCount: 20,
+        name: name,
+        owner: me,
+        category: category,
+        countryName: me.countryName,
+        online: 1,
+        seatCount: 20,
       );
       allRooms.insert(0, room);
       myRoomId = room.id;
@@ -1700,20 +2303,38 @@ class AppState extends ChangeNotifier {
   Future<void> _persistHobyPhase1([SharedPreferences? p]) async {
     final prefs = p ?? await SharedPreferences.getInstance();
     await prefs.setInt('hoby_nobility_level', nobilityLevel);
-    await prefs.setString('hoby_nobility_expiry', nobilityExpiresAt?.toIso8601String() ?? '');
+    await prefs.setString(
+      'hoby_nobility_expiry',
+      nobilityExpiresAt?.toIso8601String() ?? '',
+    );
     await prefs.setStringList('hoby_nobility_backpack', nobilityBackpack);
-    await prefs.setStringList('followed_rooms',followedRooms.toList());
+    await prefs.setStringList('followed_rooms', followedRooms.toList());
     await prefs.setString('hoby_family_id', myFamily?.id ?? '');
     await prefs.setInt('hoby_signin_streak', signInStreak);
-    await prefs.setString('hoby_signin_last', lastSignInDate?.toIso8601String() ?? '');
-    await prefs.setStringList('hoby_tasks_done', dailyTasks.where((t) => t.done).map((t) => t.id).toList());
-    await prefs.setStringList('hoby_blindbox', blindBoxCollection.map((i) => i.id).toList());
+    await prefs.setString(
+      'hoby_signin_last',
+      lastSignInDate?.toIso8601String() ?? '',
+    );
+    await prefs.setStringList(
+      'hoby_tasks_done',
+      dailyTasks.where((t) => t.done).map((t) => t.id).toList(),
+    );
+    await prefs.setStringList(
+      'hoby_blindbox',
+      blindBoxCollection.map((i) => i.id).toList(),
+    );
     // v1.8.0 — follow state, owned mall items, badges, custom families.
     await prefs.setStringList('followed_users', followedUserIds.toList());
     await prefs.setStringList('owned_mall_items', ownedMallItems);
     await prefs.setStringList('achieved_badges', achievedBadges.toList());
     await prefs.setString('equipped_badge', equippedBadge ?? '');
-    await prefs.setStringList('custom_families', demoFamilies.where((f) => f.id.startsWith('custom-')).map((f) => '${f.id}|${f.name}').toList());
+    await prefs.setStringList(
+      'custom_families',
+      demoFamilies
+          .where((f) => f.id.startsWith('custom-'))
+          .map((f) => '${f.id}|${f.name}')
+          .toList(),
+    );
   }
 
   Future<void> _restoreHobyPhase1(SharedPreferences prefs) async {
@@ -1723,8 +2344,10 @@ class AppState extends ChangeNotifier {
     nobilityBackpack
       ..clear()
       ..addAll(prefs.getStringList('hoby_nobility_backpack') ?? <String>[]);
-    followedRooms..clear()..addAll(prefs.getStringList('followed_rooms')??[]);
-    myFamily=null;
+    followedRooms
+      ..clear()
+      ..addAll(prefs.getStringList('followed_rooms') ?? []);
+    myFamily = null;
     demoFamilies = [];
     // The saved list already has the desired tie order. An owner who
     // leaves a group is no longer a member when the app restarts.
@@ -1780,11 +2403,14 @@ class AppState extends ChangeNotifier {
 
   void sendDirectMessage(AppUser peer, String text) {
     threads.putIfAbsent(peer.id, () => []).add(DirectMessage(true, text));
-    final c = conversations.firstWhere((x) => x.peer.id == peer.id, orElse: () {
-      final nc = Conversation(peer, text, DateTime.now(), 0);
-      conversations.insert(0, nc);
-      return nc;
-    });
+    final c = conversations.firstWhere(
+      (x) => x.peer.id == peer.id,
+      orElse: () {
+        final nc = Conversation(peer, text, DateTime.now(), 0);
+        conversations.insert(0, nc);
+        return nc;
+      },
+    );
     c.lastMessage = text;
     c.lastTime = DateTime.now();
     notifyListeners();

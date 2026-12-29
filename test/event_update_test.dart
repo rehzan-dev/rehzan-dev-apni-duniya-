@@ -60,10 +60,12 @@ void main() {
       ...state.redPackets,
       ...state.ledger,
       ...state.sellerTransfers,
-      ...state.users,
-      ...state.allRooms,
       ...state.moments,
     ], isEmpty);
+    // v2.8.0: sample catalog (people/rooms) is loaded so Popular > Hot
+    // lists rooms; it carries no credits or records for the account.
+    expect(state.users, isNotEmpty);
+    expect(state.allRooms, isNotEmpty);
     await state.signIn(name: 'Test');
     expect(state.coins, 0);
     expect(state.ledger, isEmpty);

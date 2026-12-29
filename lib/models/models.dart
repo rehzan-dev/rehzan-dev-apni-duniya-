@@ -3,6 +3,7 @@
 // defined in the App Structure document, so the local data layer can be
 // swapped for the live API without changing the screens.
 import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 class AppUser {
@@ -101,7 +102,8 @@ class Room {
     this.online = 0,
     this.seatCount = 20,
     this.isPrivate = false,
-    this.announcement = 'Welcome to Apni Duniya. Please obey the platform rules.',
+    this.announcement =
+        'Welcome to Apni Duniya. Please obey the platform rules.',
     this.level = 14,
     this.totalCoins = 0,
   });
@@ -112,9 +114,17 @@ class Gift {
   final String name;
   final int coinPrice;
   final bool hasFullAnimation;
-  final String? imageAsset; // assets/generated/<file>.webp, null = GlossyIcon fallback
+  final String?
+  imageAsset; // assets/generated/<file>.webp, null = GlossyIcon fallback
   final bool isPremium; // shows a gold 'Star' badge in the gift panel
-  const Gift(this.id, this.name, this.coinPrice, this.hasFullAnimation, {this.imageAsset, this.isPremium = false});
+  const Gift(
+    this.id,
+    this.name,
+    this.coinPrice,
+    this.hasFullAnimation, {
+    this.imageAsset,
+    this.isPremium = false,
+  });
 }
 
 /// One Room Rewards tier: a weekly coin-spend target and its reward.
@@ -133,11 +143,18 @@ class RoomRewardTier {
   final int targetCoins;
   final double? confirmedRewardPercent; // null = pending confirmation
   final LinearGradient chestGradient;
-  const RoomRewardTier({required this.level, required this.targetCoins, required this.confirmedRewardPercent, required this.chestGradient});
+  const RoomRewardTier({
+    required this.level,
+    required this.targetCoins,
+    required this.confirmedRewardPercent,
+    required this.chestGradient,
+  });
 
   /// Reward coins for this tier at the confirmed percentage, or null
   /// when the percentage is still pending confirmation.
-  int? get confirmedRewardCoins => confirmedRewardPercent == null ? null : (targetCoins * confirmedRewardPercent! / 100).round();
+  int? get confirmedRewardCoins => confirmedRewardPercent == null
+      ? null
+      : (targetCoins * confirmedRewardPercent! / 100).round();
 }
 
 /// One treasure-chest box on the Room Rewards screen (Hoby chest).
@@ -147,7 +164,11 @@ class TreasureChestBox {
   final int level;
   final int? targetCoins; // null = target to be confirmed
   final int? prizeCoins; // coin prize only; Hoby VIP-day items not implemented
-  const TreasureChestBox({required this.level, required this.targetCoins, required this.prizeCoins});
+  const TreasureChestBox({
+    required this.level,
+    required this.targetCoins,
+    required this.prizeCoins,
+  });
 }
 
 /// One reward won by opening a treasure chest, held in My Pocket
@@ -156,9 +177,14 @@ class PocketReward {
   final String label;
   final int coins;
   final DateTime time;
-  const PocketReward({required this.label, required this.coins, required this.time});
+  const PocketReward({
+    required this.label,
+    required this.coins,
+    required this.time,
+  });
 
-  String encode() => '${label.replaceAll('|', ' ')}|$coins|${time.toIso8601String()}';
+  String encode() =>
+      '${label.replaceAll('|', ' ')}|$coins|${time.toIso8601String()}';
   static PocketReward? decode(String s) {
     final p = s.split('|');
     if (p.length != 3) return null;
@@ -178,9 +204,17 @@ class RoomRewardClaim {
   final double percent;
   final int coins;
   final DateTime time;
-  const RoomRewardClaim({required this.roomId, required this.roomName, required this.level, required this.percent, required this.coins, required this.time});
+  const RoomRewardClaim({
+    required this.roomId,
+    required this.roomName,
+    required this.level,
+    required this.percent,
+    required this.coins,
+    required this.time,
+  });
 
-  String encode() => '$roomId|${roomName.replaceAll('|', ' ')}|$level|$percent|$coins|${time.toIso8601String()}';
+  String encode() =>
+      '$roomId|${roomName.replaceAll('|', ' ')}|$level|$percent|$coins|${time.toIso8601String()}';
 
   static RoomRewardClaim? decode(String s) {
     final p = s.split('|');
@@ -189,8 +223,17 @@ class RoomRewardClaim {
     final percent = double.tryParse(p[3]);
     final coins = int.tryParse(p[4]);
     final time = DateTime.tryParse(p[5]);
-    if (level == null || percent == null || coins == null || time == null) return null;
-    return RoomRewardClaim(roomId: p[0], roomName: p[1], level: level, percent: percent, coins: coins, time: time);
+    if (level == null || percent == null || coins == null || time == null) {
+      return null;
+    }
+    return RoomRewardClaim(
+      roomId: p[0],
+      roomName: p[1],
+      level: level,
+      percent: percent,
+      coins: coins,
+      time: time,
+    );
   }
 }
 
@@ -231,33 +274,36 @@ class LedgerEntry {
   });
 
   /// Signed amount in [currency] (the non-zero delta of this entry).
-  int get amount =>
-      coinsDelta != 0 ? coinsDelta : (diamondsDelta != 0 ? diamondsDelta : rubiesDelta);
+  int get amount => coinsDelta != 0
+      ? coinsDelta
+      : (diamondsDelta != 0 ? diamondsDelta : rubiesDelta);
 
   /// 'coins' | 'diamonds' | 'rubies' — currency of [amount].
   String get currency =>
       coinsDelta != 0 ? 'coins' : (diamondsDelta != 0 ? 'diamonds' : 'rubies');
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'type': type.name,
-        'coinsDelta': coinsDelta,
-        'diamondsDelta': diamondsDelta,
-        'rubiesDelta': rubiesDelta,
-        'note': note,
-        'time': time.toIso8601String(),
-      };
+    'id': id,
+    'type': type.name,
+    'coinsDelta': coinsDelta,
+    'diamondsDelta': diamondsDelta,
+    'rubiesDelta': rubiesDelta,
+    'note': note,
+    'time': time.toIso8601String(),
+  };
 
   factory LedgerEntry.fromJson(Map<String, dynamic> j) => LedgerEntry(
-        id: j['id'] as String? ?? '',
-        type: LedgerType.values.firstWhere((t) => t.name == j['type'],
-            orElse: () => LedgerType.adjustment),
-        coinsDelta: (j['coinsDelta'] as num?)?.toInt() ?? 0,
-        diamondsDelta: (j['diamondsDelta'] as num?)?.toInt() ?? 0,
-        rubiesDelta: (j['rubiesDelta'] as num?)?.toInt() ?? 0,
-        note: j['note'] as String? ?? '',
-        time: DateTime.tryParse(j['time'] as String? ?? '') ?? DateTime.now(),
-      );
+    id: j['id'] as String? ?? '',
+    type: LedgerType.values.firstWhere(
+      (t) => t.name == j['type'],
+      orElse: () => LedgerType.adjustment,
+    ),
+    coinsDelta: (j['coinsDelta'] as num?)?.toInt() ?? 0,
+    diamondsDelta: (j['diamondsDelta'] as num?)?.toInt() ?? 0,
+    rubiesDelta: (j['rubiesDelta'] as num?)?.toInt() ?? 0,
+    note: j['note'] as String? ?? '',
+    time: DateTime.tryParse(j['time'] as String? ?? '') ?? DateTime.now(),
+  );
 }
 
 class RoomChatMessage {
@@ -268,7 +314,24 @@ class RoomChatMessage {
   final bool isGift;
   final String? giftAsset;
   final bool isWelcome;
-  RoomChatMessage(this.sender, this.text, {this.isSystem=false,this.isGift=false,this.giftAsset,this.isWelcome=false}): time=DateTime.now();
+
+  /// v2.8.0 — picture sent from the gallery in room chat (local bytes).
+  final Uint8List? imageBytes;
+
+  /// v2.8.0 — named room emoji (label + generated face artwork).
+  final String? emojiLabel;
+  final String? emojiAsset;
+  RoomChatMessage(
+    this.sender,
+    this.text, {
+    this.isSystem = false,
+    this.isGift = false,
+    this.giftAsset,
+    this.isWelcome = false,
+    this.imageBytes,
+    this.emojiLabel,
+    this.emojiAsset,
+  }) : time = DateTime.now();
 }
 
 /// Nobility / Aristocracy VIP level (Hoby-style, 5 levels). Prices are
@@ -278,7 +341,12 @@ class NobilityLevel {
   final String name;
   final int priceCoins;
   final List<String> perks;
-  const NobilityLevel({required this.level, required this.name, required this.priceCoins, required this.perks});
+  const NobilityLevel({
+    required this.level,
+    required this.name,
+    required this.priceCoins,
+    required this.perks,
+  });
 }
 
 /// A Family (guild). Join rules, monthly contribution and ranks follow
@@ -309,7 +377,13 @@ class DailyTask {
   final String description;
   final int rewardCoins;
   bool done;
-  DailyTask({required this.id, required this.title, required this.description, required this.rewardCoins, this.done = false});
+  DailyTask({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.rewardCoins,
+    this.done = false,
+  });
 }
 
 /// One sent/received gift, for the Gift Records list.
@@ -320,7 +394,14 @@ class GiftRecord {
   final int coins;
   final DateTime time;
   final bool sent; // true = I sent it, false = I received it
-  GiftRecord({required this.id, required this.giftName, required this.otherParty, required this.coins, required this.time, required this.sent});
+  GiftRecord({
+    required this.id,
+    required this.giftName,
+    required this.otherParty,
+    required this.coins,
+    required this.time,
+    required this.sent,
+  });
 }
 
 /// One blind-box (gacha) collectible item.
@@ -329,7 +410,12 @@ class BlindBoxItem {
   final String name;
   final String rarity; // Common / Rare / Epic / Legendary
   final IconData icon;
-  const BlindBoxItem({required this.id, required this.name, required this.rarity, required this.icon});
+  const BlindBoxItem({
+    required this.id,
+    required this.name,
+    required this.rarity,
+    required this.icon,
+  });
 }
 
 /// A red packet (cash-gift envelope) sent in a room or chat.
@@ -416,37 +502,38 @@ class MomentPost {
     required this.time,
     List<String>? photosBase64,
     this.visibility = 'Public',
-  })  : comments = comments ?? [],
-        photosBase64 = photosBase64 ?? <String>[];
+  }) : comments = comments ?? [],
+       photosBase64 = photosBase64 ?? <String>[];
 
   String get authorName => author.name;
   String get authorId => author.id;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'authorName': authorName,
-        'authorId': authorId,
-        'text': text,
-        'photosBase64': photosBase64,
-        'visibility': visibility,
-        'time': time.toIso8601String(),
-        'likes': likes,
-      };
+    'id': id,
+    'authorName': authorName,
+    'authorId': authorId,
+    'text': text,
+    'photosBase64': photosBase64,
+    'visibility': visibility,
+    'time': time.toIso8601String(),
+    'likes': likes,
+  };
 
   factory MomentPost.fromJson(Map<String, dynamic> j) => MomentPost(
-        id: j['id'] as String? ?? '',
-        author: AppUser(
-          id: j['authorId'] as String? ?? '',
-          name: j['authorName'] as String? ?? '',
-          avatarSeed: j['authorName'] as String? ?? '',
-        ),
-        text: j['text'] as String? ?? '',
-        photosBase64:
-            ((j['photosBase64'] as List?) ?? const []).map((e) => '$e').toList(),
-        visibility: j['visibility'] as String? ?? 'Public',
-        time: DateTime.tryParse(j['time'] as String? ?? '') ?? DateTime.now(),
-        likes: (j['likes'] as num?)?.toInt() ?? 0,
-      );
+    id: j['id'] as String? ?? '',
+    author: AppUser(
+      id: j['authorId'] as String? ?? '',
+      name: j['authorName'] as String? ?? '',
+      avatarSeed: j['authorName'] as String? ?? '',
+    ),
+    text: j['text'] as String? ?? '',
+    photosBase64: ((j['photosBase64'] as List?) ?? const [])
+        .map((e) => '$e')
+        .toList(),
+    visibility: j['visibility'] as String? ?? 'Public',
+    time: DateTime.tryParse(j['time'] as String? ?? '') ?? DateTime.now(),
+    likes: (j['likes'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class AppNotification {
@@ -455,7 +542,13 @@ class AppNotification {
   final String body;
   final DateTime time;
   bool read;
-  AppNotification(this.id, this.title, this.body, this.time, {this.read = false});
+  AppNotification(
+    this.id,
+    this.title,
+    this.body,
+    this.time, {
+    this.read = false,
+  });
 }
 
 class HostRecord {
@@ -464,8 +557,15 @@ class HostRecord {
   int giftsReceived;
   int targetGoal; // gifts target for the period
   int salaryCoins;
-  HostRecord(this.host, {this.hoursLive = 0, this.giftsReceived = 0, this.targetGoal = 0, this.salaryCoins = 0});
-  double get targetProgress => targetGoal == 0 ? 0 : (giftsReceived / targetGoal).clamp(0, 1).toDouble();
+  HostRecord(
+    this.host, {
+    this.hoursLive = 0,
+    this.giftsReceived = 0,
+    this.targetGoal = 0,
+    this.salaryCoins = 0,
+  });
+  double get targetProgress =>
+      targetGoal == 0 ? 0 : (giftsReceived / targetGoal).clamp(0, 1).toDouble();
 }
 
 class Agency {
@@ -474,8 +574,13 @@ class Agency {
   AppUser owner;
   List<HostRecord> hosts;
   int monthlyTarget;
-  Agency({required this.id, required this.name, required this.owner, List<HostRecord>? hosts, this.monthlyTarget = 0})
-      : hosts = hosts ?? [];
+  Agency({
+    required this.id,
+    required this.name,
+    required this.owner,
+    List<HostRecord>? hosts,
+    this.monthlyTarget = 0,
+  }) : hosts = hosts ?? [];
   int get totalGifts => hosts.fold(0, (s, h) => s + h.giftsReceived);
   double get totalHours => hosts.fold(0.0, (s, h) => s + h.hoursLive);
   int get totalSalary => hosts.fold(0, (s, h) => s + h.salaryCoins);
@@ -525,23 +630,25 @@ class InboxMessage {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'thread': thread.name,
-        'title': title,
-        'body': body,
-        'time': time.toIso8601String(),
-        'read': read,
-      };
+    'id': id,
+    'thread': thread.name,
+    'title': title,
+    'body': body,
+    'time': time.toIso8601String(),
+    'read': read,
+  };
 
   factory InboxMessage.fromJson(Map<String, dynamic> j) => InboxMessage(
-        id: j['id'] as String? ?? '',
-        thread: InboxThread.values.firstWhere((t) => t.name == j['thread'],
-            orElse: () => InboxThread.system),
-        title: j['title'] as String? ?? '',
-        body: j['body'] as String? ?? '',
-        time: DateTime.tryParse(j['time'] as String? ?? '') ?? DateTime.now(),
-        read: j['read'] as bool? ?? false,
-      );
+    id: j['id'] as String? ?? '',
+    thread: InboxThread.values.firstWhere(
+      (t) => t.name == j['thread'],
+      orElse: () => InboxThread.system,
+    ),
+    title: j['title'] as String? ?? '',
+    body: j['body'] as String? ?? '',
+    time: DateTime.tryParse(j['time'] as String? ?? '') ?? DateTime.now(),
+    read: j['read'] as bool? ?? false,
+  );
 }
 
 /// One day of the Agency Living Record (client point 28): real
@@ -559,18 +666,18 @@ class ActivityEntry {
   });
 
   Map<String, dynamic> toJson() => {
-        'dateKey': dateKey,
-        'liveMinutes': liveMinutes,
-        'sendingCoins': sendingCoins,
-        'receivingCoins': receivingCoins,
-      };
+    'dateKey': dateKey,
+    'liveMinutes': liveMinutes,
+    'sendingCoins': sendingCoins,
+    'receivingCoins': receivingCoins,
+  };
 
   factory ActivityEntry.fromJson(Map<String, dynamic> j) => ActivityEntry(
-        dateKey: j['dateKey'] as String? ?? '',
-        liveMinutes: (j['liveMinutes'] as num?)?.toInt() ?? 0,
-        sendingCoins: (j['sendingCoins'] as num?)?.toInt() ?? 0,
-        receivingCoins: (j['receivingCoins'] as num?)?.toInt() ?? 0,
-      );
+    dateKey: j['dateKey'] as String? ?? '',
+    liveMinutes: (j['liveMinutes'] as num?)?.toInt() ?? 0,
+    sendingCoins: (j['sendingCoins'] as num?)?.toInt() ?? 0,
+    receivingCoins: (j['receivingCoins'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// One owned My Pocket item with a real expiry (mall purchase, event
@@ -590,28 +697,27 @@ class OwnedItem {
   });
 
   bool get isExpired => !expiresAt.isAfter(DateTime.now());
-  int get daysLeft =>
-      expiresAt.difference(DateTime.now()).inHours <= 0
-          ? 0
-          : (expiresAt.difference(DateTime.now()).inHours / 24).ceil();
+  int get daysLeft => expiresAt.difference(DateTime.now()).inHours <= 0
+      ? 0
+      : (expiresAt.difference(DateTime.now()).inHours / 24).ceil();
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'category': category,
-        'asset': asset,
-        'grantedAt': grantedAt.toIso8601String(),
-        'expiresAt': expiresAt.toIso8601String(),
-      };
+    'name': name,
+    'category': category,
+    'asset': asset,
+    'grantedAt': grantedAt.toIso8601String(),
+    'expiresAt': expiresAt.toIso8601String(),
+  };
 
   factory OwnedItem.fromJson(Map<String, dynamic> j) => OwnedItem(
-        name: j['name'] as String? ?? '',
-        category: j['category'] as String? ?? '',
-        asset: j['asset'] as String?,
-        grantedAt:
-            DateTime.tryParse(j['grantedAt'] as String? ?? '') ?? DateTime.now(),
-        expiresAt:
-            DateTime.tryParse(j['expiresAt'] as String? ?? '') ?? DateTime.now(),
-      );
+    name: j['name'] as String? ?? '',
+    category: j['category'] as String? ?? '',
+    asset: j['asset'] as String?,
+    grantedAt:
+        DateTime.tryParse(j['grantedAt'] as String? ?? '') ?? DateTime.now(),
+    expiresAt:
+        DateTime.tryParse(j['expiresAt'] as String? ?? '') ?? DateTime.now(),
+  );
 }
 
 /// Payment methods shown on recharge (client points 19/23). NONE is
@@ -632,13 +738,13 @@ enum PaymentMethod {
 
 extension PaymentMethodLabel on PaymentMethod {
   String get label => switch (this) {
-        PaymentMethod.googlePlay => 'Google Play',
-        PaymentMethod.jazzCash => 'JazzCash',
-        PaymentMethod.easypaisa => 'easypaisa',
-        PaymentMethod.raast => 'Raast',
-        PaymentMethod.creditCard => 'Credit Card',
-        PaymentMethod.visaDebit => 'VISA Debit',
-        PaymentMethod.mastercard => 'Mastercard',
-        PaymentMethod.paypal => 'PayPal',
-      };
+    PaymentMethod.googlePlay => 'Google Play',
+    PaymentMethod.jazzCash => 'JazzCash',
+    PaymentMethod.easypaisa => 'easypaisa',
+    PaymentMethod.raast => 'Raast',
+    PaymentMethod.creditCard => 'Credit Card',
+    PaymentMethod.visaDebit => 'VISA Debit',
+    PaymentMethod.mastercard => 'Mastercard',
+    PaymentMethod.paypal => 'PayPal',
+  };
 }

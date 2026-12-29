@@ -15,7 +15,6 @@ import 'screens/messages_screen.dart';
 import 'screens/me_screen.dart';
 import 'screens/voice_room_screen.dart';
 
-
 void main() {
   runApp(
     ChangeNotifierProvider(
@@ -25,12 +24,15 @@ void main() {
   );
 }
 
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
 class ApniDuniyaApp extends StatelessWidget {
   const ApniDuniyaApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
       title: 'Apni Duniya',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
@@ -46,7 +48,9 @@ class ApniDuniyaApp extends StatelessWidget {
         },
       ),
       // WelcomeGate mounts the sign-in navigator only after the full poster.
-      builder: (_, child) => WelcomeGate(navigator: child!),
+      builder: (context, child) => WelcomeGate(
+        navigator: Stack(children: [child!, const MinimisedRoomPill()]),
+      ),
       home: const SignInScreen(),
     );
   }
@@ -63,6 +67,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tab = 0;
+
   /// v2.0.0 — one golden bottom-nav item: big 3D icon + bold label;
   /// selected gets a soft golden glow pill behind the icon (reference
   /// Moment/Message selected look). Icon never changes shape.
@@ -142,50 +147,6 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (state.activeRoom != null && state.roomMinimised)
-            Material(
-              color: Colors.white,
-              child: ListTile(
-                dense: true,
-                leading: const Icon(Icons.mic, color: AppColors.goldDark),
-                title: Text(
-                  state.activeRoom!.name,
-                  style: const TextStyle(
-                    color: AppColors.textDark,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: const Text(
-                  'Room is live in background',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 11),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(
-                        Icons.open_in_full,
-                        color: AppColors.deepPurple,
-                      ),
-                      onPressed: () {
-                        state.roomMinimised = false;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const VoiceRoomScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.call_end, color: Colors.redAccent),
-                      onPressed: () => state.leaveRoom(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           // v2.0.0 (client) — ALL bottom icons big golden 3D like the
           // Room icon / LEFT references: house, camera, envelope with
           // red badge, person. Same style and size on every tab.
@@ -233,6 +194,88 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Floating minimised-room pill (client 2026-12-30, Hoby picture):
+/// after Keep, the room stays live and this pill (room avatar +
+/// power) floats over other screens. Tap pill returns to the room;
+/// tap power actually leaves.
+class MinimisedRoomPill extends StatelessWidget {
+  const MinimisedRoomPill({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final room = state.activeRoom;
+    if (room == null || !state.roomMinimised) {
+      return const SizedBox.shrink();
+    }
+    return Positioned(
+      right: 14,
+      bottom: 96,
+      child: Material(
+        color: Colors.transparent,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xff3a2a12), Color(0xff14100a)],
+            ),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: AppColors.goldBorder, width: 1.6),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.fromLTRB(5, 5, 5, 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  state.roomMinimised = false;
+                  appNavigatorKey.currentState?.push(
+                    MaterialPageRoute(builder: (_) => const VoiceRoomScreen()),
+                  );
+                },
+                child: room.photoBytes != null
+                    ? CircleAvatar(
+                        radius: 22,
+                        backgroundImage: MemoryImage(room.photoBytes!),
+                      )
+                    : UserAvatar(user: room.owner, size: 44),
+              ),
+              const SizedBox(width: 4),
+              Tooltip(
+                message: 'Leave room',
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => state.leaveRoom(),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      gradient: AppColors.goldPillGradient,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.power_settings_new,
+                      size: 21,
+                      color: Color(0xFFB71C1C),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

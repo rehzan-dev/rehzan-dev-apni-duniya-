@@ -139,7 +139,6 @@ void main() {
       'global_star',
       'weekly_cp',
       'recharge_activity',
-      'weekly_cp',
       'recharge_activity',
       'pk_battle',
       'premium_id',
@@ -153,10 +152,9 @@ void main() {
       'world_festivals',
       'room_party',
       'room_star',
-      'room_activities',
     ];
-    expect(slides.length, 30);
-    expect(slides.map((b) => b.asset).toSet(), hasLength(30));
+    expect(slides.length, 27);
+    expect(slides.map((b) => b.asset).toSet(), hasLength(27));
     expect(slides.first.kind, 'weekly');
     expect(slides[1].kind, 'logo');
     expect(slides[2].kind, 'coins');
@@ -166,8 +164,8 @@ void main() {
     final controller = t.widget<PageView>(slider).controller!;
     final start = controller.page!;
     void checkIndex(int i) {
-      expect(find.text('${i + 1} / 30'), findsOneWidget);
-      expect(controller.page!.round() % 30, i);
+      expect(find.text('${i + 1} / 27'), findsOneWidget);
+      expect(controller.page!.round() % 27, i);
       expect(t.takeException(), isNull);
     }
 
@@ -180,12 +178,12 @@ void main() {
     checkIndex(0);
     await capture('00_ThisWeekPending');
     expect(find.text('Pending'), findsNWidgets(3));
-    for (int i = 1; i <= 30; i++) {
+    for (int i = 1; i <= 27; i++) {
       await advance();
-      checkIndex(i % 30);
+      checkIndex(i % 27);
       expect(controller.page, closeTo(start + i, .01));
       if (i == 1) await capture('01_Logo');
-      if (i < 5 || i > 26) continue;
+      if (i < 5 || i > 24) continue;
       final b = slides[i];
       expect(b.isClientSlide, isTrue);
       final id = targets[i - 5];
@@ -220,7 +218,7 @@ void main() {
       await t.drag(slider, Offset(delta, 0));
       await t.pump();
       await t.pump(const Duration(milliseconds: 800));
-      checkIndex(delta > 0 ? 29 : 0);
+      checkIndex(delta > 0 ? 26 : 0);
     }
     await advance();
     checkIndex(1);

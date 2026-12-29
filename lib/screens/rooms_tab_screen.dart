@@ -1,4 +1,5 @@
 import '../widgets/weekly_rooms.dart';
+import '../widgets/games_sheet.dart';
 import '../data/flag_names.dart';
 
 import 'dart:async';
@@ -466,6 +467,16 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
                                         builder: (_) => const RankingsScreen(),
                                       ),
                                     ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _featureTile(
+                                    context,
+                                    'assets/generated/icon_gamepad.webp',
+                                    Icons.sports_esports,
+                                    'Games',
+                                    () => showGamesSheet(context),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -1202,12 +1213,12 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
     // plus a scale-down FittedBox + no-wrap text guarantee one line
     // on narrow phones for both tiles.
     return GoldCard(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
       onTap: onTap,
       child: Row(
         children: [
-          AssetIcon(asset: asset, size: 38, fallback: icon),
-          const SizedBox(width: 8),
+          AssetIcon(asset: asset, size: 30, fallback: icon),
+          const SizedBox(width: 4),
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -1225,7 +1236,7 @@ class _RoomsTabScreenState extends State<RoomsTabScreen> {
               ),
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 24),
+          const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 18),
         ],
       ),
     );

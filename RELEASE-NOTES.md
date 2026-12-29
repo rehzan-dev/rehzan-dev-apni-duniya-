@@ -1,3 +1,40 @@
+# 2.8.0+26 • December 30
+
+Client changes batch 2026-12-30 (voice notes + screenshots, see
+client-changes-2026-12-30/ANALYSIS.md):
+
+- Popular slider: 3 duplicate pictures deleted (second Weekly CP, second
+  Room Activities, second Lucky Star) — 27 slides. Asia Official #4 and
+  PK Manager #5 kept. Popular > Hot now lists the sample rooms again
+  (seed catalog was never loaded; "No rooms available" fixed). Games icon
+  on the front screen opens the games sheet (game names pending client).
+- Room chat: keyboard no longer squashes/hides the 20 mics — top room
+  stays fixed, only the chat area compacts; send closes the keyboard,
+  newest message at the bottom. Gallery icon replaces the @ sign and
+  sends a picture message (video sending pending, labelled).
+- Room header: tap DP to change it from the gallery, tap room name to
+  edit it (ID unchanged), both saved. Golden heart white background
+  removed. Separate Settings button removed — 3-dot menu only.
+- Share opens Invite/Share sheet like Hoby: friend search, "You can only
+  invite people who followed you", DP/name/ID list with share buttons,
+  in-app invite (local, labelled) and WhatsApp copy-link.
+- Power button opens big gold Keep / Exit. Keep minimises to a floating
+  room pill (avatar + power) over other screens; tap pill returns to the
+  room, power on the pill leaves. Exit leaves the room.
+- Emoji panel: small, 2 lines, only the first Hoby category — 34 named
+  emojis in exact order with generated faces; tap sends emoji + animation.
+- Bottom room icons: mic slash removed (open mic; mute badge only when
+  actually muted), white patches cleaned, all icons the same size.
+  Game/Box/Lucky floating cards bigger and spread like Hoby.
+- Gift panel: bottom bar like the picture (coins + count + plus opening
+  Exchange/Diamond/Recharge, quantity selector, gold Send that sends and
+  minimises). Quantities 1/5/10/50/100/200/300/500 (200 vs 300 pending
+  client confirmation — both included). Receiver select shows only mic
+  number + DP, yellow circle when selected, All + multi-select, no name
+  and no "sending" label.
+- Safeguards unchanged: test login on, balance zero, no real deduction
+  or credit, Lucky TEST preview and pending labels kept.
+
 # 2.7.0+25 • December 29
 
 - Lucky gift working per client videos 2026-12-29: exact 24-gift catalog (3 pages, video names/prices), combo cannon with flying gifts and stacking combo counter, multiplier splash, golden "won a NX times bonus" banner, purple Congrats win-back cards (back = price x multiplier), jackpot pool ticker ("TOP to get 1000 times", sample figure) and fair-randomized disclaimer.

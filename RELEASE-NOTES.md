@@ -1,3 +1,7 @@
+# 2.6.1+24 • December 29
+
+- Popular slider order per client voice note 2026-12-29: This Week Top Rooms, Apni Duniya logo, MEHWISH Coin Seller, Asia Official, Mr. Ali PK Manager, then the 22 event banners, Join Our Team, Lucky Star and Treasure Chest Week (30 slides, no duplicates).
+
 # 2.6.0+22 • December 28 review
 
 - Revised room layout, participant strip and editable chat welcome. Mic shortcuts and composer open on demand. The two Copy Table actions are removed.

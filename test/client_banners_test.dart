@@ -160,6 +160,8 @@ void main() {
     expect(slides.first.kind, 'weekly');
     expect(slides[1].kind, 'logo');
     expect(slides[2].kind, 'coins');
+    expect(slides[3].kind, 'asia');
+    expect(slides[4].kind, 'pk');
     expect(slides.any((b) => b.asset.contains('banner_toppers')), false);
     final controller = t.widget<PageView>(slider).controller!;
     final start = controller.page!;
@@ -183,10 +185,10 @@ void main() {
       checkIndex(i % 30);
       expect(controller.page, closeTo(start + i, .01));
       if (i == 1) await capture('01_Logo');
-      if (i < 3 || i > 24) continue;
+      if (i < 5 || i > 26) continue;
       final b = slides[i];
       expect(b.isClientSlide, isTrue);
-      final id = targets[i - 3];
+      final id = targets[i - 5];
       expect(b.payload, id);
       final card = find.byKey(ValueKey(b.asset));
       expect(card.hitTestable(), findsOneWidget);

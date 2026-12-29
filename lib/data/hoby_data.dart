@@ -127,6 +127,9 @@ class HobyData {
     PopularBanner('assets/generated/weekly_rooms.webp','This Week Top Rooms','','weekly','',false),
     PopularBanner('assets/generated/banner_logo_wide.webp', 'Apni Duniya', 'Live Chat & Voice Room', 'logo', '', false),
     PopularBanner('assets/generated/mehwish_dec25.webp', 'MEHWISH — Coin Seller', 'Coin packages · 1 USD = 280 PKR', 'coins', '', false),
+    // Client 2026-12-29: Asia Official and PK Manager right after Coin Seller.
+    PopularBanner('assets/generated/banner_asia.webp', 'Asia Faisal', 'Asia Official · Play · Earn · Grow', 'asia', '', false),
+    PopularBanner('assets/generated/banner_ali_pk.webp', 'Mr. Ali — PK Manager', 'Apni Duniya Live Chat & Voice Room', 'pk', '', false),
     // Client JPEGs in ZIP order, including both designs of each repeated event.
     PopularBanner.eventImage('lucky_star', 'Lucky Star', 'lucky_star'),
     PopularBanner.eventImage('customized_gift_battle', 'Customized Gift Battle', 'customized_gift_battle'),
@@ -150,8 +153,6 @@ class HobyData {
     PopularBanner.eventImage('room_party', 'Room Party', 'room_party'),
     PopularBanner.eventImage('room_star', 'Room Star', 'room_star'),
     PopularBanner.eventImage('room_lounge', 'Room Activities', 'room_activities'),
-    PopularBanner('assets/generated/banner_asia.webp', 'Asia Faisal', 'Asia Official · Play · Earn · Grow', 'asia', '', false),
-    PopularBanner('assets/generated/banner_ali_pk.webp', 'Mr. Ali — PK Manager', 'Apni Duniya Live Chat & Voice Room', 'pk', '', false),
     PopularBanner('assets/generated/banner_join_team.webp', 'Join Our Team', 'Manager, SA, Admin · Contact: Apni Duniya Official', 'join', '', true),
     PopularBanner('assets/generated/banner_stars.webp', 'Lucky Star', 'Your lucky moment starts here', 'event', 'lucky_star', true),
     PopularBanner('assets/generated/banner_chest.webp', 'Treasure Chest Week', 'Treasure gifts', 'event', 'chest', true),

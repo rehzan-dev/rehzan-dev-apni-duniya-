@@ -125,6 +125,27 @@ void main() {
       expect(find.text('Invite'), findsNothing);
       expect(state.roomChat.last.text, 'QA Enter the Room');
       await capture('01_Room');
+      state.listenersInRoom[me.id] = me;
+      for (int i = 1; i <= 6; i++) {
+        state.listenersInRoom['person-$i'] = AppUser(
+          id: 'person-$i',
+          name: 'Listener $i',
+        );
+      }
+      state.touchRoom();
+      await t.pump();
+      expect(state.roomParticipants.length, 7);
+      expect(find.text(' 7'), findsOneWidget);
+      await capture('01a_Listener_count');
+      state.listenersInRoom.clear();
+      state.touchRoom();
+      await t.pump();
+      await tap(find.byTooltip('More actions'));
+      expect(find.text('Invite'), findsOneWidget);
+      await capture('01b_Mic_controls');
+      await t.tapAt(const Offset(10, 30));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
       for (final size in const [
         Size(320, 568),
         Size(360, 800),
@@ -218,6 +239,13 @@ void main() {
       await t.pump(const Duration(seconds: 3));
       expect(state.roomChat.last.text, 'Golden Apple  ×2  to  QA');
       await capture('06_QA_gift');
+      await tap(find.byTooltip('Pause announcements'));
+      await tap(find.text('20 minutes'));
+      await tap(find.text('Confirm'));
+      expect(find.byTooltip('Pause announcements'), findsNothing);
+      await tap(find.byTooltip('Room menu'));
+      await tap(find.text('Do Not Disturb · On'));
+      await tap(find.text('Turn off'));
       await t.pump(const Duration(seconds: 4));
       feed.controller.add(
         RoomNotice(

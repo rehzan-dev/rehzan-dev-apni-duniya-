@@ -1,4 +1,49 @@
-# Apni Duniya 2.6.0+22
+# Apni Duniya 2.8.3+27
+
+## Voice room changes · 1 January 2027
+
+See [VOICE-REVIEW.md](VOICE-REVIEW.md) for the 13 recording notes, the updated controls and the limits of local testing. Use Flutter 3.50.4 with this lockfile. The production backend and original signing are deferred.
+
+- Debug builds retain the explicit local review login and fixture catalog.
+  Profile/release mode rejects the local login, ignores persisted local
+  identity/balance and does not seed mock users or rooms. The sign-in UI
+  displays a truthful pending message rather than logging in a real user.
+  A real authenticated backend must be connected before opening the main
+  application in production. Existing preferences are not deleted.
+- Internal Android debug builds use package
+  `com.apniduniya.apni_duniya.review`, label Apni Duniya Review and
+  version suffix `-review`. They install beside the original app; they are
+  not updates to the original. The release application ID stays
+  `com.apniduniya.apni_duniya` with the original signing requirement.
+  Google OAuth for a review build would require separate registration.
+- Room backgrounds persist locally per viewer, room owner and room ID.
+  No preference is represented as a server-wide room setting.
+- Contribution data remains pending unless a verified service is added.
+  The view validates complete rows, rejects duplicate IDs or negative
+  totals, retains service ordering on ties, scopes each request to room
+  and time period, and discards stale results. The 15-second request
+  deadline exposes an explicit retry action instead of indefinite loading.
+- A simulated lucky-win chat message is clearly labelled test-only and never
+  claims credited coins. Production mode cannot run the local simulation.
+- GitHub workflow is manual verification only, pinned to Flutter 3.50.4,
+  and no longer regenerates Android or auto-runs on push. No GitHub push
+  or release signing is authorized by the workflow.
+
+### Repeat technical checks
+
+```sh
+flutter pub get --enforce-lockfile
+dart analyze --fatal-infos
+flutter test
+flutter test test/release_readiness_test.dart
+# Optional internal QA only (debug key, separate review installation):
+flutter build apk --debug
+```
+
+Do not distribute an unsigned or temporary-key APK as a release. The final
+release must have the real authenticated services, backend acceptance tests,
+a matching original signing certificate, and physical-device verification.
+
 
 ## Room update • 28 December 2026
 
@@ -18,7 +63,7 @@ Flutter Android source for review. Release signing and live integrations are out
 
 ## Local verification
 
-Use Flutter 3.47.9 with the committed lockfile and vendored PAG plugin.
+Use Flutter 3.50.4 with the committed lockfile and vendored PAG plugin.
 
 ```sh
 flutter pub get

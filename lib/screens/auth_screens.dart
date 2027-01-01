@@ -1,4 +1,5 @@
 import 'events_screen.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -22,7 +23,8 @@ class SignInScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final saved = context.read<AppState>().currentUser;
+    final state = context.watch<AppState>();
+    final saved = state.localReviewEnabled ? state.currentUser : null;
     return Scaffold(
       body: DecoratedBox(
         decoration: const BoxDecoration(gradient: AppColors.headerGradient),
@@ -118,22 +120,55 @@ class SignInScreen extends StatelessWidget {
                             icon: Icons.g_mobiledata,
                             label: 'Continue with Google',
                             gradient: AppColors.blueGradient,
-                            onTap: () => _googleSignIn(context),
+                            onTap: () => state.localReviewEnabled
+                                ? _googleSignIn(context)
+                                : showToast(
+                                    context,
+                                    AppState.authenticationPending,
+                                  ),
                           ),
                           const SizedBox(height: 13),
                           _SignInAction(
                             icon: Icons.phone_android,
                             label: 'Continue with Mobile Number',
                             gradient: AppColors.pinkGradient,
-                            onTap: () => Navigator.push(
+                            onTap: () => state.localReviewEnabled
+                                ? Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const MobileSignInScreen(),
+                                    ),
+                                  )
+                                : showToast(
+                                    context,
+                                    AppState.authenticationPending,
+                                  ),
+                          ),
+                        ],
+                        if (state.localReviewEnabled)
+                          TextButton(
+                            onPressed: () => Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const MobileSignInScreen(),
+                                builder: (_) => const EventsScreen(),
+                              ),
+                            ),
+                            child: const Text('Browse events'),
+                          )
+                        else
+                          const Padding(
+                            padding: EdgeInsets.only(top: 16),
+                            child: Text(
+                              AppState.authenticationPending,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 13,
+                                height: 1.4,
                               ),
                             ),
                           ),
-                        ],
-                        TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const EventsScreen())),child:const Text('Browse events')),
                         const SizedBox(height: 12),
                         const Text(
                           'By continuing, you agree to our Terms of Service and Privacy Policy. This app is for users aged 18+.',
@@ -260,6 +295,9 @@ class _MobileSignInScreenState extends State<MobileSignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.watch<AppState>().localReviewEnabled) {
+      return const _AuthenticationPendingScreen();
+    }
     return GradientScaffold(
       title: 'Sign in with Mobile Number',
       body: SingleChildScrollView(
@@ -467,6 +505,10 @@ class _OtpScreenState extends State<OtpScreen> {
   }
 
   void _verify() {
+    if (!context.read<AppState>().localReviewEnabled) {
+      showToast(context, AppState.authenticationPending);
+      return;
+    }
     if (_code.text.replaceAll(RegExp(r'\D'), '').length != 6) {
       showToast(context, 'Please enter the 6-digit code');
       return;
@@ -490,6 +532,9 @@ class _OtpScreenState extends State<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.watch<AppState>().localReviewEnabled) {
+      return const _AuthenticationPendingScreen();
+    }
     return GradientScaffold(
       title: 'Verification Code',
       body: SingleChildScrollView(
@@ -535,6 +580,7 @@ class _OtpScreenState extends State<OtpScreen> {
     );
   }
 }
+
 /// First-time profile setup (Structure A6).
 class ProfileSetupScreen extends StatefulWidget {
   final Country country;
@@ -556,6 +602,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.watch<AppState>().localReviewEnabled) {
+      return const _AuthenticationPendingScreen();
+    }
     return GradientScaffold(
       title: 'Create Your Profile',
       showBack: false,
@@ -692,4 +741,22 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       ),
     );
   }
+}
+
+class _AuthenticationPendingScreen extends StatelessWidget {
+  const _AuthenticationPendingScreen();
+
+  @override
+  Widget build(BuildContext context) => const GradientScaffold(
+    title: 'Sign in',
+    body: Center(
+      child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Text(
+          AppState.authenticationPending,
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ),
+  );
 }

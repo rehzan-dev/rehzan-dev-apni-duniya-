@@ -500,6 +500,7 @@ class RoomSettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Room Background'),
+        scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: roomBackgrounds.asMap().entries.map((en) {
@@ -510,6 +511,13 @@ class RoomSettingsScreen extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(colors: en.value.$2),
+                  image: roomBackgroundAsset(en.key) == null
+                      ? null
+                      : DecorationImage(
+                          image: AssetImage(roomBackgroundAsset(en.key)!),
+                          fit: BoxFit.cover,
+                          alignment: Alignment.bottomCenter,
+                        ),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -517,11 +525,17 @@ class RoomSettingsScreen extends StatelessWidget {
               trailing: selected
                   ? const Icon(Icons.check, color: AppColors.purple)
                   : null,
-              onTap: () {
-                state.roomBgIndex[room.id] = en.key;
-                state.touchRoom();
-                Navigator.pop(ctx);
-                showToast(context, 'Room background applied');
+              onTap: () async {
+                final saved = await state.setRoomTheme(room.id, en.key);
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (context.mounted) {
+                  showToast(
+                    context,
+                    saved
+                        ? 'Room background saved on this device'
+                        : 'Background could not be saved on this device',
+                  );
+                }
               },
             );
           }).toList(),

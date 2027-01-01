@@ -13,6 +13,7 @@ class AppUser {
   String countryCode;
   String countryName;
   int level;
+  int? sentCoins; // Absent until a verified sending total is available.
   int points;
   int wealthLevel;
   int charmLevel;
@@ -39,6 +40,7 @@ class AppUser {
     this.countryName = 'Pakistan',
     this.level = 1,
     this.points = 0,
+    this.sentCoins,
     this.wealthLevel = 0,
     this.charmLevel = 0,
     this.vipLevel = 0,

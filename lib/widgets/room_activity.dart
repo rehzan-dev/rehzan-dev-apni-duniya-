@@ -52,7 +52,9 @@ class RoomRibbon extends StatefulWidget {
   final RoomAnnouncements feed;
   final String roomId;
   final bool gifts, lucky;
+  final VoidCallback? onPause;
   const RoomRibbon({
+    this.onPause,
     super.key,
     required this.feed,
     this.onRecord,
@@ -175,110 +177,134 @@ class _RoomRibbonState extends State<RoomRibbon>
     final game = n.kind == NoticeKind.win;
     final win = n.multiplier != null || game;
     final still = MediaQuery.disableAnimationsOf(context);
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _motion,
-        builder: (context, child) {
-          final t = _motion.value;
-          final x = still
-              ? 0.0
-              : t < .14
-              ? 1 - Curves.easeOut.transform(t / .14)
-              : t > .89
-              ? -Curves.easeIn.transform(((t - .89) / .11).clamp(0.0, 1.0))
-              : 0.0;
-          return FractionalTranslation(translation: Offset(x, 0), child: child);
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0xffffda72), width: 1.6),
-            gradient: LinearGradient(
-              colors: win
-                  ? const [
-                      Color(0xff794000),
-                      Color(0xffad5f07),
-                      Color(0xff6a2602),
-                    ]
-                  : const [
-                      Color(0xff065546),
-                      Color(0xff067b76),
-                      Color(0xff093143),
-                    ],
-            ),
-          ),
-          child: Row(
-            children: [
-              UserAvatar(user: n.sender, size: 34),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
+      children: [
+        Expanded(
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _motion,
+              builder: (context, child) {
+                final t = _motion.value;
+                final x = still
+                    ? 0.0
+                    : t < .14
+                    ? 1 - Curves.easeOut.transform(t / .14)
+                    : t > .89
+                    ? -Curves.easeIn.transform(
+                        ((t - .89) / .11).clamp(0.0, 1.0),
+                      )
+                    : 0.0;
+                return FractionalTranslation(
+                  translation: Offset(x, 0),
+                  child: child,
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(
+                    color: const Color(0xffffda72),
+                    width: 1.6,
+                  ),
+                  gradient: LinearGradient(
+                    colors: win
+                        ? const [
+                            Color(0xff794000),
+                            Color(0xffad5f07),
+                            Color(0xff6a2602),
+                          ]
+                        : const [
+                            Color(0xff065546),
+                            Color(0xff067b76),
+                            Color(0xff093143),
+                          ],
+                  ),
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      n.sender.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xffffe08a),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                    UserAvatar(user: n.sender, size: 34),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            n.sender.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xffffe08a),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            box
+                                ? 'Box opening · Room ${n.roomId}'
+                                : game
+                                ? 'Game win'
+                                : win
+                                ? 'Lucky bonus · ${gift?.name}'
+                                : 'Sent ${gift?.name}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      box
-                          ? 'Box opening · Room ${n.roomId}'
-                          : game
-                          ? 'Game win'
-                          : win
-                          ? 'Lucky bonus · ${gift?.name}'
-                          : 'Sent ${gift?.name}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.asset(
+                        box
+                            ? art("chest_art")
+                            : game
+                            ? art("icon_coins")
+                            : gift!.asset,
+                        width: 33,
+                        height: 33,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 74),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          box
+                              ? 'OPEN'
+                              : game
+                              ? 'WON ${n.count}'
+                              : win
+                              ? '${n.multiplier}×'
+                              : '×${n.count}',
+                          style: const TextStyle(
+                            color: Color(0xffffe590),
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.asset(
-                  box
-                      ? art("chest_art")
-                      : game
-                      ? art("icon_coins")
-                      : gift!.asset,
-                  width: 33,
-                  height: 33,
-                ),
-              ),
-              const SizedBox(width: 7),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 74),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    box
-                        ? 'OPEN'
-                        : game
-                        ? 'WON ${n.count}'
-                        : win
-                        ? '${n.multiplier}×'
-                        : '×${n.count}',
-                    style: const TextStyle(
-                      color: Color(0xffffe590),
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+        if (widget.onPause != null)
+          IconButton(
+            onPressed: widget.onPause,
+            tooltip: 'Pause announcements',
+            icon: const Icon(Icons.close, color: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: Colors.black54),
+          ),
+      ],
     );
   }
 }

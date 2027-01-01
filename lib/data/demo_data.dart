@@ -398,4 +398,16 @@ const roomBackgrounds = <(String, List<Color>)>[
   ('Lilac Night', [Color(0xFFF4ECFF), Color(0xFFE2D2FF)]),
   ('Honey Gold', [Color(0xFFFFF7DC), Color(0xFFFFDE2F)]),
   ('Snow White', [Color(0xFFFFFFFF), Color(0xFFF6F7F8)]),
+  ('Moonlit Lake', [Color(0xFFE6F3FF), Color(0xFFBFD8FF)]),
+  ('Rose Palace', [Color(0xFFFFEAF3), Color(0xFFE6CDFB)]),
+  ('Crescent Courtyard', [Color(0xFFE1F5F3), Color(0xFFB9E6DA)]),
 ];
+
+/// A shared mapping keeps the room, settings and theme preview consistent.
+String? roomBackgroundAsset(int index) => switch (index) {
+  0 => 'assets/generated/room_bg_pink.webp',
+  10 => 'assets/generated/room_bg_moonlit_lake.webp',
+  11 => 'assets/generated/room_bg_rose_palace.webp',
+  12 => 'assets/generated/room_bg_crescent_courtyard.webp',
+  _ => null,
+};

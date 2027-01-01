@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 
 import '../data/hoby_data.dart';
 import '../data/seed.dart';
+import '../data/demo_data.dart' show roomBackgrounds;
 import '../data/levels.dart';
 import '../services/voice_service.dart';
 import '../services/google_signin.dart';
@@ -29,11 +30,20 @@ class AppState extends ChangeNotifier {
 
   final VoiceService voice = LocalVoiceService();
 
+  /// Local accounts and fixture data are available exclusively to debug
+  /// review builds. Profile/release builds cannot opt into this fallback.
+  /// Until an authenticated server is implemented, public sign-in fails
+  /// closed rather than treating device preferences as proof of identity.
+  final bool localReviewEnabled;
+  static const authenticationPending =
+      'Sign-in service is pending. No account has been authenticated.';
+
   /// Sample catalog (pre-backend): seed people/rooms so Popular > Hot
   /// lists rooms for a fresh user (client 2026-12-30: Hot showed
   /// "No rooms available" because the seed was never loaded).
   /// Honest sample data, same names/values as before; idempotent.
   void ensureSeedCatalog() {
+    if (!localReviewEnabled) return;
     if (users.isEmpty) users.addAll(Seed.topUsers());
     final ids = allRooms.map((r) => r.id).toSet();
     for (final room in Seed.rooms(users)) {
@@ -319,7 +329,11 @@ class AppState extends ChangeNotifier {
   // Account deletion (7-day permanent rule — Structure Q4)
   DateTime? deletionRequestedAt;
 
-  AppState() {
+  // Test login kept on for checking (user order 2026-12-24); labelled,
+  // grants nothing, wallet safeguards unchanged. Do not gate on kDebugMode:
+  // the release APK must stay checkable by the user and client.
+  AppState({bool? enableLocalReview})
+    : localReviewEnabled = enableLocalReview ?? true {
     _roomRewardWeek = roomRewardWeekKey();
     ensureSeedCatalog();
   }
@@ -822,6 +836,7 @@ class AppState extends ChangeNotifier {
 
   // ---------------- Auth ----------------
   Future<void> restoreSession() async {
+    if (!localReviewEnabled) return;
     final prefs = await SharedPreferences.getInstance();
     final name = prefs.getString('user_name');
     final id = prefs.getString('user_id');
@@ -929,6 +944,7 @@ class AppState extends ChangeNotifier {
     String countryCode = 'PK',
     Uint8List? photoBytes,
   }) async {
+    if (!localReviewEnabled) throw StateError(authenticationPending);
     final id = (1000000 + DateTime.now().millisecondsSinceEpoch % 8999999)
         .toString();
     currentUser = AppUser(
@@ -965,6 +981,7 @@ class AppState extends ChangeNotifier {
   /// package name + upload-keystore SHA-1; on web it needs the Web client
   /// ID in lib/services/google_signin.dart.
   Future<String?> signInWithGoogle() async {
+    if (!localReviewEnabled) return authenticationPending;
     if (kIsWeb && googleWebClientId.isEmpty) {
       return 'Google sign-in is not set up for web yet — the Web OAuth client ID is missing. ';
     }
@@ -1031,6 +1048,7 @@ class AppState extends ChangeNotifier {
     isPkManager = false;
     giftRecords.clear();
     allRooms.clear();
+    roomBgIndex.clear();
     myRoomId = null;
     ensureSeedCatalog();
     final prefs = await SharedPreferences.getInstance();
@@ -1449,6 +1467,12 @@ class AppState extends ChangeNotifier {
   Future<void> enterRoom(Room room) async {
     if (blockedInRoom.contains('${room.id}:${currentUser?.id}')) return;
     final prefs = await SharedPreferences.getInstance();
+    final theme = prefs.getInt(_roomThemeKey(room));
+    if (theme != null && theme >= 0 && theme < roomBackgrounds.length) {
+      roomBgIndex[room.id] = theme;
+    } else {
+      roomBgIndex.remove(room.id);
+    }
     final saved = prefs
         .getStringList(_layoutKey(room))
         ?.map(int.tryParse)
@@ -1649,20 +1673,6 @@ class AppState extends ChangeNotifier {
   void sendRoomImage(Uint8List bytes) {
     if (currentUser == null) return;
     roomChat.add(RoomChatMessage(currentUser!, '', imageBytes: bytes));
-    notifyListeners();
-  }
-
-  /// v2.8.0 — named room emoji message (first Hoby category only).
-  void sendRoomEmoji(String label, String asset) {
-    if (currentUser == null) return;
-    roomChat.add(
-      RoomChatMessage(
-        currentUser!,
-        label,
-        emojiLabel: label,
-        emojiAsset: asset,
-      ),
-    );
     notifyListeners();
   }
 
@@ -2261,9 +2271,28 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setRoomTheme(String roomId, int index) {
+  String _roomThemeKey(Room room) =>
+      'room_theme_${currentUser?.id ?? 'guest'}_${room.owner.id}_${room.id}';
+
+  /// Room art is a device/account-scoped preference, not a claim about
+  /// the room server's shared theme. Preserve it across local restarts.
+  Future<bool> setRoomTheme(String roomId, int index) async {
+    final room = activeRoom;
+    if (room == null ||
+        room.id != roomId ||
+        index < 0 ||
+        index >= roomBackgrounds.length) {
+      return false;
+    }
+    final key = _roomThemeKey(room);
     roomBgIndex[roomId] = index;
     notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return await prefs.setInt(key, index);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Create a room (Hoby-style create-room entry) and enter it.

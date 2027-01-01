@@ -31,7 +31,8 @@ void main() {
   });
 
   test('emoji catalog: 34 exact labels/order, quantities', () async {
-    expect(HobyData.roomEmojis.map((e) => e.$1).toList(), [
+    expect(HobyData.roomEmojis.map((e) => e.$1).toSet(), hasLength(62));
+    expect(HobyData.roomEmojis.take(34).map((e) => e.$1).toList(), [
       'Welcome',
       'Toss coins',
       'Sing',
@@ -179,6 +180,16 @@ void main() {
     expect(find.byTooltip('Room menu'), findsOneWidget);
     expect(find.byTooltip('Keep or Exit room'), findsOneWidget);
     await capture('03_Room');
+    final chair20 = t.getSize(find.byKey(const ValueKey('seat-19'))).height;
+    expect(await state.applySeatLayout(room, 30, {}), isTrue);
+    await t.pump();
+    await capture('03b_Thirty');
+    expect(
+      t.getSize(find.byKey(const ValueKey('seat-29'))).height,
+      lessThan(chair20),
+    );
+    expect(await state.applySeatLayout(room, 20, {}), isTrue);
+    await t.pump();
 
     // Bottom icons all the same size; mic is the open-mic art.
     for (final tip in ['Chat', 'Mute', 'Emoji', 'Music', 'Messages']) {
@@ -207,6 +218,22 @@ void main() {
     final fieldTop = t.getTopLeft(find.byType(TextField)).dy;
     expect(seatBottom, lessThan(fieldTop));
     await capture('04_Room_Keyboard');
+    final field = find.byType(TextField);
+    final heights = <double>[];
+    for (var lines = 1; lines <= 4; lines++) {
+      await t.enterText(field, List.filled(lines, 'Message').join('\n'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      heights.add(t.getSize(field).height);
+    }
+    expect(heights[1], greaterThan(heights[0]));
+    expect(heights[2], greaterThan(heights[1]));
+    expect(heights[3], heights[2]);
+    expect(
+      t.getBottomLeft(find.byKey(const ValueKey('seat-19'))).dy,
+      lessThan(t.getTopLeft(field).dy),
+    );
+    await capture('04c_Three_Lines');
     await t.enterText(find.byType(TextField), 'Assalamualaikum');
     await tap(find.byTooltip('Send'));
     expect(state.roomChat.last.text, 'Assalamualaikum');
@@ -226,14 +253,117 @@ void main() {
     expect(state.roomChat.last.imageBytes, isNotNull);
 
     await capture('04b_AfterImage');
+    // Sender owns an occupied mic so the animation must stay on that seat.
+    state.takeSeat(0);
+    await t.pump();
     // Emoji panel: 2 lines, first category only, tap sends.
     await tap(find.byTooltip('Emoji'));
     expect(find.byKey(const ValueKey('emoji-Welcome')), findsOneWidget);
     expect(find.byKey(const ValueKey('emoji-Toss coins')), findsOneWidget);
     await capture('05_Emoji_Panel');
+    final beforeReactions = state.roomChat.length;
     await tap(find.byKey(const ValueKey('emoji-Welcome')));
-    expect(state.roomChat.last.emojiLabel, 'Welcome');
-    await t.pump(const Duration(seconds: 2));
+    expect(state.roomChat.length, beforeReactions);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('seat-0')),
+        matching: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Welcome',
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    expect(find.byKey(const ValueKey('emoji-Welcome')), findsOneWidget);
+    await tap(find.byKey(const ValueKey('emoji-Toss coins')));
+    expect(state.roomChat.length, beforeReactions);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('seat-0')),
+        matching: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Toss coins',
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    await capture('05a_Seat_Reaction');
+    for (int n = 1; n <= 5; n++) {
+      await t.drag(find.byType(PageView).last, const Offset(-325, 0));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 650));
+      if (n >= 3) await capture('05a_Reactions_$n');
+    }
+    final kiss = find.byKey(const ValueKey('emoji-Sweet Kiss'));
+    await tap(kiss);
+    await tap(kiss);
+    expect(kiss, findsOneWidget);
+    expect(state.roomChat.length, beforeReactions);
+    await capture('05a_Couple');
+    await t.pump(const Duration(milliseconds: 2400));
+    await t.tapAt(const Offset(12, 80));
+    await t.pump(const Duration(milliseconds: 500));
+
+    // Contribution is explicitly unavailable until real data is connected.
+    await tap(find.text('0 coins').first);
+    expect(find.text('Contribution'), findsOneWidget);
+    expect(find.textContaining('Contribution service pending'), findsOneWidget);
+    await tap(find.text('Weekly'));
+    await tap(find.text('Monthly'));
+    await capture('05b_Contribution_Pending');
+    await tap(find.byTooltip('Close contribution'));
+    await t.pump(const Duration(milliseconds: 500));
+
+    // The new backgrounds use actual art and room selection works.
+    await state.setRoomTheme(room.id, 11);
+    await t.pump();
+    await capture('05c_Rose_Palace');
+    await state.setRoomTheme(room.id, 12);
+    await t.pump();
+    await capture('05d_Crescent_Courtyard');
+    await state.setRoomTheme(room.id, 10);
+    await t.pump();
+    await capture('05e_Moonlit_Lake');
+    await state.setRoomTheme(room.id, 0);
+    await t.pump();
+
+    // Compact device: confirm composer and all mic seats stay above IME.
+    t.view.physicalSize = const Size(320, 568);
+    await t.pump();
+    await tap(find.byTooltip('Chat'));
+    t.view.viewInsets = const FakeViewPadding(bottom: 240);
+    await t.pump(const Duration(milliseconds: 350));
+    expect(
+      t.getBottomLeft(find.byKey(const ValueKey('seat-19'))).dy,
+      lessThan(t.getTopLeft(find.byType(TextField)).dy),
+    );
+    expect(t.getBottomLeft(find.byType(TextField)).dy, lessThanOrEqualTo(328));
+    await capture('05f_Compact_Keyboard');
+    t.view.viewInsets = FakeViewPadding.zero;
+    await t.pump();
+    await t.enterText(find.byType(TextField), 'Compact');
+    await tap(find.byTooltip('Send'));
+    t.view.physicalSize = const Size(390, 844);
+    await t.pump();
+
+    await tap(find.byTooltip('Room menu'));
+    await tap(find.text('Do Not Disturb'));
+    expect(find.text('5 minutes'), findsOneWidget);
+    expect(find.text('10 minutes'), findsOneWidget);
+    expect(find.text('20 minutes'), findsOneWidget);
+    expect(find.text('30 minutes'), findsOneWidget);
+    expect(find.text('60 minutes'), findsOneWidget);
+    await tap(find.text('5 minutes'));
+    await capture('05g_Do_Not_Disturb');
+    await tap(find.text('Confirm'));
+    await tap(find.byTooltip('Room menu'));
+    expect(find.text('Do Not Disturb · On'), findsOneWidget);
+    await tap(find.text('Do Not Disturb · On'));
+    await tap(find.text('Turn off'));
+    await tap(find.byTooltip('Room menu'));
+    expect(find.text('Do Not Disturb'), findsOneWidget);
+    await t.tapAt(const Offset(12, 55));
+    await t.pump(const Duration(milliseconds: 500));
 
     // Share sheet: Invite/Share tabs, note, friend list, WhatsApp.
     await tap(find.byTooltip('Share room'));

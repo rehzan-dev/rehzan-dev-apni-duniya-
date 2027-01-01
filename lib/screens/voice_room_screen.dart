@@ -1,7 +1,12 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'room_contribution_sheet.dart';
 import '../widgets/room_magic.dart';
 
 import 'event_detail_screen.dart';
-import '../data/demo_data.dart' show roomBackgrounds, eventCatalog;
+import '../data/demo_data.dart'
+    show roomBackgrounds, roomBackgroundAsset, eventCatalog;
 import '../data/hoby_data.dart' show HobyData;
 import '../widgets/room_activity.dart';
 import '../data/lucky_gifts.dart';
@@ -64,9 +69,90 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   int _luckySeq = 0;
   (String, String)? _emojiBurst; // (label, asset) v2.8.0
   int _emojiSeq = 0;
+  Timer? _emojiTimer, _quietTimer;
+  bool _quiet = false;
+  String? _emojiSender;
+  void _react(AppState state, String label, String asset) {
+    final sender = state.currentUser;
+    if (sender == null || state.activeRoom == null) return;
+    if (!state.seats.any((s) => s.user?.id == sender.id)) {
+      showToast(context, 'Take a mic to react');
+      return;
+    }
+    _emojiTimer?.cancel();
+    setState(() {
+      _emojiBurst = (label, asset);
+      _emojiSender = sender.id;
+      _emojiSeq++;
+      _chatTab = 0;
+    });
+    _emojiTimer = Timer(const Duration(milliseconds: 2200), () {
+      if (mounted) setState(() => _emojiBurst = null);
+    });
+  }
+
+  Future<void> _quietSettings() async {
+    final minutes = await showDialog<int>(
+      context: context,
+      builder: (ctx) {
+        int selected = 10;
+        return StatefulBuilder(
+          builder: (ctx, update) => AlertDialog(
+            title: const Text('Do Not Disturb'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Pause room announcement banners on this device.'),
+                  for (final n in [5, 10, 20, 30, 60])
+                    ListTile(
+                      title: Text('$n minutes'),
+                      trailing: selected == n
+                          ? const Icon(
+                              Icons.check_circle,
+                              color: AppColors.goldDeep,
+                            )
+                          : null,
+                      onTap: () => update(() => selected = n),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              if (_quiet)
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, 0),
+                  child: const Text('Turn off'),
+                ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, selected),
+                child: const Text('Confirm'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (!mounted || minutes == null) return;
+    _quietTimer?.cancel();
+    setState(() => _quiet = minutes > 0);
+    if (minutes > 0) {
+      _quietTimer = Timer(Duration(minutes: minutes), () {
+        if (mounted) setState(() => _quiet = false);
+      });
+    }
+  }
 
   void _playLucky(GalleryItem item, int qty) {
     final st = context.read<AppState>();
+    if (!st.localReviewEnabled) {
+      showToast(context, AppState.pending);
+      return;
+    }
     final combo = _luckyCombo.add(qty, DateTime.now());
     final result = LuckySendResult.simulate(
       giftId: item.id,
@@ -82,11 +168,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       st.roomChat.add(
         RoomChatMessage(
           st.currentUser!,
-          LuckyGifts.congratsText(
-            result.giftName,
-            result.bestMultiplier!,
-            result.price,
-          ),
+          'Test preview — ${LuckyGifts.congratsText(result.giftName, result.bestMultiplier!, result.price)} (No coins awarded)',
           isGift: true,
           giftAsset: result.giftAsset,
         ),
@@ -99,7 +181,6 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     });
   }
 
-  bool toolsOpen = false;
   bool composing = false;
   RoomScene? effect;
   String? subtitle;
@@ -173,6 +254,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
 
   @override
   void dispose() {
+    _emojiTimer?.cancel();
+    _quietTimer?.cancel();
     _chatCtrl.dispose();
     _chatFocus.dispose();
     _micScrollCtrl.removeListener(_updateMicScrollState);
@@ -214,8 +297,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     final seatCount = state.seats.length;
 
     return Scaffold(
-      // v2.8.0: keyboard overlays the chat area only — the 20 mics
-      // stay fixed and fully visible while typing.
+      // Reserve the keyboard inset while composing; compact the mic grid
+      // only as needed so the seats and composer remain reachable.
       resizeToAvoidBottomInset: false,
       body: Container(
         decoration: const BoxDecoration(
@@ -247,11 +330,12 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   ),
                 ),
               ),
-              if (theme == null || theme == 0)
+              if (roomBackgroundAsset(theme ?? 0) != null)
                 Positioned.fill(
                   child: Image.asset(
-                    'assets/generated/room_bg_pink.webp',
+                    roomBackgroundAsset(theme ?? 0)!,
                     fit: BoxFit.cover,
+                    alignment: Alignment.bottomCenter,
                   ),
                 ),
               const Positioned.fill(
@@ -271,11 +355,27 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               ),
               LayoutBuilder(
                 builder: (context, box) {
-                  // Compact only on genuinely short screens — never
-                  // because the keyboard opened.
+                  // Compact the mic grid when the IME reduces available height.
                   final fullH = MediaQuery.sizeOf(context).height;
                   final kbInset = MediaQuery.viewInsetsOf(context).bottom;
-                  final compact = fullH < 455;
+                  final compact = fullH < 455 && !composing;
+                  final keyboard = composing && kbInset > 0;
+                  final keyboardSpace = math.max(0.0, box.maxHeight - kbInset);
+                  final idealSeatHeight = math.min(
+                    (seatCount / 5).ceil() * 105.0,
+                    math.max(
+                      90.0,
+                      showingGifts
+                          ? box.maxHeight * .55 - 107
+                          : box.maxHeight * .65 - 100,
+                    ),
+                  );
+                  final seatHeight = keyboard
+                      ? math.min(
+                          idealSeatHeight,
+                          math.max(0.0, keyboardSpace - 192),
+                        )
+                      : idealSeatHeight;
                   return Padding(
                     // Inset padding only while composing: after send the
                     // keyboard animates down while the bottom bar is
@@ -457,11 +557,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                             child: Row(
                               children: [
                                 InkWell(
-                                  onTap: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          RoomRewardsScreen(room: room),
+                                  onTap: () => showModalBottomSheet<void>(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: Colors.transparent,
+                                    builder: (_) => FractionallySizedBox(
+                                      heightFactor: .73,
+                                      child: RoomContributionScreen(room: room),
                                     ),
                                   ),
                                   child: Container(
@@ -475,10 +577,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(
-                                          Icons.emoji_events,
-                                          color: gold,
-                                          size: 16,
+                                        const AssetIcon(
+                                          asset: 'assets/generated/icon_trophy.webp',
+                                          size: 20,
+                                          fallback: Icons.emoji_events,
                                         ),
                                         const SizedBox(width: 5),
                                         Text(
@@ -520,26 +622,17 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                         child: Row(
                                           children: [
                                             for (final u
-                                                in state.roomParticipants) ...[
-                                              UserAvatar(user: u, size: 21),
-                                              const SizedBox(width: 4),
-                                              ConstrainedBox(
-                                                constraints:
-                                                    const BoxConstraints(
-                                                      maxWidth: 95,
-                                                    ),
-                                                child: Text(
-                                                  u.name,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontSize: 12,
-                                                    color: Colors.white,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
+                                                in state.roomParticipants.take(
+                                                  6,
+                                                )) ...[
+                                              Tooltip(
+                                                message: u.name,
+                                                child: UserAvatar(
+                                                  user: u,
+                                                  size: 22,
                                                 ),
                                               ),
-                                              const SizedBox(width: 6),
+                                              const SizedBox(width: 3),
                                             ],
                                             const Icon(
                                               Icons.people,
@@ -563,14 +656,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                             ),
                           ),
                           SizedBox(
-                            height: (fullH * .55 - 107).clamp(
-                              140.0,
-                              seatCount <= 10
-                                  ? 170.0
-                                  : seatCount <= 15
-                                  ? 256.0
-                                  : 415.0,
-                            ),
+                            height: seatHeight,
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(10, 9, 10, 0),
                               child: Column(
@@ -606,38 +692,21 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                         ],
                         if (!showingGifts) ...[
                           // Chat tabs: All / Chat / Gifts / Notify golden pills.
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-                            child: Row(
-                              children: [
-                                _chatTabChip(0, 'All'),
-                                const SizedBox(width: 6),
-                                _chatTabChip(1, 'Chat'),
-                                const SizedBox(width: 6),
-                                _chatTabChip(2, 'Gifts'),
-                                const SizedBox(width: 6),
-                                _chatTabChip(3, 'Notify'),
-                                const Spacer(),
-                                const Spacer(),
-                                Tooltip(
-                                  message: 'Mic controls',
-                                  child: InkWell(
-                                    onTap: () =>
-                                        setState(() => toolsOpen = !toolsOpen),
-                                    child: const CircleAvatar(
-                                      radius: 15,
-                                      backgroundColor: Color(0xb043152f),
-                                      child: Icon(
-                                        Icons.tune,
-                                        color: gold,
-                                        size: 18,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          if (!keyboard)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                              child: Row(
+                                children: [
+                                  _chatTabChip(0, 'All'),
+                                  const SizedBox(width: 6),
+                                  _chatTabChip(1, 'Chat'),
+                                  const SizedBox(width: 6),
+                                  _chatTabChip(2, 'Gifts'),
+                                  const SizedBox(width: 6),
+                                  _chatTabChip(3, 'Notify'),
+                                ],
+                              ),
                             ),
-                          ),
                           // Chat area with floating Lucky Wheel / chest / gamepad
                           // column over its right side (client LEFT design).
                           Expanded(
@@ -647,6 +716,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                   child: Builder(
                                     builder: (_) {
                                       final shown = state.roomChat.where((m) {
+                                        if (m.emojiAsset != null) return false;
                                         if (_chatTab == 1) {
                                           return !m.isSystem && !m.isGift;
                                         }
@@ -703,70 +773,68 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                     },
                                   ),
                                 ),
-                                Positioned(
-                                  right: 8,
-                                  top: 4,
-                                  bottom: 4,
-                                  child: LayoutBuilder(
-                                    builder: (_, railBox) => FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerRight,
-                                      child: SizedBox(
-                                        height: railBox.maxHeight < 280
-                                            ? 280
-                                            : railBox.maxHeight,
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceEvenly,
-                                          children: [
-                                            _floatCard(
-                                              label: 'Lucky',
-                                              asset: 'lucky_star_big',
-                                              onTap: () => Navigator.push(
-                                                context,
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      EventDetailScreen(
-                                                        event: eventCatalog
-                                                            .firstWhere(
-                                                              (e) =>
-                                                                  e.key ==
-                                                                  'lucky_star',
-                                                            ),
-                                                      ),
+                                if (!keyboard)
+                                  Positioned(
+                                    right: 8,
+                                    top: 4,
+                                    bottom: 4,
+                                    child: LayoutBuilder(
+                                      builder: (_, railBox) => FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: SizedBox(
+                                          height: railBox.maxHeight < 280
+                                              ? 280
+                                              : railBox.maxHeight,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceEvenly,
+                                            children: [
+                                              _floatCard(
+                                                label: 'Lucky',
+                                                asset: 'lucky_star_big',
+                                                onTap: () => Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        EventDetailScreen(
+                                                          event: eventCatalog
+                                                              .firstWhere(
+                                                                (e) => e.key == 'lucky_star',
+                                                              ),
+                                                        ),
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                            _floatCard(
-                                              label: 'Box',
-                                              asset: 'chest_art',
-                                              onTap: () => Navigator.push(
-                                                context,
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      RoomRewardsScreen(
-                                                        room: room,
-                                                      ),
+                                              _floatCard(
+                                                label: 'Box',
+                                                asset: 'chest_art',
+                                                onTap: () => Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        RoomRewardsScreen(
+                                                          room: room,
+                                                        ),
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                            _floatCard(
-                                              label: 'Games',
-                                              asset: 'icon_gamepad',
-                                              onTap: () =>
-                                                  showGamesSheet(context),
-                                            ),
-                                          ],
+                                              _floatCard(
+                                                label: 'Games',
+                                                asset: 'icon_gamepad',
+                                                onTap: () =>
+                                                    showGamesSheet(context),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
-                          if (!compact && toolsOpen)
-                            _micControls(context, state, mySeat),
+
                           if (composing)
                             TextFieldTapRegion(
                               child: Padding(
@@ -802,6 +870,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                     Expanded(
                                       child: TextField(
                                         controller: _chatCtrl,
+                                        minLines: 1,
+                                        maxLines: 3,
+                                        textInputAction: TextInputAction.send,
                                         focusNode: _chatFocus,
                                         autofocus: true,
                                         onTapOutside: (_) {
@@ -884,7 +955,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   _bottomBtn(
-                                    'assets/generated/icon_chat_gold.webp',
+                                    'assets/generated/room_clean_chat_gold.webp',
                                     Icons.chat_bubble,
                                     'Chat',
                                     compose,
@@ -929,7 +1000,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                     ],
                                   ),
                                   _bottomBtn(
-                                    'assets/generated/icon_emoji_gold.webp',
+                                    'assets/generated/room_clean_emoji_gold.webp',
                                     Icons.emoji_emotions,
                                     'Emoji',
                                     () => _emojiPickerSheet(context, state),
@@ -968,7 +1039,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                         ),
                                         child: const Center(
                                           child: AssetIcon(
-                                            asset: 'assets/generated/icon_gift_big.webp',
+                                            asset: 'assets/generated/room_clean_gift_big.webp',
                                             size: 34,
                                             fallback: Icons.card_giftcard,
                                           ),
@@ -977,7 +1048,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                     ),
                                   ),
                                   _bottomBtn(
-                                    'assets/generated/icon_speaker_gold.webp',
+                                    'assets/generated/room_clean_speaker_gold.webp',
                                     Icons.volume_up,
                                     'Music',
                                     () => Navigator.push(
@@ -991,7 +1062,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                                     clipBehavior: Clip.none,
                                     children: [
                                       _bottomBtn(
-                                        'assets/generated/icon_mail_gold.webp',
+                                        'assets/generated/room_clean_mail_gold.webp',
                                         Icons.mail,
                                         'Messages',
                                         () => Navigator.push(
@@ -1053,10 +1124,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   left: 14,
                   right: 14,
                   child: RoomRibbon(
+                    onPause: _quietSettings,
                     feed: feed,
                     roomId: room.id,
-                    gifts: state.roomEffects['Gift Message'] == true,
-                    lucky: state.roomEffects['Lucky Play Effects'] == true,
+                    gifts: !_quiet && state.roomEffects['Gift Message'] == true,
+                    lucky:
+                        !_quiet &&
+                        state.roomEffects['Lucky Play Effects'] == true,
                     onRecord: accept,
                   ),
                 ),
@@ -1086,26 +1160,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     ),
                   ),
                 ),
-              if (_emojiBurst != null)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Center(
-                      child: TweenAnimationBuilder<double>(
-                        key: ValueKey(_emojiSeq),
-                        tween: Tween(begin: 0.4, end: 1),
-                        duration: const Duration(milliseconds: 350),
-                        curve: Curves.elasticOut,
-                        builder: (_, scale, child) =>
-                            Transform.scale(scale: scale, child: child),
-                        child: Image.asset(
-                          _emojiBurst!.$2,
-                          width: 150,
-                          height: 150,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+
               // Lucky-bag effect — level SVGA (staged) + cannon Lottie.
               if (_showLuckyBag)
                 Positioned.fill(
@@ -1505,18 +1560,6 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                           ),
                         ),
                       if (state.iAmHost) ...[
-                        const SizedBox(width: 8),
-                        pill(
-                          Icons.lock,
-                          'Lock',
-                          () => _lockSeats(state, lock: true),
-                        ),
-                        const SizedBox(width: 8),
-                        pill(
-                          Icons.lock_open,
-                          'Unmute',
-                          () => _lockSeats(state, lock: false),
-                        ),
                         const SizedBox(width: 8),
                         pill(
                           Icons.lock,
@@ -1979,8 +2022,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   }
 
   Widget _chair(AppState state, {bool locked = false}) => Container(
-    width: 46,
-    height: 46,
+    width: state.seats.length > 20 ? 46 : 58,
+    height: state.seats.length > 20 ? 46 : 58,
     alignment: Alignment.center,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
@@ -1999,12 +2042,51 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
             child: Image.asset(
               'assets/generated/chair_gold.webp',
               key: const Key('empty-throne'),
-              width: 29.4,
-              height: 32,
+              width: state.seats.length > 20 ? 30 : 38,
+              height: state.seats.length > 20 ? 32 : 40,
               fit: BoxFit.fill,
             ),
           ),
   );
+
+  Widget _reactionArt(double size) {
+    return Semantics(
+      label: _emojiBurst!.$1,
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey('reaction-$_emojiSeq'),
+        tween: Tween(begin: 0.0, end: 1.0),
+        duration: const Duration(milliseconds: 2200),
+        builder: (ctx, t, child) {
+          final reduced = MediaQuery.disableAnimationsOf(ctx);
+          final entrance = Curves.easeOutBack.transform(
+            (t / .18).clamp(0.0, 1.0),
+          );
+          final exit = ((1 - t) / .13).clamp(0.0, 1.0);
+          return Opacity(
+            opacity: exit,
+            child: Transform.translate(
+              offset: reduced
+                  ? Offset.zero
+                  : Offset(0, -3 * math.sin(t * math.pi * 6)),
+              child: Transform.scale(
+                scale: reduced
+                    ? 1
+                    : (.55 + .45 * entrance) *
+                          (1 + .04 * math.sin(t * math.pi * 8)),
+                child: child,
+              ),
+            ),
+          );
+        },
+        child: Image.asset(
+          _emojiBurst!.$2,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+        ),
+      ),
+    );
+  }
 
   Widget _seatWidget(BuildContext context, AppState state, MicSeat seat) {
     Widget inner;
@@ -2028,10 +2110,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       );
     } else if (seat.state == SeatState.occupied && seat.user != null) {
       final u = seat.user!;
-      final isHost = u.id == state.activeRoom!.owner.id;
-      final displayName = u.name.trim().isEmpty
-          ? 'User'
-          : u.name.trim().split(' ').first;
+      final sent = u.id == state.currentUser?.id
+          ? state.totalCoinsSent
+          : u.sentCoins;
+      final displayName = u.name.trim().isEmpty ? 'User' : u.name.trim();
       inner = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -2062,17 +2144,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                           ),
                         ],
                 ),
-                child: UserAvatar(user: u, size: 42, showFrame: false),
-              ),
-              if (isHost)
-                const Positioned(
-                  top: -11,
-                  child: AssetIcon(
-                    asset: 'assets/generated/icon_crown_gold2.webp',
-                    size: 20,
-                    fallback: Icons.workspace_premium,
-                  ),
+                child: UserAvatar(
+                  user: u,
+                  size: state.seats.length > 20 ? 40 : 50,
+                  showFrame: false,
                 ),
+              ),
+
               Positioned(
                 right: 2,
                 bottom: 0,
@@ -2090,6 +2168,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   ),
                 ),
               ),
+              if (_emojiBurst != null && _emojiSender == u.id)
+                Positioned.fill(
+                  child: IgnorePointer(child: Center(child: _reactionArt(50))),
+                ),
             ],
           ),
           const SizedBox(height: 2),
@@ -2097,30 +2179,17 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'No.${seat.index + 1} ',
-                      style: const TextStyle(
-                        color: Color(0xFFFFE082),
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                      ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    displayName,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
                     ),
-                    Flexible(
-                      child: Text(
-                        displayName,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -2132,7 +2201,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     ),
                     const SizedBox(width: 2),
                     Text(
-                      formatCount(u.points),
+                      sent == null ? '—' : formatCount(sent),
                       style: const TextStyle(
                         color: Color(0xFFFFE082),
                         fontSize: 9,
@@ -2483,6 +2552,17 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
+              leading: Icon(
+                _quiet ? Icons.notifications_off : Icons.notifications_paused,
+                color: AppColors.purple,
+              ),
+              title: Text(_quiet ? 'Do Not Disturb · On' : 'Do Not Disturb'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _quietSettings();
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.auto_awesome, color: AppColors.purple),
               title: const Text('Animation previews'),
               onTap: () {
@@ -2631,118 +2711,108 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   void _emojiPickerSheet(BuildContext context, AppState state) {
     const perPage = 10; // 5 columns x 2 lines
     final pages = (HobyData.roomEmojis.length / perPage).ceil();
+    int selectedPage = 0;
     showModalBottomSheet(
+      barrierColor: Colors.transparent,
       context: context,
       backgroundColor: const Color(0xff241a26),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (ctx) => SafeArea(
-        child: SizedBox(
-          height: 212,
-          child: Column(
-            children: [
-              Expanded(
-                child: PageView.builder(
-                  itemCount: pages,
-                  itemBuilder: (_, page) => Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 2),
-                    child: Column(
-                      children: [
-                        for (int row = 0; row < 2; row++)
-                          Expanded(
-                            child: Row(
-                              children: [
-                                for (int col = 0; col < 5; col++)
-                                  Expanded(
-                                    child: Builder(
-                                      builder: (_) {
-                                        final i =
-                                            page * perPage + row * 5 + col;
-                                        if (i >= HobyData.roomEmojis.length) {
-                                          return const SizedBox.shrink();
-                                        }
-                                        final (label, asset) =
-                                            HobyData.roomEmojis[i];
-                                        return InkWell(
-                                          key: ValueKey('emoji-$label'),
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          onTap: () {
-                                            Navigator.pop(ctx);
-                                            state.sendRoomEmoji(label, asset);
-                                            setState(() {
-                                              _emojiBurst = (label, asset);
-                                              _emojiSeq++;
-                                              _chatTab = 0;
-                                            });
-                                            Future.delayed(
-                                              const Duration(
-                                                milliseconds: 1600,
-                                              ),
-                                              () {
-                                                if (mounted) {
-                                                  setState(
-                                                    () => _emojiBurst = null,
-                                                  );
-                                                }
-                                              },
-                                            );
-                                          },
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Image.asset(
-                                                asset,
-                                                width: 40,
-                                                height: 40,
-                                              ),
-                                              Text(
-                                                label,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                textAlign: TextAlign.center,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.w600,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => SafeArea(
+          child: SizedBox(
+            height: math.min(212.0, MediaQuery.sizeOf(ctx).height * .38),
+            child: Column(
+              children: [
+                Expanded(
+                  child: PageView.builder(
+                    itemCount: pages,
+                    onPageChanged: (page) => refresh(() => selectedPage = page),
+                    itemBuilder: (_, page) => Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 2),
+                      child: Column(
+                        children: [
+                          for (int row = 0; row < 2; row++)
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  for (int col = 0; col < 5; col++)
+                                    Expanded(
+                                      child: Builder(
+                                        builder: (_) {
+                                          final i =
+                                              page * perPage + row * 5 + col;
+                                          if (i >= HobyData.roomEmojis.length) {
+                                            return const SizedBox.shrink();
+                                          }
+                                          final (label, asset) =
+                                              HobyData.roomEmojis[i];
+                                          return InkWell(
+                                            key: ValueKey('emoji-$label'),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            onTap: () {
+                                              _react(state, label, asset);
+                                            },
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Image.asset(
+                                                  asset,
+                                                  width: 40,
+                                                  height: 40,
                                                 ),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      },
+                                                Text(
+                                                  label,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  textAlign: TextAlign.center,
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (int i = 0; i < pages; i++)
-                      Container(
-                        width: 6,
-                        height: 6,
-                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                        decoration: const BoxDecoration(
-                          color: AppColors.goldBorder,
-                          shape: BoxShape.circle,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (int i = 0; i < pages; i++)
+                        Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                          decoration: BoxDecoration(
+                            color: selectedPage == i
+                                ? AppColors.goldBorder
+                                : Colors.white30,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -2754,12 +2824,23 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ListenableBuilder(
+                listenable: state,
+                builder: (_, __) => _micControls(
+                  context,
+                  state,
+                  state.seats
+                      .where((s) => s.user?.id == state.currentUser?.id)
+                      .firstOrNull,
+                ),
+              ),
+              const SizedBox(height: 10),
               const Text(
                 'Game',
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),

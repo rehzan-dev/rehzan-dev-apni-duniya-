@@ -122,6 +122,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    if (!state.localReviewEnabled) return const SignInScreen();
     final pages = [
       const RoomsTabScreen(),
       const MomentScreen(),
